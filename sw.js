@@ -1,5 +1,5 @@
 // Family Budget service worker: app shell + runtime cache so the app works offline.
-const VERSION = 'mx124cs0';
+const VERSION = 'mx12my6w';
 const CACHE = `family-budget-${VERSION}`;
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
@@ -40,5 +40,19 @@ self.addEventListener('fetch', (event) => {
       if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
       return res;
     }))
+  );
+});
+
+// Tapping a bill reminder opens (or focuses) the app on the Bills page.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url || './#/bills', self.registration.scope).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      for (const c of list) {
+        if (c.url.startsWith(self.registration.scope) && 'focus' in c) { c.navigate(target).catch(() => {}); return c.focus(); }
+      }
+      return self.clients.openWindow(target);
+    })
   );
 });
