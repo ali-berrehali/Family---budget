@@ -1,0 +1,172 @@
+import React, { useMemo } from 'react';
+import { Link } from 'react-router-dom';
+import { Settings as SettingsIcon, ArrowUpRight, ArrowDownRight, CalendarClock, ShieldCheck, AlertTriangle, PiggyBank, Landmark, CreditCard, Receipt, ChevronRight } from 'lucide-react';
+import { useDB } from '@/api/store';
+import { getAvailableBalanceCents, getBills, getCategories, getTransactions, CATEGORY_META } from '@/api/selectors';
+import { buildHomeViewModel } from '@/components/domain/homeViewModel';
+import { Card, Progress, SectionTitle } from '@/components/ui';
+import { createPageUrl, todayISO } from '@/utils';
+
+export default function Home() {
+  const db = useDB();
+  const vm = useMemo(() => {
+    const settings = db.settings;
+    return buildHomeViewModel({
+      currencySymbol: settings.currencySymbol,
+      nowISO: todayISO(),
+      bills: getBills(db),
+      transactions: getTransactions(db),
+      categories: getCategories(settings),
+      account: { availableBalanceCents: getAvailableBalanceCents(db) },
+      settings,
+    });
+  }, [db]);
+
+  const shortcuts = [
+    { label: 'Budget', icon: PiggyBank, to: createPageUrl('Budget') },
+    { label: 'Accounts', icon: Landmark, to: createPageUrl('BankAccounts') },
+    { label: 'Cards', icon: CreditCard, to: createPageUrl('ManageCards') },
+    { label: 'History', icon: Receipt, to: createPageUrl('Transactions') },
+  ];
+
+  return (
+    <div className="px-4 pt-6 space-y-5">
+      <header className="flex items-start justify-between">
+        <div>
+          <h1 className="text-2xl font-bold">{vm.headerTitle}</h1>
+          <p className="text-sm text-gray-400">{vm.headerDate}</p>
+        </div>
+        <Link to={createPageUrl('AccountSettings')} className="w-10 h-10 rounded-full bg-card border border-line flex items-center justify-center" aria-label="Settings">
+          <SettingsIcon className="w-5 h-5 text-gray-300" />
+        </Link>
+      </header>
+
+      {/* Weekly balance */}
+      <div className="rounded-3xl p-5 bg-gradient-to-br from-teal-500 to-teal-700 shadow-lg shadow-teal-900/40">
+        <p className="text-sm text-teal-50/90">{vm.weeklyBalance.label}</p>
+        <p data-testid="balance" className="text-4xl font-bold mt-1 tracking-tight">{vm.weeklyBalance.balanceText}</p>
+        <div className="grid grid-cols-2 gap-3 mt-4">
+          <div className="min-w-0 bg-white/15 rounded-xl px-3 py-2">
+            <p className="text-[11px] text-teal-50/80 flex items-center gap-1"><ArrowUpRight className="w-3.5 h-3.5" /> Weekly Income</p>
+            <p className="font-semibold truncate">{vm.weeklyBalance.incomeText.replace('Weekly Income: ', '')}</p>
+          </div>
+          <div className="min-w-0 bg-white/15 rounded-xl px-3 py-2">
+            <p className="text-[11px] text-teal-50/80 flex items-center gap-1"><ArrowDownRight className="w-3.5 h-3.5" /> Spent</p>
+            <p className="font-semibold truncate">{vm.weeklyBalance.spentText.replace('Spent: ', '')}</p>
+          </div>
+        </div>
+        <p className="text-sm mt-3 text-teal-50">{vm.weeklyBalance.message}</p>
+      </div>
+
+      <div className="grid grid-cols-4 gap-2">
+        {shortcuts.map((s) => (
+          <Link key={s.label} to={s.to} className="bg-card border border-line rounded-2xl py-3 flex flex-col items-center gap-1.5">
+            <s.icon className="w-5 h-5 text-teal-400" />
+            <span className="text-xs text-gray-300">{s.label}</span>
+          </Link>
+        ))}
+      </div>
+
+      {/* Safe to spend */}
+      <Card>
+        <div className="flex items-start gap-3">
+          <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${vm.safeToSpend.ok ? 'bg-teal-500/15' : 'bg-amber-500/15'}`}>
+            {vm.safeToSpend.ok ? <ShieldCheck className="w-5 h-5 text-teal-400" /> : <AlertTriangle className="w-5 h-5 text-amber-400" />}
+          </div>
+          <div className="flex-1">
+            <p className="text-sm text-gray-400">{vm.safeToSpend.title}</p>
+            <p className="text-2xl font-bold">{vm.safeToSpend.amountText}</p>
+            <p className={`text-sm ${vm.safeToSpend.ok ? 'text-teal-400' : 'text-amber-400'}`}>{vm.safeToSpend.statusText}</p>
+          </div>
+          <div className="text-right">
+            <p className="text-xs text-gray-400">Per day</p>
+            <p className="font-semibold">{vm.safeToSpend.perDayText}</p>
+            <p className="text-xs text-gray-500">{vm.safeToSpend.daysRemaining} day{vm.safeToSpend.daysRemaining === 1 ? '' : 's'} left</p>
+          </div>
+        </div>
+        <p className="text-xs text-gray-500 mt-3">After this week's bills, your savings goal and safety buffer.</p>
+      </Card>
+
+      {/* Bills */}
+      <Card>
+        <SectionTitle action={<Link to={createPageUrl('Bills')} className="text-sm text-teal-400 flex items-center">All <ChevronRight className="w-4 h-4" /></Link>}>
+          {vm.billsRecurring.title}
+        </SectionTitle>
+        {vm.billsRecurring.items.length === 0 ? (
+          <p className="text-sm text-gray-400">No bills due the rest of this week.</p>
+        ) : (
+          <div className="space-y-3">
+            {vm.billsRecurring.items.map((b) => (
+              <div key={b.id} className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-rose-500/15 flex items-center justify-center">
+                  <CalendarClock className="w-4 h-4 text-rose-400" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="font-medium truncate">{b.name}</p>
+                  <p className="text-xs text-gray-400">{b.dueText}</p>
+                </div>
+                <p className="font-semibold">{b.amountText}</p>
+              </div>
+            ))}
+            <div className="flex justify-between text-sm pt-2 border-t border-line">
+              <span className="text-gray-400">Due this week</span>
+              <span className="font-semibold">{vm.billsRecurring.totalUpcomingText}</span>
+            </div>
+          </div>
+        )}
+      </Card>
+
+      {/* Expense tracker */}
+      <Card>
+        <SectionTitle action={<Link to={createPageUrl('Budget')} className="text-sm text-teal-400 flex items-center">Budgets <ChevronRight className="w-4 h-4" /></Link>}>
+          {vm.expenseTracker.title}
+        </SectionTitle>
+        <div className="space-y-4">
+          {vm.expenseTracker.rows.map((r) => (
+            <div key={r.id}>
+              <div className="flex justify-between text-sm mb-1.5">
+                <span className="font-medium">{CATEGORY_META[r.id]?.emoji} {r.label}</span>
+                <span className="text-gray-300">{r.leftText ?? r.spentText}</span>
+              </div>
+              {r.usagePct !== undefined && <Progress value={r.usagePct} />}
+              {r.subText && <p className="text-xs text-gray-500 mt-1">{r.subText}</p>}
+            </div>
+          ))}
+        </div>
+      </Card>
+
+      {/* Recent activity */}
+      <Card>
+        <SectionTitle action={<Link to={createPageUrl('Transactions')} className="text-sm text-teal-400 flex items-center">See all <ChevronRight className="w-4 h-4" /></Link>}>
+          {vm.recentActivity.title}
+        </SectionTitle>
+        {vm.recentActivity.items.length === 0 ? (
+          <p className="text-sm text-gray-400">No activity yet. Tap + to add your first expense.</p>
+        ) : (
+          <div className="divide-y divide-line">
+            {vm.recentActivity.items.map((t) => (
+              <TxRow key={t.id} t={t} />
+            ))}
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+export function TxRow({ t }) {
+  const to = t.kind === 'income' ? createPageUrl(`AddIncome?id=${t.id}`) : createPageUrl(`AddExpense?id=${t.id}`);
+  const meta = CATEGORY_META[t.categoryId];
+  return (
+    <Link to={to} className="flex items-center gap-3 py-3">
+      <div className="w-9 h-9 rounded-xl flex items-center justify-center text-base" style={{ background: t.positive ? 'rgba(20,184,166,.15)' : 'rgba(255,255,255,.06)' }}>
+        {t.positive ? '💵' : meta?.emoji || '💳'}
+      </div>
+      <div className="flex-1 min-w-0">
+        <p className="font-medium truncate">{t.merchant}</p>
+        <p className="text-xs text-gray-400">{t.dateText}{meta ? ` · ${meta.label}` : t.positive ? ' · Income' : ''}</p>
+      </div>
+      <p className={`font-semibold ${t.positive ? 'text-teal-400' : ''}`}>{t.positive ? '+' : ''}{t.amountText}</p>
+    </Link>
+  );
+}

@@ -1,0 +1,239 @@
+// Local data layer that mirrors the Base44 entity API (list / filter / get / create / update / delete).
+// Everything is kept in the browser's localStorage so the app works with no backend.
+import { useSyncExternalStore } from 'react';
+import { addDays, addPeriod, parseISODate, startOfDay } from '@/components/domain/time';
+import { toISODate } from '@/utils';
+
+const KEY = 'family_budget_db_v1';
+const listeners = new Set();
+
+const DEFAULT_SETTINGS = {
+  currencySymbol: '$',
+  weekStartsOn: 0,
+  bufferCents: 5000,
+  weeklySavingsGoalCents: 10000,
+  categoryBudgets: { groceries: 200, gas: 60, kids: 50, other: 100 },
+  familyName: 'Our Family',
+};
+
+function rid() {
+  return Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
+}
+
+function seed() {
+  const now = new Date();
+  const d = (n) => toISODate(addDays(now, n));
+  const stamp = new Date().toISOString();
+  const mk = (rows) => rows.map((r) => ({ id: rid(), created_date: stamp, ...r }));
+  const kids = mk([
+    { name: 'Emma', age: 10, card_number: '4821', card_locked: false, current_balance: 32.5, allowance_amount: 10, allowance_frequency: 'weekly', last_allowance_date: d(-3), auto_deposit_chores: true, photo_url: '' },
+    { name: 'Noah', age: 7, card_number: '7710', card_locked: false, current_balance: 12, allowance_amount: 5, allowance_frequency: 'weekly', last_allowance_date: d(-3), auto_deposit_chores: true, photo_url: '' },
+  ]);
+  const [emma, noah] = kids;
+  return {
+    version: 1,
+    settings: { ...DEFAULT_SETTINGS },
+    User: [{ id: 'me', full_name: 'Parent', role: 'admin', current_balance: 2500 }],
+    Expense: mk([
+      { amount: 84.32, category: 'groceries', merchant: 'Costco', date: d(-1), card_last_four: '4242', is_recurring: false },
+      { amount: 45.1, category: 'gas', merchant: 'Shell', date: d(-2), card_last_four: '4242', is_recurring: false },
+      { amount: 23.5, category: 'kids', merchant: 'Target', date: d(-2), is_recurring: false, note: 'School supplies' },
+      { amount: 6.75, category: 'other', merchant: 'Starbucks', date: d(0), is_recurring: false },
+      { amount: 52.4, category: 'groceries', merchant: 'Whole Foods', date: d(-6), is_recurring: false },
+      { amount: 38.0, category: 'gas', merchant: 'Chevron', date: d(-9), is_recurring: false },
+      { amount: 1400, category: 'bills', merchant: 'Rent', date: d(12), is_recurring: true, recurring_frequency: 'monthly' },
+      { amount: 15.49, category: 'bills', merchant: 'Netflix', date: d(2), is_recurring: true, recurring_frequency: 'monthly' },
+      { amount: 120, category: 'bills', merchant: 'Electric', date: d(4), is_recurring: true, recurring_frequency: 'monthly' },
+      { amount: 85, category: 'bills', merchant: 'Phone', date: d(18), is_recurring: true, recurring_frequency: 'monthly' },
+    ]),
+    Income: mk([
+      { amount: 1850, type: 'paycheck', frequency: 'biweekly', source: 'Work', date: d(-1) },
+      { amount: 60, type: 'cash', source: 'Garage sale', date: d(-8) },
+    ]),
+    BankAccount: mk([
+      { bank_name: 'Chase', account_type: 'checking', account_number_last_four: '1234', balance: 2500, is_primary: true, last_synced: stamp },
+      { bank_name: 'Ally', account_type: 'savings', account_number_last_four: '9921', balance: 5400, is_primary: false, last_synced: stamp },
+    ]),
+    Kid: kids,
+    KidTransaction: mk([
+      { kid_id: emma.id, kind: 'spend', amount: 4.5, merchant: 'Candy Shop', category: 'food', date: d(-1), approved: true, viewed: true },
+      { kid_id: noah.id, kind: 'spend', amount: 8, merchant: 'GameStop', category: 'games', date: d(0), approved: false, viewed: false },
+      { kid_id: emma.id, kind: 'deposit', amount: 10, merchant: 'Weekly allowance', category: 'other', date: d(-3), approved: true, viewed: true },
+    ]),
+    KidGoal: mk([
+      { kid_id: emma.id, name: 'New bike', description: 'Purple mountain bike', target_amount: 150, current_amount: 32, target_date: d(60), completed: false },
+      { kid_id: noah.id, name: 'Lego set', description: '', target_amount: 40, current_amount: 15, target_date: d(30), completed: false },
+    ]),
+    Chore: mk([
+      { kid_id: emma.id, chore_name: 'Clean bedroom', amount: 3, status: 'pending', due_date: d(1) },
+      { kid_id: noah.id, chore_name: 'Take out trash', amount: 2, status: 'completed', due_date: d(0) },
+      { kid_id: emma.id, chore_name: 'Walk the dog', amount: 2.5, status: 'approved', due_date: d(-2), completed_date: d(-2) },
+    ]),
+    PaymentMethod: mk([
+      { card_name: 'Family Visa', card_holder_name: 'Parent', card_number: '4242', expiration_date: '2028-08', card_type: 'visa', is_default: true },
+      { card_name: 'Groceries Mastercard', card_holder_name: 'Parent', card_number: '5100', expiration_date: '2027-03', card_type: 'mastercard', is_default: false },
+    ]),
+    BudgetGoal: mk([
+      { type: 'monthly_expense', target_amount: 3000 },
+      { type: 'weekly_income', target_amount: 900 },
+    ]),
+    FamilyGoal: mk([
+      { name: 'Summer vacation', description: 'Beach trip for the whole family', target_amount: 3000, current_amount: 850, target_date: d(180) },
+      { name: 'Emergency fund', description: '3 months of expenses', target_amount: 10000, current_amount: 5400, target_date: d(365) },
+    ]),
+  };
+}
+
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      parsed.settings = { ...DEFAULT_SETTINGS, ...(parsed.settings || {}), currencySymbol: '$' };
+      return parsed;
+    }
+  } catch {}
+  return null;
+}
+
+let db = load() || seed();
+
+function persist() {
+  try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {}
+  listeners.forEach((l) => l());
+}
+
+export function subscribe(fn) {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+
+export function useDB() {
+  return useSyncExternalStore(subscribe, () => db);
+}
+
+export function getDB() {
+  return db;
+}
+
+function sortRows(rows, sort) {
+  if (!sort) return rows;
+  const desc = sort.startsWith('-');
+  const key = desc ? sort.slice(1) : sort;
+  return [...rows].sort((a, b) => {
+    const av = a[key] ?? '', bv = b[key] ?? '';
+    if (av < bv) return desc ? 1 : -1;
+    if (av > bv) return desc ? -1 : 1;
+    return 0;
+  });
+}
+
+function entity(name) {
+  return {
+    list: (sort) => sortRows(db[name] || [], sort),
+    filter: (query = {}, sort) =>
+      sortRows((db[name] || []).filter((r) => Object.entries(query).every(([k, v]) => r[k] === v)), sort),
+    get: (id) => (db[name] || []).find((r) => r.id === id) || null,
+    create(data) {
+      const row = { id: rid(), created_date: new Date().toISOString(), ...data };
+      db = { ...db, [name]: [...(db[name] || []), row] };
+      persist();
+      return row;
+    },
+    update(id, patch) {
+      db = { ...db, [name]: (db[name] || []).map((r) => (r.id === id ? { ...r, ...patch, updated_date: new Date().toISOString() } : r)) };
+      persist();
+      return entity(name).get(id);
+    },
+    delete(id) {
+      db = { ...db, [name]: (db[name] || []).filter((r) => r.id !== id) };
+      persist();
+    },
+  };
+}
+
+export const Expense = entity('Expense');
+export const Income = entity('Income');
+export const BankAccount = entity('BankAccount');
+export const Kid = entity('Kid');
+export const KidTransaction = entity('KidTransaction');
+export const KidGoal = entity('KidGoal');
+export const Chore = entity('Chore');
+export const PaymentMethod = entity('PaymentMethod');
+export const BudgetGoal = entity('BudgetGoal');
+export const FamilyGoal = entity('FamilyGoal');
+export const User = {
+  me: () => (db.User || [])[0],
+  updateMyUserData(patch) {
+    db = { ...db, User: [{ ...(db.User || [])[0], ...patch }] };
+    persist();
+  },
+};
+
+export const Settings = {
+  get: () => db.settings,
+  update(patch) {
+    db = { ...db, settings: { ...db.settings, ...patch } };
+    persist();
+  },
+};
+
+export function resetToDemo() {
+  db = seed();
+  persist();
+}
+
+export function clearAllData() {
+  const fresh = seed();
+  db = {
+    version: 1,
+    settings: { ...DEFAULT_SETTINGS },
+    User: [{ id: 'me', full_name: 'Parent', role: 'admin', current_balance: 0 }],
+    Expense: [], Income: [], BankAccount: [], Kid: [], KidTransaction: [], KidGoal: [], Chore: [], PaymentMethod: [], BudgetGoal: [], FamilyGoal: [],
+  };
+  void fresh;
+  persist();
+}
+
+export function exportData() {
+  return JSON.stringify(db, null, 2);
+}
+
+export function importData(json) {
+  const parsed = JSON.parse(json);
+  if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.Expense)) throw new Error('Not a Family Budget backup file');
+  parsed.settings = { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) };
+  db = parsed;
+  persist();
+}
+
+// ---------- Kid money helpers ----------
+export function creditKid(kidId, amount, label, { fromFamily = true } = {}) {
+  const kid = Kid.get(kidId);
+  if (!kid || !(amount > 0)) return;
+  const today = toISODate(new Date());
+  Kid.update(kidId, { current_balance: round2((kid.current_balance || 0) + amount) });
+  KidTransaction.create({ kid_id: kidId, kind: 'deposit', amount, merchant: label, category: 'other', date: today, approved: true, viewed: true });
+  if (fromFamily) {
+    Expense.create({ amount, category: 'kids', merchant: `${label} – ${kid.name}`, date: today, is_recurring: false, note: 'Sent to kid card' });
+  }
+}
+
+export const round2 = (n) => Math.round(n * 100) / 100;
+
+// Pays any allowance periods that have come due since the last payout.
+export function runAllowanceCatchUp() {
+  const today = startOfDay(new Date()).getTime();
+  for (const kid of Kid.list()) {
+    if (!(kid.allowance_amount > 0) || !kid.last_allowance_date) continue;
+    let next = addPeriod(parseISODate(kid.last_allowance_date), kid.allowance_frequency || 'weekly');
+    let paidTo = null;
+    let guard = 0;
+    while (startOfDay(next).getTime() <= today && guard++ < 52) {
+      creditKid(kid.id, kid.allowance_amount, 'Allowance');
+      paidTo = next;
+      next = addPeriod(next, kid.allowance_frequency || 'weekly');
+    }
+    if (paidTo) Kid.update(kid.id, { last_allowance_date: toISODate(paidTo) });
+  }
+}

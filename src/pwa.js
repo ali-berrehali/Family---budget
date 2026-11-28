@@ -1,0 +1,59 @@
+// Service worker registration and the "Install app" prompt.
+import { useEffect, useState } from 'react';
+
+let deferredPrompt = null;
+const listeners = new Set();
+const notify = () => listeners.forEach((l) => l());
+
+export function registerPWA() {
+  if (typeof window === 'undefined') return;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    notify();
+  });
+  window.addEventListener('appinstalled', () => { deferredPrompt = null; notify(); });
+
+  const canUseSW = 'serviceWorker' in navigator && /^https?:$/.test(location.protocol) && window.self === window.top && import.meta.env.PROD;
+  if (canUseSW) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      // A new version took over: reload once so the newest code runs.
+      if (reloaded || !navigator.serviceWorker.controller) return;
+      reloaded = true;
+      window.location.reload();
+    });
+  }
+}
+
+export function isStandalone() {
+  return window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true;
+}
+
+export function isIOS() {
+  return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+
+export function useInstallPrompt() {
+  const [, force] = useState(0);
+  useEffect(() => {
+    const l = () => force((n) => n + 1);
+    listeners.add(l);
+    return () => listeners.delete(l);
+  }, []);
+  return {
+    canPrompt: !!deferredPrompt,
+    installed: isStandalone(),
+    async prompt() {
+      if (!deferredPrompt) return false;
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      notify();
+      return outcome === 'accepted';
+    },
+  };
+}

@@ -1,0 +1,35 @@
+# Family Budget
+
+Family budgeting app rebuilt and completed from the code shown in the video
+(entities, Layout, domain utilities). Dark theme, mobile first.
+
+## Pages
+- **Home**: weekly balance, weekly income/spent, Safe to Spend this week with a per‑day guide,
+  bills due this week, expense tracker per category, recent activity.
+- **Bills**: recurring bills, monthly total, mark paid (logs the payment and moves the due date), pause.
+- **Quick Add** (center +): keypad to log a purchase in seconds, links to full forms.
+- **Add Expense / Add Income**: full forms with edit and delete.
+- **Budget**: weekly category limits (editable) and budget goals (weekly/monthly income or spending).
+- **Bank Accounts**, **Cards** (last 4 digits only), **Settings** (balance, savings goal, buffer,
+  currency, week start, backup export/import, demo data, reset).
+- **Location Insights**: where money goes, top places, visits, category split by period.
+- **Family**: kids (card balance, lock card, send money, purchases to review, savings goals,
+  automatic allowance), chores (to do → done → approve and auto‑pay), family goals.
+- **All Activity**: searchable, filterable history by month.
+
+## Data
+Stored in the browser (localStorage) through `src/api/store.js`, which mirrors the Base44 entity API
+(`list / filter / get / create / update / delete`), so it can be swapped for Base44 or a real backend.
+
+## Run
+```
+npm install
+npm run dev      # local dev server
+npm run build    # static build in dist/
+```
+
+## Deploy
+Every push to `main` builds and publishes to GitHub Pages (`.github/workflows/deploy.yml`).
+The app is an installable PWA (manifest + service worker). After the first visit the app shell and
+budget data work offline; requests to other sites always go to the network.
+

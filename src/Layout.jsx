@@ -1,0 +1,58 @@
+import React from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { createPageUrl } from '@/utils';
+import { Home, Wallet, Plus, Users, TrendingUp } from 'lucide-react';
+
+export default function Layout({ children }) {
+  const location = useLocation();
+
+  const navItems = [
+    { name: 'Home', icon: Home, path: createPageUrl('Home') },
+    { name: 'Bills', icon: Wallet, path: createPageUrl('Bills') },
+    { name: 'Add', icon: Plus, path: createPageUrl('QuickAdd'), isCenter: true },
+    { name: 'Location', icon: TrendingUp, path: createPageUrl('LocationInsights') },
+    { name: 'Family', icon: Users, path: createPageUrl('Family') },
+  ];
+
+  return (
+    <div className="min-h-screen bg-[#0a0e27] text-white pb-24">
+      <style>{`
+        :root {
+          --primary: #0a0e27;
+          --accent: #14b8a6;
+          --accent-dark: #0d9488;
+          --card-bg: #151b3d;
+          --border: #1f2640;
+        }
+      `}</style>
+
+      <div className="max-w-md mx-auto">{children}</div>
+
+      <nav className="fixed bottom-0 left-0 right-0 bg-[#151b3d] border-t border-[#1f2640] z-40" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+        <div className="max-w-md mx-auto px-6 py-3 flex items-center justify-around">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = item.path === '/' ? location.pathname === '/' : location.pathname.startsWith(item.path);
+
+            if (item.isCenter) {
+              return (
+                <Link key={item.name} to={item.path} className="flex flex-col items-center -mt-8" aria-label="Add">
+                  <div className="w-14 h-14 rounded-full bg-teal-500 flex items-center justify-center shadow-lg shadow-teal-500/50">
+                    <Icon className="w-7 h-7 text-white" />
+                  </div>
+                </Link>
+              );
+            }
+
+            return (
+              <Link key={item.name} to={item.path} className="flex flex-col items-center gap-1">
+                <Icon className={`w-6 h-6 ${isActive ? 'text-teal-400' : 'text-gray-400'}`} />
+                <span className={`text-xs ${isActive ? 'text-teal-400' : 'text-gray-400'}`}>{item.name}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
+    </div>
+  );
+}
