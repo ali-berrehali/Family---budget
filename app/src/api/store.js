@@ -14,6 +14,8 @@ const DEFAULT_SETTINGS = {
   weeklySavingsGoalCents: 10000,
   categoryBudgets: { groceries: 200, gas: 60, kids: 50, other: 100 },
   familyName: 'Our Family',
+  reminderDays: 2,
+  notificationsEnabled: false,
 };
 
 function rid() {
@@ -30,11 +32,35 @@ function seed() {
     { name: 'Noah', age: 7, card_number: '7710', card_locked: false, current_balance: 12, allowance_amount: 5, allowance_frequency: 'weekly', last_allowance_date: d(-3), auto_deposit_chores: true, photo_url: '' },
   ]);
   const [emma, noah] = kids;
+  // A few months of history so reports and trends have something to show.
+  let r = 7;
+  const rnd = (min, max) => { r = (r * 9301 + 49297) % 233280; return Math.round((min + (r / 233280) * (max - min)) * 100) / 100; };
+  const histExp = [], histInc = [];
+  const cutoffISO = toISODate(addDays(now, -10)); // the last 10 days are seeded by hand below
+  for (let back = 0; back <= 5; back++) {
+    const y = now.getFullYear(), m = now.getMonth() - back;
+    const day = (n) => toISODate(new Date(y, m, n));
+    const startExp = histExp.length, startInc = histInc.length;
+    histInc.push({ amount: 1850, type: 'paycheck', frequency: 'biweekly', source: 'Work', date: day(6) }, { amount: 1850, type: 'paycheck', frequency: 'biweekly', source: 'Work', date: day(20) });
+    if (back % 2) histInc.push({ amount: rnd(80, 300), type: 'other', source: 'Side job', date: day(14) });
+    [['Rent', 1400, 10], ['Netflix', 15.49, 2], ['Electric', rnd(95, 160), 4], ['Phone', 85, 16], ['Car payment', 385, 21], ['Car insurance', 162, 26]].forEach(([n, a, d]) =>
+      histExp.push({ amount: a, category: 'bills', merchant: n, date: day(d), is_recurring: false, note: 'Bill payment (Monthly)' }));
+    [3, 9, 16, 24].forEach((d, i) => histExp.push({ amount: rnd(45, 140), category: 'groceries', merchant: i % 2 ? 'Whole Foods' : 'Costco', date: day(d), is_recurring: false }));
+    [5, 15, 25].forEach((d, i) => histExp.push({ amount: rnd(30, 55), category: 'gas', merchant: i % 2 ? 'Chevron' : 'Shell', date: day(d), is_recurring: false }));
+    [7, 11, 18, 22, 27].forEach((d, i) => histExp.push({ amount: rnd(20, 120), category: 'other', merchant: ['Starbucks', 'Amazon', 'Chipotle', 'Target', 'Amazon'][i], date: day(d), is_recurring: false }));
+    histExp.push({ amount: rnd(15, 70), category: 'kids', merchant: 'Target', date: day(12), is_recurring: false });
+    if (back === 0) {
+      // This month: keep only entries before the hand-seeded recent days.
+      histExp.splice(startExp, histExp.length - startExp, ...histExp.slice(startExp).filter((e) => e.date < cutoffISO));
+      histInc.splice(startInc, histInc.length - startInc, ...histInc.slice(startInc).filter((e) => e.date < cutoffISO));
+    }
+  }
   return {
     version: 1,
     settings: { ...DEFAULT_SETTINGS },
-    User: [{ id: 'me', full_name: 'Parent', role: 'admin', current_balance: 2500 }],
+    User: [{ id: 'me', full_name: 'Parent', role: 'admin', current_balance: 0 }],
     Expense: mk([
+      ...histExp,
       { amount: 84.32, category: 'groceries', merchant: 'Costco', date: d(-1), card_last_four: '4242', is_recurring: false },
       { amount: 45.1, category: 'gas', merchant: 'Shell', date: d(-2), card_last_four: '4242', is_recurring: false },
       { amount: 23.5, category: 'kids', merchant: 'Target', date: d(-2), is_recurring: false, note: 'School supplies' },
@@ -45,8 +71,11 @@ function seed() {
       { amount: 15.49, category: 'bills', merchant: 'Netflix', date: d(2), is_recurring: true, recurring_frequency: 'monthly' },
       { amount: 120, category: 'bills', merchant: 'Electric', date: d(4), is_recurring: true, recurring_frequency: 'monthly' },
       { amount: 85, category: 'bills', merchant: 'Phone', date: d(18), is_recurring: true, recurring_frequency: 'monthly' },
+      { amount: 385, category: 'bills', merchant: 'Car payment', date: d(23), is_recurring: true, recurring_frequency: 'monthly' },
+      { amount: 162, category: 'bills', merchant: 'Car insurance', date: d(28), is_recurring: true, recurring_frequency: 'monthly' },
     ]),
     Income: mk([
+      ...histInc,
       { amount: 1850, type: 'paycheck', frequency: 'biweekly', source: 'Work', date: d(-1) },
       { amount: 60, type: 'cash', source: 'Garage sale', date: d(-8) },
     ]),

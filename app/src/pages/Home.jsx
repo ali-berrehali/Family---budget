@@ -1,9 +1,11 @@
 import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { Settings as SettingsIcon, ArrowUpRight, ArrowDownRight, CalendarClock, ShieldCheck, AlertTriangle, PiggyBank, Landmark, CreditCard, Receipt, ChevronRight } from 'lucide-react';
+import { BellRing, BarChart3, Settings as SettingsIcon, ArrowUpRight, ArrowDownRight, CalendarClock, ShieldCheck, AlertTriangle, PiggyBank, Landmark, CreditCard, Receipt, ChevronRight } from 'lucide-react';
 import { useDB } from '@/api/store';
 import { getAvailableBalanceCents, getBills, getCategories, getTransactions, CATEGORY_META } from '@/api/selectors';
 import { buildHomeViewModel } from '@/components/domain/homeViewModel';
+import { getDueReminders, dueLabel } from '@/components/domain/reminders';
+import { formatMoney } from '@/components/domain/money';
 import { Card, Progress, SectionTitle } from '@/components/ui';
 import { createPageUrl, todayISO } from '@/utils';
 
@@ -22,8 +24,11 @@ export default function Home() {
     });
   }, [db]);
 
+  const reminders = useMemo(() => getDueReminders(getBills(db), db.settings.reminderDays ?? 2), [db]);
+
   const shortcuts = [
     { label: 'Budget', icon: PiggyBank, to: createPageUrl('Budget') },
+    { label: 'Reports', icon: BarChart3, to: createPageUrl('Reports') },
     { label: 'Accounts', icon: Landmark, to: createPageUrl('BankAccounts') },
     { label: 'Cards', icon: CreditCard, to: createPageUrl('ManageCards') },
     { label: 'History', icon: Receipt, to: createPageUrl('Transactions') },
@@ -58,14 +63,29 @@ export default function Home() {
         <p className="text-sm mt-3 text-teal-50">{vm.weeklyBalance.message}</p>
       </div>
 
-      <div className="grid grid-cols-4 gap-2">
+      <div className="grid grid-cols-5 gap-2">
         {shortcuts.map((s) => (
           <Link key={s.label} to={s.to} className="bg-card border border-line rounded-2xl py-3 flex flex-col items-center gap-1.5">
             <s.icon className="w-5 h-5 text-teal-400" />
-            <span className="text-xs text-gray-300">{s.label}</span>
+            <span className="text-[11px] text-gray-300">{s.label}</span>
           </Link>
         ))}
       </div>
+
+      {reminders.length > 0 && (
+        <Link to={createPageUrl('Bills')} className="flex items-start gap-3 rounded-2xl p-4 bg-amber-500/10 border border-amber-500/30">
+          <div className="w-10 h-10 rounded-xl bg-amber-500/20 flex items-center justify-center shrink-0"><BellRing className="w-5 h-5 text-amber-400" /></div>
+          <div className="flex-1 min-w-0">
+            <p className="font-semibold">
+              {reminders.length === 1 ? `${reminders[0].name} ${dueLabel(reminders[0].days).toLowerCase()}` : `${reminders.length} bills due soon`}
+            </p>
+            <p className="text-sm text-gray-300 truncate">
+              {reminders.slice(0, 3).map((b) => `${b.name} ${formatMoney(b.amountCents, db.settings.currencySymbol)}${reminders.length > 1 ? ` (${b.days === 0 ? 'today' : b.days === 1 ? 'tomorrow' : `${b.days}d`})` : ''}`).join(' · ')}
+            </p>
+          </div>
+          <ChevronRight className="w-5 h-5 text-gray-500 self-center" />
+        </Link>
+      )}
 
       {/* Safe to spend */}
       <Card>

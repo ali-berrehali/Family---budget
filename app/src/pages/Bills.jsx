@@ -1,11 +1,13 @@
 import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarClock, Plus, Check, Wallet } from 'lucide-react';
-import { Expense, useDB } from '@/api/store';
+import { CalendarClock, Plus, Check, Wallet, Bell, CalendarPlus } from 'lucide-react';
+import { downloadICS, getDueReminders, notificationsSupported, requestNotificationPermission, notifyDueBills } from '@/components/domain/reminders';
+import { isIOS, isStandalone } from '@/pwa';
+import { Expense, Settings, useDB } from '@/api/store';
 import { getBills, CATEGORY_META } from '@/api/selectors';
 import { formatMoney } from '@/components/domain/money';
 import { addPeriod, getWeekEnd, parseISODate, startOfDay } from '@/components/domain/time';
-import { Button, Card, Empty, PageHeader, Toast, useToast } from '@/components/ui';
+import { Button, Card, Chip, Empty, PageHeader, Toast, Toggle, useToast } from '@/components/ui';
 import { createPageUrl, todayISO, toISODate } from '@/utils';
 
 const FREQ = { weekly: 'Weekly', biweekly: 'Every 2 weeks', monthly: 'Monthly', yearly: 'Yearly' };
@@ -30,6 +32,23 @@ export default function Bills() {
     const next = addPeriod(parseISODate(bill.nextDueISO), bill.frequency);
     Expense.update(bill.id, { date: toISODate(next), last_paid_date: today });
     showToast(`${bill.name} paid · next due ${next.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`);
+  }
+
+  const lead = db.settings.reminderDays ?? 2;
+  const notifOn = !!db.settings.notificationsEnabled && notificationsSupported() && Notification.permission === 'granted';
+  const permission = notificationsSupported() ? Notification.permission : 'unsupported';
+
+  async function toggleNotifications(on) {
+    if (!on) { Settings.update({ notificationsEnabled: false }); return; }
+    const result = await requestNotificationPermission();
+    if (result === 'granted') {
+      Settings.update({ notificationsEnabled: true });
+      const n = await notifyDueBills(getDueReminders(bills, lead), sym);
+      showToast(n ? 'Reminders on · sent one now' : 'Reminders on');
+    } else {
+      Settings.update({ notificationsEnabled: false });
+      showToast(result === 'unsupported' ? 'This browser does not support notifications' : 'Notifications are blocked in browser settings');
+    }
   }
 
   function toggleActive(bill) {
@@ -90,6 +109,31 @@ export default function Bills() {
             <p className="text-xl font-bold">{formatMoney(thisWeek.reduce((s, b) => s + b.amountCents, 0), sym)}</p>
           </Card>
         </div>
+
+        {bills.length > 0 && (
+          <Card className="space-y-3">
+            <h2 className="font-semibold flex items-center gap-2"><Bell className="w-4 h-4 text-teal-400" /> Reminders</h2>
+            <div>
+              <p className="text-sm text-gray-400 mb-2">Remind me</p>
+              <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4">
+                {[[0, 'Same day'], [1, '1 day before'], [2, '2 days'], [3, '3 days'], [7, '1 week']].map(([v, l]) => (
+                  <Chip key={v} active={lead === v} onClick={() => Settings.update({ reminderDays: v })}>{l}</Chip>
+                ))}
+              </div>
+            </div>
+            <Toggle checked={notifOn} onChange={toggleNotifications} label="Phone notifications" />
+            <p className="text-xs text-gray-500 -mt-1">
+              {permission === 'denied'
+                ? 'Notifications are blocked. Allow them for this site in your browser settings.'
+                : permission === 'unsupported'
+                  ? isIOS() && !isStandalone() ? 'On iPhone, add the app to your Home Screen first, then turn this on.' : 'This browser does not support notifications. Use the calendar option below.'
+                  : 'Sent when you open the app. For alerts even when the app is closed, add your bills to your calendar.'}
+            </p>
+            <Button variant="soft" className="w-full flex items-center justify-center gap-2" onClick={() => { downloadICS(bills, lead, sym); showToast('Calendar file ready · open it to add your bills'); }}>
+              <CalendarPlus className="w-4 h-4" /> Add bills to my calendar
+            </Button>
+          </Card>
+        )}
 
         {bills.length === 0 ? (
           <Card>

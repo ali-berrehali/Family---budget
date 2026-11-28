@@ -2,7 +2,10 @@ import React, { useEffect } from 'react';
 import { HashRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Layout from './Layout';
 import { ConfirmHost } from './components/ui';
-import { runAllowanceCatchUp } from './api/store';
+import { runAllowanceCatchUp, getDB } from './api/store';
+import { getBills } from './api/selectors';
+import { getDueReminders, notifyDueBills } from './components/domain/reminders';
+import Reports from './pages/Reports';
 import Home from './pages/Home';
 import Bills from './pages/Bills';
 import AddExpense from './pages/AddExpense';
@@ -23,8 +26,20 @@ function ScrollTop() {
   return null;
 }
 
+function checkReminders() {
+  const db = getDB();
+  if (!db.settings.notificationsEnabled) return;
+  notifyDueBills(getDueReminders(getBills(db), db.settings.reminderDays ?? 2), db.settings.currencySymbol);
+}
+
 export default function App() {
-  useEffect(() => { runAllowanceCatchUp(); }, []);
+  useEffect(() => {
+    runAllowanceCatchUp();
+    checkReminders();
+    const onVis = () => document.visibilityState === 'visible' && checkReminders();
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
   return (
     <HashRouter>
       <ScrollTop />
@@ -44,6 +59,7 @@ export default function App() {
           <Route path="/family" element={<Family />} />
           <Route path="/kiddetail" element={<KidDetail />} />
           <Route path="/transactions" element={<Transactions />} />
+          <Route path="/reports" element={<Reports />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Layout>

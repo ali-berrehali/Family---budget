@@ -15,6 +15,10 @@ Family budgeting app rebuilt and completed from the code shown in the video
 - **Location Insights**: where money goes, top places, visits, category split by period.
 - **Family**: kids (card balance, lock card, send money, purchases to review, savings goals,
   automatic allowance), chores (to do → done → approve and auto‑pay), family goals.
+- **Bill reminders**: banner on Home for bills due soon, phone notifications (sent when the app opens),
+  and "Add bills to my calendar" (.ics with repeat rules and alerts) for reminders even when the app is closed.
+- **Monthly Report**: income, spending, net saved, per-day pace, category donut, daily spending chart,
+  budget check, top places, and a 6-month income vs spending trend.
 - **All Activity**: searchable, filterable history by month.
 
 ## Data
