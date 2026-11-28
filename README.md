@@ -21,15 +21,21 @@ Family budgeting app rebuilt and completed from the code shown in the video
 Stored in the browser (localStorage) through `src/api/store.js`, which mirrors the Base44 entity API
 (`list / filter / get / create / update / delete`), so it can be swapped for Base44 or a real backend.
 
+## Layout
+- `app/`: the source (Vite + React + Tailwind).
+- Repository root: the built site that GitHub Pages serves (Settings > Pages > Deploy from a branch: `main` / root).
+  It is rebuilt and committed automatically by `.github/workflows/deploy.yml` whenever `app/` changes.
+
 ## Run
 ```
+cd app
 npm install
 npm run dev      # local dev server
 npm run build    # static build in dist/
 ```
 
 ## Deploy
-Every push to `main` builds and publishes to GitHub Pages (`.github/workflows/deploy.yml`).
+Every push to `main` that changes `app/` rebuilds the site at the repository root, and GitHub Pages publishes it.
 The app is an installable PWA (manifest + service worker). After the first visit the app shell and
 budget data work offline; requests to other sites always go to the network.
 

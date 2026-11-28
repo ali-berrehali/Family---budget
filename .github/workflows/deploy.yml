@@ -1,17 +1,18 @@
-name: Deploy to GitHub Pages
+name: Build site
 
+# The app source lives in app/. On every push this builds it and commits the
+# static site to the repository root, which GitHub Pages serves ("Deploy from a branch": main / root).
 on:
   push:
     branches: [main]
+    paths: ['app/**', '.github/workflows/deploy.yml']
   workflow_dispatch:
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 
 concurrency:
-  group: pages
+  group: build-site
   cancel-in-progress: true
 
 jobs:
@@ -23,21 +24,21 @@ jobs:
         with:
           node-version: 20
           cache: npm
+          cache-dependency-path: app/package-lock.json
       - run: npm ci
+        working-directory: app
       - run: npm run build
-      - uses: actions/configure-pages@v5
-        with:
-          enablement: true
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
-
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+        working-directory: app
+      - name: Copy build to repository root
+        run: |
+          rm -rf assets icons index.html sw.js manifest.webmanifest
+          cp -r app/dist/. .
+          touch .nojekyll
+      - name: Commit site
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A assets icons index.html sw.js manifest.webmanifest .nojekyll
+          if git diff --cached --quiet; then echo "Site unchanged"; exit 0; fi
+          git commit -m "Build site [skip ci]"
+          git push
