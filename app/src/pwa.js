@@ -17,7 +17,12 @@ export function registerPWA() {
   const canUseSW = 'serviceWorker' in navigator && /^https?:$/.test(location.protocol) && window.self === window.top && import.meta.env.PROD;
   if (canUseSW) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
+        // Look for a new version whenever the app comes back to the foreground, and hourly.
+        const check = () => reg.update().catch(() => {});
+        document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && check());
+        setInterval(check, 60 * 60 * 1000);
+      }).catch(() => {});
     });
     let reloaded = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
