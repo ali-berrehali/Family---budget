@@ -25,6 +25,7 @@ import ScanReceipt from './pages/ScanReceipt';
 import Subscriptions from './pages/Subscriptions';
 import Goals from './pages/Goals';
 import Split from './pages/Split';
+import Advisor from './pages/Advisor';
 import LockScreen from './components/LockScreen';
 import { applyTheme, usePrefs } from './device/prefs';
 
@@ -84,6 +85,7 @@ export default function App() {
           <Route path="/subscriptions" element={<Subscriptions />} />
           <Route path="/goals" element={<Goals />} />
           <Route path="/split" element={<Split />} />
+          <Route path="/advisor" element={<Advisor />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Layout>

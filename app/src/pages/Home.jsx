@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { BellRing, BarChart3, Cloud, CloudOff, Settings as SettingsIcon, ArrowUpRight, ArrowDownRight, CalendarClock, ShieldCheck, AlertTriangle, PiggyBank, Landmark, CreditCard, Receipt, ChevronRight, Building2, Camera, ScanLine, Repeat, Trophy, Split, Sun, Moon } from 'lucide-react';
+import { BellRing, BarChart3, Cloud, CloudOff, Settings as SettingsIcon, ArrowUpRight, ArrowDownRight, CalendarClock, ShieldCheck, AlertTriangle, PiggyBank, Landmark, CreditCard, Receipt, ChevronRight, Building2, Camera, ScanLine, Repeat, Trophy, Split, Sun, Moon, Lightbulb } from 'lucide-react';
 import { useDB } from '@/api/store';
 import { getAvailableBalanceCents, getBills, getCategories, getTransactions, CATEGORY_META } from '@/api/selectors';
 import { buildHomeViewModel } from '@/components/domain/homeViewModel';
@@ -9,6 +9,8 @@ import { formatMoney } from '@/components/domain/money';
 import { Card, Progress, SectionTitle } from '@/components/ui';
 import { findSubscriptions } from '@/components/domain/subscriptions';
 import { resolvedTheme, setPrefs, usePrefs } from '@/device/prefs';
+import { getInsights } from '@/components/domain/advisor';
+import { InsightCard } from './Advisor';
 import { createPageUrl, todayISO } from '@/utils';
 import { useSyncStatus } from '@/sync/sync';
 
@@ -31,6 +33,7 @@ export default function Home() {
   const reminders = useMemo(() => getDueReminders(getBills(db), db.settings.reminderDays ?? 2), [db]);
 
   const prefs = usePrefs();
+  const topTip = useMemo(() => getInsights(db).find((i) => i.id !== 'quiet' && !i.id.startsWith('bills-soon')), [db]);
   const subsToCheck = useMemo(() => findSubscriptions(db, db.settings.subscriptionReview || {}).filter((x) => x.status !== 'cancel' && x.flags.length).length, [db]);
   const shortcuts = [
     { label: 'Scan receipt', icon: ScanLine, to: '/scanreceipt', hot: true },
@@ -40,10 +43,10 @@ export default function Home() {
     { label: 'Subscriptions', icon: Repeat, to: '/subscriptions', badge: subsToCheck },
     { label: 'Goals', icon: Trophy, to: '/goals' },
     { label: 'Split', icon: Split, to: '/split' },
+    { label: 'Advisor', icon: Lightbulb, to: '/advisor' },
     { label: 'Reminders', icon: BellRing, to: createPageUrl('Bills') },
     { label: 'Share', icon: Cloud, to: '/familysync' },
     { label: 'Budget', icon: PiggyBank, to: createPageUrl('Budget') },
-    { label: 'Accounts', icon: Landmark, to: createPageUrl('BankAccounts') },
     { label: 'History', icon: Receipt, to: createPageUrl('Transactions') },
   ];
 
@@ -95,6 +98,16 @@ export default function Home() {
           </Link>
         ))}
       </div>
+
+      {topTip && (
+        <Link to="/advisor" className="block" data-testid="tip-card">
+          <div className="flex items-center justify-between mb-1.5 px-1">
+            <p className="text-xs uppercase tracking-wide text-gray-400">Tip of the week</p>
+            <span className="text-xs text-accent flex items-center">All tips <ChevronRight className="w-3.5 h-3.5" /></span>
+          </div>
+          <InsightCard i={topTip} compact />
+        </Link>
+      )}
 
       {reminders.length > 0 && (
         <Link to={createPageUrl('Bills')} className="flex items-start gap-3 rounded-2xl p-4 bg-amber-500/10 border border-amber-500/30">
