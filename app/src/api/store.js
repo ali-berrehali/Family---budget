@@ -287,6 +287,34 @@ export function creditKid(kidId, amount, label, { fromFamily = true } = {}) {
 
 export const round2 = (n) => Math.round(n * 100) / 100;
 
+// Repeating income (weekly / every 2 weeks / monthly): adds each payday that has arrived since the last one,
+// so the balance keeps up without logging every paycheck by hand. Added paychecks get an id built from the
+// original and the date, so two synced phones that both add the same payday end up with one record.
+// Deleting an added paycheck (it didn't come) is respected: progress is kept on the original as last_auto_date.
+export function runIncomeCatchUp() {
+  const now = new Date();
+  const today = startOfDay(now).getTime();
+  const oldest = today - 62 * 86400000;
+  for (const inc of Income.list()) {
+    if (inc.series_id || !['weekly', 'biweekly', 'monthly'].includes(inc.frequency) || !inc.date) continue;
+    let last = parseISODate(inc.last_auto_date || inc.date);
+    let next = addPeriod(last, inc.frequency);
+    let guard = 0;
+    let moved = false;
+    while (startOfDay(next).getTime() <= today && guard++ < 400) {
+      const iso = toISODate(next);
+      const id = `${inc.id}~${iso}`;
+      if (startOfDay(next).getTime() >= oldest && !Income.get(id)) {
+        Income.create({ id, amount: inc.amount, type: inc.type, source: inc.source || '', date: iso, note: 'Added automatically (repeats)', series_id: inc.id });
+      }
+      last = next;
+      moved = true;
+      next = addPeriod(next, inc.frequency);
+    }
+    if (moved) Income.update(inc.id, { last_auto_date: toISODate(last) });
+  }
+}
+
 // Pays any allowance periods that have come due since the last payout.
 export function runAllowanceCatchUp() {
   const today = startOfDay(new Date()).getTime();

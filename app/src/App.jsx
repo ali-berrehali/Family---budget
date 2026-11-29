@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { HashRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Layout from './Layout';
 import { ConfirmHost } from './components/ui';
-import { runAllowanceCatchUp, getDB } from './api/store';
+import { runAllowanceCatchUp, runIncomeCatchUp, getDB } from './api/store';
 import { getBills } from './api/selectors';
 import { getDueReminders, notifyDueBills } from './components/domain/reminders';
 import Reports from './pages/Reports';
@@ -55,9 +55,9 @@ export default function App() {
   useEffect(() => {
     startSync();
     // When sharing, get the family's latest data before paying allowances so two phones don't both pay.
-    if (getSyncState().connected) syncNow().finally(() => { runAllowanceCatchUp(); checkReminders(); });
-    else { runAllowanceCatchUp(); checkReminders(); }
-    const onVis = () => document.visibilityState === 'visible' && checkReminders();
+    if (getSyncState().connected) syncNow().finally(() => { runIncomeCatchUp(); runAllowanceCatchUp(); checkReminders(); });
+    else { runIncomeCatchUp(); runAllowanceCatchUp(); checkReminders(); }
+    const onVis = () => { if (document.visibilityState === 'visible') { runIncomeCatchUp(); checkReminders(); } };
     document.addEventListener('visibilitychange', onVis);
     return () => document.removeEventListener('visibilitychange', onVis);
   }, []);

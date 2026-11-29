@@ -93,8 +93,19 @@ export async function uploadPhoto(blob) {
   return name;
 }
 
+// ---------- Housekeeping ----------
+// Lets the server tidy up (expired listings, unused photos). It runs at most every 30 minutes no matter
+// how many phones ask, so one quiet ping per app session is enough. Failures are ignored.
+let pinged = false;
+function pingMaintenance() {
+  if (pinged) return;
+  pinged = true;
+  fetch(`${SUPABASE_URL}/functions/v1/maintenance`, { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: '{}' }).catch(() => {});
+}
+
 // ---------- Listings ----------
 export async function searchListings({ lat, lon, radius = 15, maxPriceCents = null, minBeds = 0 }) {
+  pingMaintenance();
   return rpc('rl_search', { p_lat: lat, p_lon: lon, p_radius: radius, p_max_price: maxPriceCents || null, p_min_beds: minBeds || 0, p_limit: 60 });
 }
 

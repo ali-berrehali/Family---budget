@@ -27,7 +27,7 @@ export default function AddIncome() {
   function save(e) {
     e.preventDefault();
     const amount = parseFloat(form.amount);
-    if (!(amount > 0)) return setError('Enter an amount greater than 0.');
+    if (!(Math.round(amount * 100) > 0)) return setError('Enter an amount greater than 0.');
     if (!form.date) return setError('Pick a date.');
     const data = {
       amount: Math.round(amount * 100) / 100,
@@ -87,13 +87,14 @@ export default function AddIncome() {
           <Field label="Date received">
             <Input type="date" value={form.date} onChange={(e) => set('date', e.target.value)} />
           </Field>
-          <Field label="How often (optional)">
+          <Field label="Repeats">
             <Select value={form.frequency} onChange={(e) => set('frequency', e.target.value)}>
               <option value="">One time</option>
               <option value="weekly">Weekly</option>
               <option value="biweekly">Every 2 weeks</option>
               <option value="monthly">Monthly</option>
             </Select>
+            {form.frequency && !existing?.series_id && <p className="text-xs text-gray-500 mt-1.5">We'll add it again on each payday, so you don't have to.</p>}
           </Field>
           <Field label="Note (optional)">
             <Textarea value={form.note} onChange={(e) => set('note', e.target.value)} />

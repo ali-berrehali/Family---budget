@@ -11,16 +11,16 @@
     "predev": "node scripts/copy-ocr.mjs"
   },
   "dependencies": {
-    "@capacitor/core": "^6.1.2",
+    "@capacitor/core": "^6.2.4",
     "lucide-react": "0.460.0",
     "react": "18.3.1",
     "react-dom": "18.3.1",
-    "react-router-dom": "6.28.0",
+    "react-router-dom": "6.30.6",
     "tesseract.js": "5.1.1"
   },
   "devDependencies": {
-    "@capacitor/android": "^6.1.2",
-    "@capacitor/cli": "^6.1.2",
+    "@capacitor/android": "^6.2.4",
+    "@capacitor/cli": "^6.2.4",
     "@tesseract.js-data/eng": "1.0.0",
     "@vitejs/plugin-react": "4.3.4",
     "autoprefixer": "10.4.20",
