@@ -1,5 +1,5 @@
 // Family Budget service worker: app shell + runtime cache so the app works offline.
-const VERSION = 'mx2g5i8k';
+const VERSION = 'mx2ghdjr';
 const CACHE = `family-budget-${VERSION}`;
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
@@ -30,6 +30,16 @@ self.addEventListener('fetch', (event) => {
       fetch(req, { cache: 'no-cache' })
         .then((res) => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put('./index.html', copy)); } return res; })
         .catch(() => caches.match('./index.html').then((r) => r || caches.match('./')))
+    );
+    return;
+  }
+
+  // Monthly rent data: network first so new months show up, cached copy offline.
+  if (new URL(req.url).pathname.includes('/rent/')) {
+    event.respondWith(
+      fetch(req, { cache: 'no-cache' })
+        .then((res) => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); } return res; })
+        .catch(() => caches.match(req))
     );
     return;
   }
