@@ -26,7 +26,9 @@ export default function Bills() {
 
   function markPaid(bill) {
     const src = Expense.get(bill.id);
-    Expense.create({
+    // One payment record per bill per due date, so paying it on two phones before they sync counts once.
+    const payId = `${bill.id}~paid~${bill.nextDueISO}`;
+    if (!Expense.get(payId)) Expense.create({ id: payId,
       amount: bill.amount, category: src.category, merchant: bill.name, date: today,
       card_last_four: src.card_last_four || '', is_recurring: false, note: `Bill payment (${FREQ[bill.frequency]})`,
     });

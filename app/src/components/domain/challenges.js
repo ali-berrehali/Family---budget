@@ -1,3 +1,4 @@
+import { kidBalance } from '@/api/store';
 // Savings challenges (checked automatically from your expenses) and badges for kids.
 
 const DAY = 86400000;
@@ -118,7 +119,7 @@ export function kidStats(db, kid, today) {
     goalSaves: tx.filter((t) => t.kind === 'goal').length,
     goalsDone: (db.KidGoal || []).filter((g) => g.kid_id === kid.id && g.completed).length,
     chores: (db.Chore || []).filter((c) => c.kid_id === kid.id && c.status === 'approved').length,
-    balance: kid.current_balance || 0,
+    balance: kidBalance(kid, db.KidTransaction || []),
     daysSinceSpend: lastSpend ? daysBetween(lastSpend, today) : 999,
     hasHistory: tx.length > 0,
   };

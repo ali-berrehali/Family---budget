@@ -2,6 +2,7 @@
 // Listings and photos live in the app's free Supabase project; posters manage a listing with a secret code
 // kept on their device.
 import { SUPABASE_KEY, SUPABASE_URL } from './config';
+import { secureGet, secureSet } from '@/device/secureStore';
 
 const BUCKET = 'listing-photos';
 const MINE_KEY = 'family_budget_my_listings_v1';
@@ -39,10 +40,10 @@ function newPhotoName() {
 
 // ---------- My listings (codes stay on this device) ----------
 export function getMine() {
-  try { return JSON.parse(localStorage.getItem(MINE_KEY)) || []; } catch { return []; }
+  try { return JSON.parse(secureGet(MINE_KEY)) || []; } catch { return []; }
 }
 function setMine(list) {
-  try { localStorage.setItem(MINE_KEY, JSON.stringify(list)); } catch {}
+  try { secureSet(MINE_KEY, JSON.stringify(list)); } catch {}
 }
 const codeFor = (id) => getMine().find((m) => m.id === id)?.code;
 export const isMine = (id) => !!codeFor(id);

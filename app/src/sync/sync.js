@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { applyRemote, getLocalRecord, onLocalChange, snapshotKeys } from '@/api/store';
 import { SUPABASE_KEY, SUPABASE_URL } from './config';
+import { secureGet, secureSet } from '@/device/secureStore';
 
 const KEY = 'family_budget_sync_v1';
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -17,10 +18,10 @@ let debounce = null;
 let started = false;
 
 function load() {
-  try { return { dirty: {}, ...(JSON.parse(localStorage.getItem(KEY)) || {}) }; } catch { return { dirty: {} }; }
+  try { return { dirty: {}, ...(JSON.parse(secureGet(KEY)) || {}) }; } catch { return { dirty: {} }; }
 }
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
+  try { secureSet(KEY, JSON.stringify(state)); } catch {}
 }
 function setStatus(patch) {
   status = { ...status, ...patch };
@@ -28,7 +29,7 @@ function setStatus(patch) {
 }
 
 export function getSyncState() {
-  return { connected: !!state.code, code: state.code || '', familyName: state.familyName || '', ...status };
+  return { connected: !!state.code, code: state.code || '', familyName: state.familyName || '', isOwner: !!state.ownerKey, ...status };
 }
 
 export function useSyncStatus() {
@@ -159,11 +160,18 @@ export function startSync() {
   window.addEventListener('online', tick);
 }
 
+function generateOwnerKey() {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return Array.from(bytes, (b) => ALPHABET[b % 32]).join('');
+}
+
 // ---------- Family membership ----------
 export async function createFamily(name) {
   const code = generateFamilyCode();
-  const fam = await rpc('fb_create_family', { p_code: code, p_name: name });
-  state = { code, familyName: fam.name, dirty: {}, fullReplace: true, since: null };
+  // The owner key proves this phone made the family; only it can replace the family code later.
+  const ownerKey = generateOwnerKey();
+  const fam = await rpc('fb_create_family', { p_code: code, p_name: name, p_owner_key: ownerKey });
+  state = { code, ownerKey, familyName: fam.name, dirty: {}, fullReplace: true, since: null };
   save();
   setStatus({ phase: 'idle', error: '' });
   await syncNow();
@@ -202,8 +210,11 @@ export function leaveFamily() {
 export async function changeFamilyCode() {
   if (!state.code) return '';
   const next = generateFamilyCode();
-  await rpc('fb_change_code', { p_code: state.code, p_new_code: next });
+  // Families made by older versions have no owner yet: the first phone to change the code becomes the owner.
+  const ownerKey = state.ownerKey || generateOwnerKey();
+  await rpc('fb_change_code', { p_code: state.code, p_new_code: next, p_owner_key: ownerKey });
   state.code = next;
+  state.ownerKey = ownerKey;
   save();
   setStatus({ phase: 'idle', error: '' });
   return next;
