@@ -1,0 +1,59 @@
+name: Export signing key (one time)
+
+# One-time job: copies the Android signing key that lives in the Actions cache into an encrypted file
+# on this branch, so it can be moved into repository secrets and backed up. The file is encrypted with
+# a one-time RSA-4096 public key; only the matching private key (never in this repository) can open it.
+on:
+  push:
+    branches: [claude/project-thread-xg0wu1]
+    paths: ['.github/workflows/export-signing-key.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore signing key
+        id: keycache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.familybudget-signing
+          key: familybudget-signing-v1
+      - name: Encrypt and commit
+        run: |
+          if [ "${{ steps.keycache.outputs.cache-hit }}" != "true" ]; then echo "No cached signing key found"; exit 1; fi
+          cat > /tmp/pub.pem <<'PEM'
+          -----BEGIN PUBLIC KEY-----
+          MIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEA07SjCN++YguyMIKv7HTB
+          bc6vNweHEuOGtjFDi/aDm34ZPiLIx4tqo5IqobkNdOu7mkC/mhHQtCbQLBu2Moo0
+          SI2RhcA/mZV1BkKKT6i+aaEE6bWpVce/SwYXEAj6zGCxJJtVcZBbXiYdoPtwn42M
+          sbbfjsz8vGXSexIzeR5m9oPDV+8ZQ/L4ESiWtA6ROdzEjLeYYLdovgK0n5ORSAQV
+          Xc9J5/Xo9WLodTllRnw1QRQs6ywrSzYwx4QDSGQ9J8AQiF/jL8oTwx7JPeouBEaT
+          Y3TJ14/HFx7R6g+5aKDmVUPzfiGAOh0t29Hl532oV1dUBlW06ZqOEip+skhtBYZi
+          EnC9pBxhl695EbxWBYzmq20qiRtiz1Cj+7BVzEgZnipNYIFgaNUb+f1OaJEXq6n1
+          VgGNdhekoixhHAv0oJsdWhZ/DmxQkQ8BzNGllKmEELjvyEb34rZxUGXQfhX5FoPf
+          F+ZzWH6ott7AV3yiGYSbkkEQkQCkbu9Th9b5gJc1dRQmhrOx8I5ZlfVf6/GtdUVN
+          R+5ONbE6xZUj8KoTZneRjeP6Y9zKM7kqL1pJFCwJ0zZeNJGsjl5zeLmOOUTWeCNe
+          5BlpN3gaOjX3RT+faW3NOBnW03Q8a2u1C4fJvJbdmkHcL9/PKIM8SU3t4yDrIYz8
+          BPXLrQ4iYmt+limTZBN8QiUCAwEAAQ==
+          -----END PUBLIC KEY-----
+          PEM
+          sed -i 's/^ *//' /tmp/pub.pem
+          D=~/.familybudget-signing
+          ls -la $D
+          tar -C $D -czf /tmp/key.tgz release.keystore pass
+          openssl rand -out /tmp/k.bin 32
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in /tmp/key.tgz -out /tmp/key.tgz.enc -pass file:/tmp/k.bin
+          openssl pkeyutl -encrypt -pubin -inkey /tmp/pub.pem -pkeyopt rsa_padding_mode:oaep -in /tmp/k.bin -out /tmp/k.bin.enc
+          mkdir -p .key-export
+          base64 -w0 /tmp/key.tgz.enc > .key-export/key.tgz.enc.b64
+          base64 -w0 /tmp/k.bin.enc > .key-export/k.bin.enc.b64
+          sha256sum $D/release.keystore | cut -c1-16
+          git config user.name "github-actions[bot]"
+          git config user.email "41898732+github-actions[bot]@users.noreply.github.com"
+          git add .key-export
+          git commit -m "Encrypted signing key export [skip ci]"
+          git push
