@@ -1,1728 +1,1785 @@
 {
-"app": "Family Budget",
-"tagline": "Know what you can safely spend this week.",
-"sub": "A free, private budgeting app for American families. Paychecks, bills, everyday spending and savings goals in one calm place, on your phone.",
-"url": "https://malother.github.io/Family---budget/",
-"apk": "https://github.com/malother/Family---budget/releases/latest/download/FamilyBudget.apk",
-"sections": [
-{
-"id": "overview",
-"num": "01",
-"kicker": "Overview",
-"title": "Your week at a glance",
-"lede": "Home answers one question first: how much can you safely spend before the week ends? Everything else is one tap away.",
-"screens": [
-{
-"img": "h1-home",
-"caption": "Home dashboard",
-"notes": {
-"1": [
-"Weekly balance",
-"Money available right now: your starting balance plus income, minus what you spent."
-],
-"2": [
-"Income and spending",
-"This week's paychecks and purchases side by side, with a daily spending pace."
-],
-"3": [
-"Shortcuts",
-"Twelve tiles for every tool: scan receipts, reports, budgets, goals, history and more."
-],
-"4": [
-"Tip of the week",
-"A plain-English nudge based on your own spending pattern."
-],
-"5": [
-"Quick add",
-"The center + button logs a purchase from any screen in seconds."
-],
-"6": [
-"Settings",
-"Profile, money rules, theme, app lock and backups."
-]
-},
-"boxes": [
-{
-"n": 1,
-"x": 9.23,
-"y": 16.59,
-"w": 81.54,
-"h": 4.74
-},
-{
-"n": 2,
-"x": 12.31,
-"y": 24.17,
-"w": 33.08,
-"h": 1.95
-},
-{
-"n": 3,
-"x": 4.1,
-"y": 38.45,
-"w": 91.79,
-"h": 25.27
-},
-{
-"n": 4,
-"x": 5.13,
-"y": 66.08,
-"w": 27.62,
-"h": 1.9
-},
-{
-"n": 5,
-"x": 40.17,
-"y": 90.76,
-"w": 14.36,
-"h": 6.64
-},
-{
-"n": 6,
-"x": 85.64,
-"y": 2.84,
-"w": 10.26,
-"h": 4.74
-}
-]
-},
-{
-"img": "h2-alerts",
-"caption": "Alerts and safe-to-spend",
-"notes": {
-"1": [
-"Spending tip",
-"Warns when a category is on pace to go over its limit."
-],
-"2": [
-"Bills due soon",
-"Upcoming bills appear before they are due, with amounts."
-],
-"3": [
-"Safe to spend",
-"What is left after this week's bills, your savings goal and a safety buffer, with a per-day amount."
-]
-},
-"boxes": [
-{
-"n": 1,
-"x": 4.1,
-"y": 10.63,
-"w": 91.79,
-"h": 14.45
-},
-{
-"n": 2,
-"x": 21.79,
-"y": 29.47,
-"w": 61.54,
-"h": 2.84
-},
-{
-"n": 3,
-"x": 21.79,
-"y": 41.08,
-"w": 50.36,
-"h": 2.37
-}
-]
-}
-]
-},
-{
-"id": "budget",
-"num": "02",
-"kicker": "Get started",
-"title": "Create and manage your budget",
-"lede": "A two-minute setup asks for your paycheck and regular bills. After that, weekly category limits and spending goals keep the plan on track.",
-"flow": [
-{
-"img": "w1-welcome",
-"caption": "Step 1 \u00b7 Welcome",
-"notes": {
-"1": [
-"Your name",
-""
-],
-"2": [
-"Family name",
-"Optional."
-],
-"3": [
-"Get started",
-""
-],
-"4": [
-"Join your family",
-"Already shared by a partner? Join their budget instead."
-]
-},
-"boxes": [
-{
-"n": 1,
-"x": 5.13,
-"y": 36.26,
-"w": 89.74,
-"h": 5.92
-},
-{
-"n": 2,
-"x": 5.13,
-"y": 47.16,
-"w": 89.74,
-"h": 5.92
-},
-{
-"n": 3,
-"x": 5.13,
-"y": 83.89,
-"w": 89.74,
-"h": 5.69
-},
-{
-"n": 4,
-"x": 5.13,
-"y": 91,
-"w": 89.74,
-"h": 4.27
-}
-]
-},
-{
-"img": "w2-paycheck",
-"caption": "Step 2 \u00b7 Paycheck",
-"notes": {
-"1": [
-"Take-home pay",
-"What lands in your account after taxes."
-],
-"2": [
-"How often",
-"Weekly, every 2 weeks or monthly."
-],
-"3": [
-"Last payday",
-""
-],
-"4": [
-"Employer",
-"Optional."
-]
-},
-"boxes": [
-{
-"n": 1,
-"x": 5.13,
-"y": 24.88,
-"w": 89.74,
-"h": 5.92
-},
-{
-"n": 2,
-"x": 5.13,
-"y": 35.78,
-"w": 89.74,
-"h": 5.69
-},
-{
-"n": 3,
-"x": 5.13,
-"y": 46.45,
-"w": 89.74,
-"h": 6.16
-},
-{
-"n": 4,
-"x": 5.13,
-"y": 57.58,
-"w": 89.74,
-"h": 5.92
-}
-]
-},
-{
-"img": "w3-bills",
-"caption": "Step 3 \u00b7 Monthly bills",
-"notes": {
-"1": [
-"Amount",
-"Fill in the bills you pay. Leave the rest empty."
-],
-"2": [
-"Due day",
-"Used for reminders."
-],
-"3": [
-"More bills",
-"Add any bill that is not listed."
-]
-},
-"boxes": [
-{
-"n": 1,
-"x": 49.74,
-"y": 24.17,
-"w": 24.62,
-"h": 5.45
-},
-{
-"n": 2,
-"x": 76.41,
-"y": 24.17,
-"w": 18.46,
-"h": 5.45
-},
-{
-"n": 3,
-"x": 5.13,
-"y": 62.56,
-"w": 31.86,
-"h": 4.27
-}
-]
-},
-{
-"img": "w4-done",
-"caption": "Step 4 \u00b7 Done",
-"notes": {
-"1": [
-"Go to my budget",
-"Your weekly numbers fill in right away."
-]
-},
-"boxes": [
-{
-"n": 1,
-"x": 5.13,
-"y": 89.57,
-"w": 89.74,
-"h": 5.69
-}
-]
-}
-],
-"screens": [
-{
-"img": "b1-budget",
-"caption": "Budget screen",
-"notes": {
-"1": [
-"Weekly flexible spending",
-"Everything you spent this week outside of fixed bills, against your total limit."
-],
-"2": [
-"Edit limits",
-"Change how much each category may use per week."
-],
-"3": [
-"Category limits",
-"One progress bar per category, filling as you spend."
-],
-"4": [
-"Budget goals",
-"Add weekly or monthly spending limits and income targets."
-],
-"5": [
-"Goal progress",
-"Spent so far, the target, and what is left in the period."
-]
-},
-"boxes": [
-{
-"n": 1,
-"x": 8.46,
-"y": 12.44,
-"w": 83.08,
-"h": 2.37
-},
-{
-"n": 2,
-"x": 75.34,
-"y": 27.61,
-"w": 16.2,
-"h": 2.37
-},
-{
-"n": 3,
-"x": 8.46,
-"y": 27.37,
-"w": 45.13,
-"h": 2.84
-},
-{
-"n": 4,
-"x": 8.46,
-"y": 59.36,
-"w": 26.04,
-"h": 2.84
-},
-{
-"n": 5,
-"x": 8.46,
-"y": 63.63,
-"w": 44.51,
-"h": 2.84
-}
-]
-},
-{
-"img": "b2-edit-limits",
-"caption": "Edit weekly limits",
-"notes": {
-"1": [
-"Set a limit",
-"Type a weekly amount for each category."
-],
-"2": [
-"Save",
-""
-]
-},
-"boxes": [
-{
-"n": 1,
-"x": 71.03,
-"y": 31.64,
-"w": 20.51,
-"h": 3.55
-},
-{
-"n": 2,
-"x": 83.04,
-"y": 27.61,
-"w": 8.5,
-"h": 2.37
-}
-]
-},
-{
-"img": "b3-add-goal",
-"caption": "New budget goal",
-"notes": {
-"1": [
-"Goal type",
-"Weekly or monthly spending limit, or an income target."
-],
-"2": [
-"Target amount",
-""
-],
-"3": [
-"Add goal",
-"Leave dates empty to track the current week or month."
-]
-},
-"boxes": [
-{
-"n": 1,
-"x": 5.38,
-"y": 55.09,
-"w": 89.23,
-"h": 5.69
-},
-{
-"n": 2,
-"x": 5.38,
-"y": 62.68,
-"w": 89.23,
-"h": 2.37
-},
-{
-"n": 3,
-"x": 5.38,
-"y": 90.4,
-"w": 89.23,
-"h": 5.69
-}
-]
-}
-]
-},
-{
-"id": "entries",
-"num": "03",
-"kicker": "Everyday use",
-"title": "Add income and expenses",
-"lede": "Log a purchase in two seconds with Quick Add, or use the full forms for notes, dates and splits. Income works the same way.",
-"screens": [
-{
-"img": "q1-quickadd",
-"caption": "Quick Add",
-"notes": {
-"1": [
-"Amount",
-"Typed on a big keypad, built for one hand."
-],
-"2": [
-"Category",
-"One tap: Groceries, Gas, Kids or Other."
-],
-"3": [
-"Where",
-"Optional merchant name."
-],
-"4": [
-"Keypad",
-"No keyboard needed."
-],
-"5": [
-"Save expense",
-"Done. Your balance and budgets update instantly."
-],
-"6": [
-"More ways",
-"Scan a receipt, open the full form, add income or a new bill."
-]
-},
-"boxes": [
-{
-"n": 1,
-"x": 4.1,
-"y": 21.53,
-"w": 91.79,
-"h": 5.69
-},
-{
-"n": 2,
-"x": 34.84,
-"y": 30.54,
-"w": 18.75,
-"h": 4.5
-},
-{
-"n": 3,
-"x": 4.1,
-"y": 36.94,
-"w": 91.79,
-"h": 5.92
-},
-{
-"n": 4,
-"x": 35.38,
-"y": 52.34,
-"w": 29.23,
-"h": 6.64
-},
-{
-"n": 5,
-"x": 4.1,
-"y": 76.04,
-"w": 91.79,
-"h": 5.69
-},
-{
-"n": 6,
-"x": 6.43,
-"y": 15.05,
-"w": 16.74,
-"h": 1.63
-}
-]
-},
-{
-"img": "e1-expense",
-"caption": "Full expense form",
-"notes": {
-"1": [
-"Amount",
-""
-],
-"2": [
-"Category",
-"Five categories, including Bills."
-],
-"3": [
-"Merchant",
-""
-],
-"4": [
-"Split with",
-"Optional: share the cost with someone and track who owes what."
-],
-"5": [
-"Note",
-"Anything you want to remember."
-]
-},
-"boxes": [
-{
-"n": 1,
-"x": 28.42,
-"y": 14.34,
-"w": 49.23,
-"h": 4.74
-},
-{
-"n": 2,
-"x": 4.1,
-"y": 22.99,
-"w": 91.79,
-"h": 2.37
-},
-{
-"n": 3,
-"x": 8.46,
-"y": 43.25,
-"w": 83.08,
-"h": 5.92
-},
-{
-"n": 4,
-"x": 8.46,
-"y": 65.28,
-"w": 83.08,
-"h": 5.92
-},
-{
-"n": 5,
-"x": 8.46,
-"y": 76.18,
-"w": 83.08,
-"h": 11.61
-}
-]
-},
-{
-"img": "i1-income",
-"caption": "Add income",
-"notes": {
-"1": [
-"Amount received",
-""
-],
-"2": [
-"Type",
-"Paycheck, cash or other income."
-],
-"3": [
-"Source",
-"Employer, side job or gift."
-],
-"4": [
-"How often",
-"One time, weekly, every 2 weeks or monthly."
-],
-"5": [
-"Add income",
-""
-]
-},
-"boxes": [
-{
-"n": 1,
-"x": 31.03,
-"y": 14.34,
-"w": 49.23,
-"h": 4.74
-},
-{
-"n": 2,
-"x": 4.1,
-"y": 22.99,
-"w": 28.65,
-"h": 4.5
-},
-{
-"n": 3,
-"x": 8.46,
-"y": 34.48,
-"w": 83.08,
-"h": 5.92
-},
-{
-"n": 4,
-"x": 8.46,
-"y": 56.52,
-"w": 83.08,
-"h": 5.69
-},
-{
-"n": 5,
-"x": 4.1,
-"y": 83.41,
-"w": 91.79,
-"h": 5.69
-}
-]
-},
-{
-"img": "bl1-bills",
-"caption": "Bills & Recurring",
-"notes": {
-"1": [
-"Monthly total",
-"All recurring bills, plus what is due this week."
-],
-"2": [
-"Reminders",
-"Choose how early to be reminded."
-],
-"3": [
-"Calendar export",
-"Add every bill to your phone calendar."
-],
-"4": [
-"Mark paid",
-"Records the payment and moves the bill to its next due date."
-]
-},
-"boxes": [
-{
-"n": 1,
-"x": 8.46,
-"y": 11.49,
-"w": 35.64,
-"h": 1.9
-},
-{
-"n": 2,
-"x": 63.36,
-"y": 30.21,
-"w": 17.94,
-"h": 4.5
-},
-{
-"n": 3,
-"x": 8.46,
-"y": 47.51,
-"w": 83.08,
-"h": 5.69
-},
-{
-"n": 4,
-"x": 21.79,
-"y": 69.08,
-"w": 25.31,
-"h": 3.32
-}
-]
-}
-]
-},
-{
-"id": "banks",
-"num": "04",
-"kicker": "Bank directory",
-"title": "Search for US banks",
-"lede": "A built-in directory of more than 100 US banks, credit unions and online banks. Type a few letters or browse the full list.",
-"screens": [
-{
-"img": "k2-find",
-"caption": "Find your bank",
-"notes": {
-"1": [
-"Search",
-"Type-ahead search by name or nickname."
-],
-"2": [
-"Popular banks",
-"The most common US banks, one tap away."
-],
-"3": [
-"Browse all",
-"Scroll the complete directory."
-]
-},
-"boxes": [
-{
-"n": 1,
-"x": 5.38,
-"y": 56.87,
-"w": 89.23,
-"h": 5.92
-},
-{
-"n": 2,
-"x": 5.38,
-"y": 64.69,
-"w": 89.23,
-"h": 1.9
-},
-{
-"n": 3,
-"x": 5.38,
-"y": 90.64,
-"w": 89.23,
-"h": 5.45
-}
-]
-},
-{
-"img": "k3-search",
-"caption": "Type-ahead results",
-"notes": {
-"1": [
-"Search as you type",
-"Matches appear after the first letters."
-],
-"2": [
-"Result",
-"Bank type and website, so you pick the right one."
-],
-"3": [
-"Not listed?",
-"Add any bank by name."
-]
-},
-"boxes": [
-{
-"n": 1,
-"x": 5.38,
-"y": 74.29,
-"w": 89.23,
-"h": 5.92
-},
-{
-"n": 2,
-"x": 5.38,
-"y": 81.64,
-"w": 89.23,
-"h": 6.64
-},
-{
-"n": 3,
-"x": 20,
-"y": 90.05,
-"w": 72.31,
-"h": 2.84
-}
-]
-},
-{
-"img": "k4-browse",
-"caption": "Browse the directory",
-"notes": {
-"1": [
-"A to Z list",
-"National banks, credit unions and online banks."
-],
-"2": [
-"Bank type",
-"Bank, credit union or online bank, with its website."
-]
-},
-"boxes": [
-{
-"n": 1,
-"x": 5.38,
-"y": 44.09,
-"w": 89.23,
-"h": 6.64
-},
-{
-"n": 2,
-"x": 19.74,
-"y": 54.99,
-"w": 65.64,
-"h": 1.9
-}
-]
-},
-{
-"img": "k5-picked",
-"caption": "Choose how to add it",
-"notes": {
-"1": [
-"Selected bank",
-""
-],
-"2": [
-"Automatic linking",
-"Shown as coming soon. Not available in the current version."
-],
-"3": [
-"Enter balance by hand",
-"Available today for every bank."
-]
-},
-"boxes": [
-{
-"n": 1,
-"x": 21.79,
-"y": 64.57,
-"w": 58.66,
-"h": 3.32
-},
-{
-"n": 2,
-"x": 9.74,
-"y": 82.46,
-"w": 80.51,
-"h": 3.79
-},
-{
-"n": 3,
-"x": 5.38,
-"y": 90.17,
-"w": 89.23,
-"h": 5.92
-}
-]
-}
-],
-"honest": "Automatic bank linking is not switched on in the current version. The app says so on screen, and every account is added by hand. Budgeting never depends on a bank connection."
-},
-{
-"id": "accounts",
-"num": "05",
-"kicker": "Accounts",
-"title": "Manage bank accounts and statuses",
-"lede": "See every balance in one place: checking, savings, credit cards and loans. Each account shows where its numbers come from and when they were last updated.",
-"screens": [
-{
-"img": "k1-accounts",
-"caption": "Bank Accounts",
-"notes": {
-"1": [
-"Net balance",
-"Cash and savings minus credit card and loan balances."
-],
-"2": [
-"Add a bank account",
-"Opens the bank search."
-],
-"3": [
-"Primary account",
-"Marked with a star."
-],
-"4": [
-"Status badge",
-"Shows how the account is kept up to date."
-],
-"5": [
-"Privacy note",
-"Only names, the last 4 digits and balances are stored. Never card numbers."
-]
-},
-"boxes": [
-{
-"n": 1,
-"x": 9.49,
-"y": 12.91,
-"w": 81.03,
-"h": 2.37
-},
-{
-"n": 2,
-"x": 4.1,
-"y": 26.78,
-"w": 91.79,
-"h": 10.66
-},
-{
-"n": 3,
-"x": 53.51,
-"y": 41.94,
-"w": 3.59,
-"h": 1.66
-},
-{
-"n": 4,
-"x": 22.82,
-"y": 46.56,
-"w": 13.84,
-"h": 2.43
-},
-{
-"n": 5,
-"x": 16.67,
-"y": 80.15,
-"w": 74.87,
-"h": 13.86
-}
-]
-},
-{
-"img": "k6-manual",
-"caption": "Add an account by hand",
-"notes": {
-"1": [
-"Nickname",
-"For example, Kids savings."
-],
-"2": [
-"Type",
-"Checking, savings, credit card, loan or other."
-],
-"3": [
-"Last 4 digits",
-"Optional. Never the full number."
-],
-"4": [
-"Balance",
-"Or the amount owed, for cards and loans."
-],
-"5": [
-"Primary",
-"Make it your main account."
-]
-},
-"boxes": [
-{
-"n": 1,
-"x": 5.38,
-"y": 54.15,
-"w": 89.23,
-"h": 5.92
-},
-{
-"n": 2,
-"x": 5.38,
-"y": 65.05,
-"w": 43.08,
-"h": 5.69
-},
-{
-"n": 3,
-"x": 51.54,
-"y": 65.05,
-"w": 43.08,
-"h": 5.92
-},
-{
-"n": 4,
-"x": 5.38,
-"y": 75.95,
-"w": 89.23,
-"h": 5.92
-},
-{
-"n": 5,
-"x": 5.38,
-"y": 84.95,
-"w": 27.85,
-"h": 2.37
-}
-]
-},
-{
-"img": "k7-detail",
-"caption": "Account details",
-"notes": {
-"1": [
-"Status and last update",
-""
-],
-"2": [
-"Edit",
-"Update the balance and details any time."
-],
-"3": [
-"Remove",
-"Your expenses and income are not affected."
-]
-},
-"boxes": [
-{
-"n": 1,
-"x": 54.87,
-"y": 71.27,
-"w": 36.41,
-"h": 1.9
-},
-{
-"n": 2,
-"x": 5.38,
-"y": 82.35,
-"w": 89.23,
-"h": 5.92
-},
-{
-"n": 3,
-"x": 5.38,
-"y": 90.17,
-"w": 89.23,
-"h": 5.92
-}
-]
-},
-{
-"img": "k8-remove",
-"caption": "Safe removal",
-"notes": {
-"1": [
-"Confirm",
-"Every removal asks first."
-]
-},
-"boxes": [
-{
-"n": 1,
-"x": 51.54,
-"y": 51.07,
-"w": 36.92,
-"h": 5.92
-}
-]
-}
-],
-"statuses": [
-[
-"Manual",
-"Entered by hand. The status every account has in the current version.",
-"manual",
-true
-],
-[
-"Connected",
-"Linked automatically and up to date.",
-"connected",
-false
-],
-[
-"Pending",
-"A new link that is still being set up.",
-"pending",
-false
-],
-[
-"Reconnect required",
-"The bank asked you to sign in again.",
-"reconnect",
-false
-],
-[
-"Failed",
-"The last update did not go through.",
-"failed",
-false
-]
-],
-"statusNote": "Connected, Pending, Reconnect required and Failed are built into the app for automatic linking, which is not switched on yet."
-},
-{
-"id": "categories",
-"num": "06",
-"kicker": "Organize",
-"title": "Organize spending into categories",
-"lede": "Five clear categories cover family life. Pick one when you add an expense, then filter, compare and budget by category everywhere in the app.",
-"cats": [
-[
-"\ud83d\uded2",
-"Groceries",
-"#14b8a6"
-],
-[
-"\u26fd",
-"Gas",
-"#f59e0b"
-],
-[
-"\ud83e\uddf8",
-"Kids",
-"#a78bfa"
-],
-[
-"\ud83e\uddfe",
-"Bills",
-"#f43f5e"
-],
-[
-"\ud83d\udecd\ufe0f",
-"Other",
-"#60a5fa"
-]
-],
-"screens": [
-{
-"img": "e1-expense",
-"caption": "Pick a category",
-"notes": {
-"2": [
-"Category chips",
-"One tap when you add or edit an expense."
-]
-},
-"boxes": [
-{
-"n": 2,
-"x": 4.1,
-"y": 22.99,
-"w": 91.79,
-"h": 2.37
-}
-]
-},
-{
-"img": "t2-groceries",
-"caption": "Filter your history",
-"notes": {
-"1": [
-"Category filter",
-"Show only one category."
-],
-"2": [
-"Monthly total",
-"The total for that category, per month."
-]
-},
-"boxes": [
-{
-"n": 1,
-"x": 38.29,
-"y": 18.25,
-"w": 23.2,
-"h": 4.5
-},
-{
-"n": 2,
-"x": 69.43,
-"y": 26.66,
-"w": 22.11,
-"h": 2.84
-}
-]
-},
-{
-"img": "r1-report",
-"caption": "Category breakdown",
-"notes": {
-"5": [
-"Spending by category",
-"Share of the month and the change from last month."
-]
-},
-"boxes": [
-{
-"n": 5,
-"x": 8.46,
-"y": 46.8,
-"w": 43.63,
-"h": 2.84
-}
-]
-}
-]
-},
-{
-"id": "tracking",
-"num": "07",
-"kicker": "Stay on track",
-"title": "Track spending and budget limits",
-"lede": "Progress bars fill as you spend, warnings appear before you go over, and the Advisor turns your numbers into short, useful tips.",
-"screens": [
-{
-"img": "h4-tracker",
-"caption": "Expense tracker on Home",
-"notes": {
-"1": [
-"Expense tracker",
-"Every category against its weekly limit."
-],
-"2": [
-"What is left",
-"Amount still available this week."
-],
-"3": [
-"Spent of budget",
-""
-],
-"4": [
-"Recent activity",
-"Your latest purchases and income."
-]
-},
-"boxes": [
-{
-"n": 1,
-"x": 8.46,
-"y": 10.63,
-"w": 33.14,
-"h": 2.84
-},
-{
-"n": 2,
-"x": 72.64,
-"y": 14.9,
-"w": 18.9,
-"h": 2.37
-},
-{
-"n": 3,
-"x": 8.46,
-"y": 19.4,
-"w": 83.08,
-"h": 1.9
-},
-{
-"n": 4,
-"x": 8.46,
-"y": 52.58,
-"w": 30.12,
-"h": 2.84
-}
-]
-},
-{
-"img": "a1-advisor",
-"caption": "Money advisor",
-"notes": {
-"1": [
-"This week's tips",
-"How many to watch and what is going well."
-],
-"2": [
-"Early warning",
-"On pace to go over, with how much is left."
-],
-"3": [
-"Take action",
-"Each tip links to the right screen."
-]
-},
-"boxes": [
-{
-"n": 1,
-"x": 21.79,
-"y": 12.44,
-"w": 69.74,
-"h": 4.74
-},
-{
-"n": 2,
-"x": 19.22,
-"y": 22.63,
-"w": 72.32,
-"h": 2.84
-},
-{
-"n": 3,
-"x": 19.22,
-"y": 33.77,
-"w": 24.62,
-"h": 2.37
-}
-]
-},
-{
-"img": "s1-subs",
-"caption": "Subscriptions finder",
-"notes": {
-"1": [
-"Monthly total",
-"What you pay for subscriptions, and the yearly cost."
-],
-"2": [
-"Savings found",
-"How much you could save by canceling unused ones."
-],
-"3": [
-"Still using it?",
-"Mark each one as still used or cancelled."
-]
-},
-"boxes": [
-{
-"n": 1,
-"x": 9.23,
-"y": 12.8,
-"w": 81.54,
-"h": 2.37
-},
-{
-"n": 2,
-"x": 16.67,
-"y": 29.5,
-"w": 74.87,
-"h": 4.74
-},
-{
-"n": 3,
-"x": 25.13,
-"y": 50.71,
-"w": 19.24,
-"h": 2.25
-}
-]
-}
-]
-},
-{
-"id": "reports",
-"num": "08",
-"kicker": "Insights",
-"title": "Financial summaries and reports",
-"lede": "The Monthly Report shows where the month went: income, spending, savings rate, daily pace, budget check, top places and a six-month trend.",
-"screens": [
-{
-"img": "r1-report",
-"caption": "Monthly Report",
-"notes": {
-"1": [
-"Choose a month",
-"Step back through earlier months."
-],
-"2": [
-"Income",
-"Compared with last month."
-],
-"3": [
-"Spent",
-"Compared with last month."
-],
-"4": [
-"Net saved",
-"And the share of income you kept."
-],
-"5": [
-"By category",
-"Donut chart with exact amounts."
-]
-},
-"boxes": [
-{
-"n": 1,
-"x": 33.96,
-"y": 11.97,
-"w": 32.08,
-"h": 2.84
-},
-{
-"n": 2,
-"x": 8.46,
-"y": 20.26,
-"w": 35.64,
-"h": 1.9
-},
-{
-"n": 3,
-"x": 55.9,
-"y": 20.26,
-"w": 35.64,
-"h": 1.9
-},
-{
-"n": 4,
-"x": 8.46,
-"y": 33.77,
-"w": 35.64,
-"h": 1.9
-},
-{
-"n": 5,
-"x": 8.46,
-"y": 46.8,
-"w": 43.63,
-"h": 2.84
-}
-]
-},
-{
-"img": "r2-daily",
-"caption": "Daily pace and budget check",
-"notes": {
-"1": [
-"Spending per day",
-"Days well above your average stand out in orange."
-],
-"2": [
-"Budget check",
-"Weekly limits scaled to the days so far."
-]
-},
-"boxes": [
-{
-"n": 1,
-"x": 8.46,
-"y": 22.04,
-"w": 34.82,
-"h": 2.84
-},
-{
-"n": 2,
-"x": 8.46,
-"y": 49.76,
-"w": 27.3,
-"h": 2.84
-}
-]
-},
-{
-"img": "r3-places",
-"caption": "Top places and trend",
-"notes": {
-"1": [
-"Top places",
-"Where most of the money went."
-],
-"2": [
-"Last 6 months",
-"Income versus spending over time."
-]
-},
-"boxes": [
-{
-"n": 1,
-"x": 8.46,
-"y": 30.92,
-"w": 21.54,
-"h": 2.84
-},
-{
-"n": 2,
-"x": 8.46,
-"y": 62.91,
-"w": 27.99,
-"h": 2.84
-}
-]
-},
-{
-"img": "t1-all",
-"caption": "All activity",
-"notes": {
-"1": [
-"Search",
-"Find any merchant or income source."
-],
-"2": [
-"Filters",
-"Income or a single category."
-],
-"3": [
-"Net per month",
-"Income minus spending for each month."
-]
-},
-"boxes": [
-{
-"n": 1,
-"x": 4.1,
-"y": 10.43,
-"w": 91.79,
-"h": 5.92
-},
-{
-"n": 2,
-"x": 4.1,
-"y": 18.25,
-"w": 10.89,
-"h": 4.5
-},
-{
-"n": 3,
-"x": 70.02,
-"y": 26.66,
-"w": 21.51,
-"h": 2.84
-}
-]
-}
-]
-},
-{
-"id": "mobile",
-"num": "09",
-"kicker": "Anywhere",
-"title": "Made for your phone",
-"lede": "Family Budget is built for one-handed use on a phone. Install it on Android or iPhone from the browser, or download the Android app. It also runs in any desktop browser.",
-"screens": [
-{
-"img": "m1-light-home",
-"caption": "Light mode",
-"notes": {
-"1": [
-"Light or dark",
-"Switch with one tap, or follow the phone setting."
-]
-},
-"boxes": [
-{
-"n": 1,
-"x": 73.33,
-"y": 2.84,
-"w": 10.26,
-"h": 4.74
-}
-]
-},
-{
-"img": "m2-light-report",
-"caption": "Reports in light mode",
-"notes": {},
-"boxes": []
-},
-{
-"img": "set1-security",
-"caption": "Install the app",
-"notes": {
-"3": [
-"Install",
-"Add it to your home screen. It opens full screen like any app."
-]
-},
-"boxes": [
-{
-"n": 3,
-"x": 8.46,
-"y": 38.98,
-"w": 83.08,
-"h": 2.84
-}
-]
-}
-],
-"ways": [
-[
-"Android app",
-"Direct APK download from the project's release page."
-],
-[
-"Install from the browser",
-"Chrome: menu, then Install app. iPhone Safari: Share, then Add to Home Screen."
-],
-[
-"Desktop browser",
-"Open the web address on any computer."
-]
-]
-},
-{
-"id": "privacy",
-"num": "10",
-"kicker": "Trust",
-"title": "Privacy, security and offline",
-"lede": "Your numbers stay on your phone. No account, no sign-up and no ads. The app keeps working without an internet connection.",
-"screens": [
-{
-"img": "set1-security",
-"caption": "Look & security",
-"notes": {
-"1": [
-"Theme",
-""
-],
-"2": [
-"App lock",
-"Unlock with Face ID, fingerprint or passcode on phones that support it. Applies to that phone only."
-]
-},
-"boxes": [
-{
-"n": 1,
-"x": 8.46,
-"y": 14.93,
-"w": 83.08,
-"h": 2.37
-},
-{
-"n": 2,
-"x": 8.46,
-"y": 26.18,
-"w": 53.4,
-"h": 2.37
-}
-]
-},
-{
-"img": "set2-data",
-"caption": "Your data",
-"notes": {
-"1": [
-"Stored on this device",
-"Everything is saved on your phone."
-],
-"2": [
-"Export backup",
-"Save a file to move your data to another phone."
-],
-"3": [
-"Import backup",
-""
-],
-"4": [
-"Start fresh",
-"Delete everything, after a confirmation."
-]
-},
-"boxes": [
-{
-"n": 1,
-"x": 8.46,
-"y": 51.3,
-"w": 83.08,
-"h": 2.84
-},
-{
-"n": 2,
-"x": 8.46,
-"y": 60.78,
-"w": 83.08,
-"h": 5.92
-},
-{
-"n": 3,
-"x": 8.46,
-"y": 68.13,
-"w": 83.08,
-"h": 5.92
-},
-{
-"n": 4,
-"x": 8.46,
-"y": 75.47,
-"w": 83.08,
-"h": 5.92
-}
-]
-},
-{
-"img": "o2-offline-bank",
-"caption": "Offline",
-"notes": {
-"1": [
-"Clear offline notice",
-"Features that need the internet say so."
-],
-"2": [
-"Keeps working",
-"Adding expenses, income and balances works offline."
-]
-},
-"boxes": [
-{
-"n": 1,
-"x": 9.74,
-"y": 82.46,
-"w": 80.51,
-"h": 3.79
-},
-{
-"n": 2,
-"x": 5.38,
-"y": 90.17,
-"w": 89.23,
-"h": 5.92
-}
-]
-}
-],
-"points": [
-[
-"On your device",
-"Your budget is stored on the phone. It leaves the phone only if you turn on family sharing."
-],
-[
-"No card numbers",
-"The app never asks for card numbers, full account numbers or bank passwords."
-],
-[
-"App lock",
-"Optional Face ID or fingerprint lock, per phone."
-],
-[
-"Offline first",
-"Installed, it opens and works without a connection."
-],
-[
-"Family sharing is opt-in",
-"Share one budget with a partner using a private family code. No email or sign-up."
-],
-[
-"Free, no ads",
-"No subscriptions and no advertising."
-]
-]
-}
-]
+ "tagline": "Know what you can safely spend this week.",
+ "sub": "A free, private budgeting app for American families. Paychecks, bills, everyday spending and savings goals in one calm place, on your phone.",
+ "apk": "https://github.com/malother/Family---budget/releases/latest/download/FamilyBudget.apk",
+ "url": "https://malother.github.io/Family---budget/",
+ "sections": [
+  {
+   "id": "overview",
+   "num": "01",
+   "kicker": "Overview",
+   "title": "Your week at a glance",
+   "lede": "Home answers one question first: how much can you safely spend before the week ends? Everything else is one tap away.",
+   "screens": [
+    {
+     "img": "h1-home",
+     "caption": "Home dashboard",
+     "notes": {
+      "1": [
+       "Weekly balance",
+       "Money available right now: your starting balance plus income, minus what you spent."
+      ],
+      "2": [
+       "Income and spending",
+       "This week's paychecks and purchases side by side, with a daily spending pace."
+      ],
+      "3": [
+       "Quick buttons",
+       "Scan a receipt, add an expense or income, or open your bills."
+      ],
+      "4": [
+       "Plan & save",
+       "Budget, goals, subscriptions, advisor, reports and history, grouped together."
+      ],
+      "5": [
+       "Quick add",
+       "The center + button logs a purchase from any screen in seconds."
+      ],
+      "6": [
+       "Visual guide",
+       "Opens this guide at any time."
+      ],
+      "7": [
+       "Settings",
+       "Profile, money rules, theme, app lock and backups."
+      ]
+     },
+     "boxes": [
+      {
+       "n": 1,
+       "x": 9.23,
+       "y": 16.59,
+       "w": 81.54,
+       "h": 4.74
+      },
+      {
+       "n": 2,
+       "x": 12.31,
+       "y": 24.17,
+       "w": 33.08,
+       "h": 1.95
+      },
+      {
+       "n": 3,
+       "x": 4.1,
+       "y": 38.45,
+       "w": 91.79,
+       "h": 9.36
+      },
+      {
+       "n": 4,
+       "x": 4.1,
+       "y": 50.18,
+       "w": 91.79,
+       "h": 23.76
+      },
+      {
+       "n": 5,
+       "x": 40.17,
+       "y": 90.76,
+       "w": 14.36,
+       "h": 6.64
+      },
+      {
+       "n": 6,
+       "x": 61.03,
+       "y": 2.84,
+       "w": 10.26,
+       "h": 4.74
+      },
+      {
+       "n": 7,
+       "x": 85.64,
+       "y": 2.84,
+       "w": 10.26,
+       "h": 4.74
+      }
+     ]
+    },
+    {
+     "img": "h1b-sections",
+     "caption": "Every tool, grouped",
+     "notes": {
+      "1": [
+       "Plan & save",
+       "Tools for your money plan. A badge shows when something needs a look."
+      ],
+      "2": [
+       "Family & home",
+       "Rentals, split costs, family sharing, bank accounts and bill reminders."
+      ],
+      "3": [
+       "Tip of the week",
+       "A plain-English nudge based on your own spending pattern."
+      ]
+     },
+     "boxes": [
+      {
+       "n": 1,
+       "x": 4.1,
+       "y": 1.6,
+       "w": 91.79,
+       "h": 23.76
+      },
+      {
+       "n": 2,
+       "x": 4.1,
+       "y": 27.73,
+       "w": 91.79,
+       "h": 23.76
+      },
+      {
+       "n": 3,
+       "x": 5.13,
+       "y": 53.85,
+       "w": 27.62,
+       "h": 1.9
+      }
+     ]
+    },
+    {
+     "img": "h2-alerts",
+     "caption": "Alerts and safe-to-spend",
+     "notes": {
+      "1": [
+       "Spending tip",
+       "Warns when a category is on pace to go over its limit."
+      ],
+      "2": [
+       "Bills due soon",
+       "Upcoming bills appear before they are due, with amounts."
+      ],
+      "3": [
+       "Safe to spend",
+       "What is left after this week's bills, your savings goal and a safety buffer, with a per-day amount."
+      ],
+      "4": [
+       "Bills this week",
+       "Every bill due in the next seven days and the total."
+      ]
+     },
+     "boxes": [
+      {
+       "n": 1,
+       "x": 4.1,
+       "y": 1.6,
+       "w": 91.79,
+       "h": 14.45
+      },
+      {
+       "n": 2,
+       "x": 21.79,
+       "y": 20.44,
+       "w": 61.54,
+       "h": 2.84
+      },
+      {
+       "n": 3,
+       "x": 21.79,
+       "y": 32.05,
+       "w": 50.36,
+       "h": 2.37
+      },
+      {
+       "n": 4,
+       "x": 8.46,
+       "y": 52.19,
+       "w": 32.4,
+       "h": 2.84
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "budget",
+   "num": "02",
+   "kicker": "Get started",
+   "title": "Create and manage your budget",
+   "lede": "A two-minute setup asks for your paycheck and regular bills. After that, weekly category limits and spending goals keep the plan on track.",
+   "screens": [
+    {
+     "img": "b1-budget",
+     "caption": "Budget screen",
+     "notes": {
+      "1": [
+       "Weekly flexible spending",
+       "Everything you spent this week outside of fixed bills, against your total limit."
+      ],
+      "2": [
+       "Edit limits",
+       "Change how much each category may use per week."
+      ],
+      "3": [
+       "Category limits",
+       "One progress bar per category, filling as you spend."
+      ],
+      "4": [
+       "Budget goals",
+       "Add weekly or monthly spending limits and income targets."
+      ],
+      "5": [
+       "Goal progress",
+       "Spent so far, the target, and what is left in the period."
+      ]
+     },
+     "boxes": [
+      {
+       "n": 1,
+       "x": 8.46,
+       "y": 12.44,
+       "w": 83.08,
+       "h": 2.37
+      },
+      {
+       "n": 2,
+       "x": 75.34,
+       "y": 27.61,
+       "w": 16.2,
+       "h": 2.37
+      },
+      {
+       "n": 3,
+       "x": 8.46,
+       "y": 27.37,
+       "w": 45.13,
+       "h": 2.84
+      },
+      {
+       "n": 4,
+       "x": 8.46,
+       "y": 59.36,
+       "w": 26.04,
+       "h": 2.84
+      },
+      {
+       "n": 5,
+       "x": 8.46,
+       "y": 63.63,
+       "w": 44.51,
+       "h": 2.84
+      }
+     ]
+    },
+    {
+     "img": "b2-edit-limits",
+     "caption": "Edit weekly limits",
+     "notes": {
+      "1": [
+       "Set a limit",
+       "Type a weekly amount for each category."
+      ],
+      "2": [
+       "Save",
+       ""
+      ]
+     },
+     "boxes": [
+      {
+       "n": 1,
+       "x": 71.03,
+       "y": 31.64,
+       "w": 20.51,
+       "h": 3.55
+      },
+      {
+       "n": 2,
+       "x": 83.04,
+       "y": 27.61,
+       "w": 8.5,
+       "h": 2.37
+      }
+     ]
+    },
+    {
+     "img": "b3-add-goal",
+     "caption": "New budget goal",
+     "notes": {
+      "1": [
+       "Goal type",
+       "Weekly or monthly spending limit, or an income target."
+      ],
+      "2": [
+       "Target amount",
+       ""
+      ],
+      "3": [
+       "Add goal",
+       "Leave dates empty to track the current week or month."
+      ]
+     },
+     "boxes": [
+      {
+       "n": 1,
+       "x": 5.38,
+       "y": 55.09,
+       "w": 89.23,
+       "h": 5.69
+      },
+      {
+       "n": 2,
+       "x": 5.38,
+       "y": 62.68,
+       "w": 89.23,
+       "h": 2.37
+      },
+      {
+       "n": 3,
+       "x": 5.38,
+       "y": 90.4,
+       "w": 89.23,
+       "h": 5.69
+      }
+     ]
+    }
+   ],
+   "flow": [
+    {
+     "img": "w1-welcome",
+     "caption": "Step 1 · Welcome",
+     "notes": {
+      "1": [
+       "Your name",
+       ""
+      ],
+      "2": [
+       "Family name",
+       "Optional."
+      ],
+      "3": [
+       "Get started",
+       ""
+      ],
+      "4": [
+       "Join your family",
+       "Already shared by a partner? Join their budget instead."
+      ]
+     },
+     "boxes": [
+      {
+       "n": 1,
+       "x": 5.13,
+       "y": 36.26,
+       "w": 89.74,
+       "h": 5.92
+      },
+      {
+       "n": 2,
+       "x": 5.13,
+       "y": 47.16,
+       "w": 89.74,
+       "h": 5.92
+      },
+      {
+       "n": 3,
+       "x": 5.13,
+       "y": 83.89,
+       "w": 89.74,
+       "h": 5.69
+      },
+      {
+       "n": 4,
+       "x": 5.13,
+       "y": 91,
+       "w": 89.74,
+       "h": 4.27
+      }
+     ]
+    },
+    {
+     "img": "w2-paycheck",
+     "caption": "Step 2 · Paycheck",
+     "notes": {
+      "1": [
+       "Take-home pay",
+       "What lands in your account after taxes."
+      ],
+      "2": [
+       "How often",
+       "Weekly, every 2 weeks or monthly."
+      ],
+      "3": [
+       "Last payday",
+       ""
+      ],
+      "4": [
+       "Employer",
+       "Optional."
+      ]
+     },
+     "boxes": [
+      {
+       "n": 1,
+       "x": 5.13,
+       "y": 24.88,
+       "w": 89.74,
+       "h": 5.92
+      },
+      {
+       "n": 2,
+       "x": 5.13,
+       "y": 35.78,
+       "w": 89.74,
+       "h": 5.69
+      },
+      {
+       "n": 3,
+       "x": 5.13,
+       "y": 46.45,
+       "w": 89.74,
+       "h": 6.16
+      },
+      {
+       "n": 4,
+       "x": 5.13,
+       "y": 57.58,
+       "w": 89.74,
+       "h": 5.92
+      }
+     ]
+    },
+    {
+     "img": "w3-bills",
+     "caption": "Step 3 · Monthly bills",
+     "notes": {
+      "1": [
+       "Amount",
+       "Fill in the bills you pay. Leave the rest empty."
+      ],
+      "2": [
+       "Due day",
+       "Used for reminders."
+      ],
+      "3": [
+       "More bills",
+       "Add any bill that is not listed."
+      ]
+     },
+     "boxes": [
+      {
+       "n": 1,
+       "x": 49.74,
+       "y": 24.17,
+       "w": 24.62,
+       "h": 5.45
+      },
+      {
+       "n": 2,
+       "x": 76.41,
+       "y": 24.17,
+       "w": 18.46,
+       "h": 5.45
+      },
+      {
+       "n": 3,
+       "x": 5.13,
+       "y": 62.56,
+       "w": 31.86,
+       "h": 4.27
+      }
+     ]
+    },
+    {
+     "img": "w4-done",
+     "caption": "Step 4 · Done",
+     "notes": {
+      "1": [
+       "Go to my budget",
+       "Your weekly numbers fill in right away."
+      ]
+     },
+     "boxes": [
+      {
+       "n": 1,
+       "x": 5.13,
+       "y": 89.57,
+       "w": 89.74,
+       "h": 5.69
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "entries",
+   "num": "03",
+   "kicker": "Everyday use",
+   "title": "Add income and expenses",
+   "lede": "Log a purchase in two seconds with Quick Add, or use the full forms for notes, dates and splits. Income works the same way.",
+   "screens": [
+    {
+     "img": "q1-quickadd",
+     "caption": "Quick Add",
+     "notes": {
+      "1": [
+       "Amount",
+       "Typed on a big keypad, built for one hand."
+      ],
+      "2": [
+       "Category",
+       "One tap: Groceries, Gas, Kids or Other."
+      ],
+      "3": [
+       "Where",
+       "Optional merchant name."
+      ],
+      "4": [
+       "Keypad",
+       "No keyboard needed."
+      ],
+      "5": [
+       "Save expense",
+       "Done. Your balance and budgets update instantly."
+      ],
+      "6": [
+       "More ways",
+       "Scan a receipt, open the full form, add income or a new bill."
+      ]
+     },
+     "boxes": [
+      {
+       "n": 1,
+       "x": 4.1,
+       "y": 21.53,
+       "w": 91.79,
+       "h": 5.69
+      },
+      {
+       "n": 2,
+       "x": 35,
+       "y": 30.54,
+       "w": 18.9,
+       "h": 4.98
+      },
+      {
+       "n": 3,
+       "x": 4.1,
+       "y": 37.41,
+       "w": 91.79,
+       "h": 5.92
+      },
+      {
+       "n": 4,
+       "x": 35.38,
+       "y": 52.81,
+       "w": 29.23,
+       "h": 6.64
+      },
+      {
+       "n": 5,
+       "x": 4.1,
+       "y": 76.51,
+       "w": 91.79,
+       "h": 5.69
+      },
+      {
+       "n": 6,
+       "x": 6.43,
+       "y": 15.05,
+       "w": 16.74,
+       "h": 1.63
+      }
+     ]
+    },
+    {
+     "img": "e1-expense",
+     "caption": "Full expense form",
+     "notes": {
+      "1": [
+       "Amount",
+       ""
+      ],
+      "2": [
+       "Category",
+       "Five categories, including Bills."
+      ],
+      "3": [
+       "Merchant",
+       ""
+      ],
+      "4": [
+       "Split with",
+       "Optional: share the cost with someone and track who owes what."
+      ],
+      "5": [
+       "Note",
+       "Anything you want to remember."
+      ]
+     },
+     "boxes": [
+      {
+       "n": 1,
+       "x": 28.42,
+       "y": 14.34,
+       "w": 49.23,
+       "h": 4.74
+      },
+      {
+       "n": 2,
+       "x": 4.1,
+       "y": 22.99,
+       "w": 91.79,
+       "h": 2.37
+      },
+      {
+       "n": 3,
+       "x": 8.46,
+       "y": 44.19,
+       "w": 83.08,
+       "h": 5.92
+      },
+      {
+       "n": 4,
+       "x": 8.46,
+       "y": 66.23,
+       "w": 83.08,
+       "h": 5.92
+      },
+      {
+       "n": 5,
+       "x": 8.46,
+       "y": 77.13,
+       "w": 83.08,
+       "h": 11.61
+      }
+     ]
+    },
+    {
+     "img": "i1-income",
+     "caption": "Add income",
+     "notes": {
+      "1": [
+       "Amount received",
+       ""
+      ],
+      "2": [
+       "Type",
+       "Paycheck, cash or other income."
+      ],
+      "3": [
+       "Source",
+       "Employer, side job or gift."
+      ],
+      "4": [
+       "How often",
+       "One time, weekly, every 2 weeks or monthly."
+      ],
+      "5": [
+       "Add income",
+       ""
+      ]
+     },
+     "boxes": [
+      {
+       "n": 1,
+       "x": 31.03,
+       "y": 14.34,
+       "w": 49.23,
+       "h": 4.74
+      },
+      {
+       "n": 2,
+       "x": 4.1,
+       "y": 22.99,
+       "w": 28.8,
+       "h": 4.98
+      },
+      {
+       "n": 3,
+       "x": 8.46,
+       "y": 34.95,
+       "w": 83.08,
+       "h": 5.92
+      },
+      {
+       "n": 4,
+       "x": 8.46,
+       "y": 56.99,
+       "w": 83.08,
+       "h": 5.69
+      },
+      {
+       "n": 5,
+       "x": 4.1,
+       "y": 83.89,
+       "w": 91.79,
+       "h": 5.69
+      }
+     ]
+    },
+    {
+     "img": "bl1-bills",
+     "caption": "Bills & Recurring",
+     "notes": {
+      "1": [
+       "Monthly total",
+       "All recurring bills, plus what is due this week."
+      ],
+      "2": [
+       "Reminders",
+       "Choose how early to be reminded."
+      ],
+      "3": [
+       "Calendar export",
+       "Add every bill to your phone calendar."
+      ],
+      "4": [
+       "Mark paid",
+       "Records the payment and moves the bill to its next due date."
+      ]
+     },
+     "boxes": [
+      {
+       "n": 1,
+       "x": 8.46,
+       "y": 11.49,
+       "w": 35.64,
+       "h": 1.9
+      },
+      {
+       "n": 2,
+       "x": 63.36,
+       "y": 30.21,
+       "w": 17.94,
+       "h": 4.5
+      },
+      {
+       "n": 3,
+       "x": 8.46,
+       "y": 47.51,
+       "w": 83.08,
+       "h": 5.69
+      },
+      {
+       "n": 4,
+       "x": 21.79,
+       "y": 69.08,
+       "w": 25.31,
+       "h": 3.32
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "banks",
+   "num": "04",
+   "kicker": "Bank directory",
+   "title": "Search for US banks",
+   "lede": "A built-in directory of more than 100 US banks, credit unions and online banks. Type a few letters or browse the full list.",
+   "screens": [
+    {
+     "img": "k2-find",
+     "caption": "Find your bank",
+     "notes": {
+      "1": [
+       "Search",
+       "Type-ahead search by name or nickname."
+      ],
+      "2": [
+       "Popular banks",
+       "The most common US banks, one tap away."
+      ],
+      "3": [
+       "Browse all",
+       "Scroll the complete directory."
+      ]
+     },
+     "boxes": [
+      {
+       "n": 1,
+       "x": 5.38,
+       "y": 56.87,
+       "w": 89.23,
+       "h": 5.92
+      },
+      {
+       "n": 2,
+       "x": 5.38,
+       "y": 64.69,
+       "w": 89.23,
+       "h": 1.9
+      },
+      {
+       "n": 3,
+       "x": 5.38,
+       "y": 90.64,
+       "w": 89.23,
+       "h": 5.45
+      }
+     ]
+    },
+    {
+     "img": "k3-search",
+     "caption": "Type-ahead results",
+     "notes": {
+      "1": [
+       "Search as you type",
+       "Matches appear after the first letters."
+      ],
+      "2": [
+       "Result",
+       "Bank type and website, so you pick the right one."
+      ],
+      "3": [
+       "Not listed?",
+       "Add any bank by name."
+      ]
+     },
+     "boxes": [
+      {
+       "n": 1,
+       "x": 5.38,
+       "y": 74.29,
+       "w": 89.23,
+       "h": 5.92
+      },
+      {
+       "n": 2,
+       "x": 5.38,
+       "y": 81.64,
+       "w": 89.23,
+       "h": 6.64
+      },
+      {
+       "n": 3,
+       "x": 20,
+       "y": 90.05,
+       "w": 72.31,
+       "h": 2.84
+      }
+     ]
+    },
+    {
+     "img": "k4-browse",
+     "caption": "Browse the directory",
+     "notes": {
+      "1": [
+       "A to Z list",
+       "National banks, credit unions and online banks."
+      ],
+      "2": [
+       "Bank type",
+       "Bank, credit union or online bank, with its website."
+      ]
+     },
+     "boxes": [
+      {
+       "n": 1,
+       "x": 5.38,
+       "y": 44.09,
+       "w": 89.23,
+       "h": 6.64
+      },
+      {
+       "n": 2,
+       "x": 19.74,
+       "y": 54.99,
+       "w": 65.64,
+       "h": 1.9
+      }
+     ]
+    },
+    {
+     "img": "k5-picked",
+     "caption": "Choose how to add it",
+     "notes": {
+      "1": [
+       "Selected bank",
+       ""
+      ],
+      "2": [
+       "Automatic linking",
+       "Shown as coming soon. Not available in the current version."
+      ],
+      "3": [
+       "Enter balance by hand",
+       "Available today for every bank."
+      ]
+     },
+     "boxes": [
+      {
+       "n": 1,
+       "x": 21.79,
+       "y": 64.57,
+       "w": 58.66,
+       "h": 3.32
+      },
+      {
+       "n": 2,
+       "x": 9.74,
+       "y": 82.46,
+       "w": 80.51,
+       "h": 3.79
+      },
+      {
+       "n": 3,
+       "x": 5.38,
+       "y": 90.17,
+       "w": 89.23,
+       "h": 5.92
+      }
+     ]
+    }
+   ],
+   "honest": "Automatic bank linking is not switched on in the current version. The app says so on screen, and every account is added by hand. Budgeting never depends on a bank connection."
+  },
+  {
+   "id": "accounts",
+   "num": "05",
+   "kicker": "Accounts",
+   "title": "Manage bank accounts and statuses",
+   "lede": "See every balance in one place: checking, savings, credit cards and loans. Each account shows where its numbers come from and when they were last updated.",
+   "screens": [
+    {
+     "img": "k1-accounts",
+     "caption": "Bank Accounts",
+     "notes": {
+      "1": [
+       "Net balance",
+       "Cash and savings minus credit card and loan balances."
+      ],
+      "2": [
+       "Add a bank account",
+       "Opens the bank search."
+      ],
+      "3": [
+       "Primary account",
+       "Marked with a star."
+      ],
+      "4": [
+       "Status badge",
+       "Shows how the account is kept up to date."
+      ],
+      "5": [
+       "Privacy note",
+       "Only names, the last 4 digits and balances are stored. Never card numbers."
+      ]
+     },
+     "boxes": [
+      {
+       "n": 1,
+       "x": 9.49,
+       "y": 12.91,
+       "w": 81.03,
+       "h": 2.37
+      },
+      {
+       "n": 2,
+       "x": 4.1,
+       "y": 26.78,
+       "w": 91.79,
+       "h": 10.66
+      },
+      {
+       "n": 3,
+       "x": 53.51,
+       "y": 41.94,
+       "w": 3.59,
+       "h": 1.66
+      },
+      {
+       "n": 4,
+       "x": 22.82,
+       "y": 46.56,
+       "w": 13.84,
+       "h": 2.43
+      },
+      {
+       "n": 5,
+       "x": 16.67,
+       "y": 80.15,
+       "w": 74.87,
+       "h": 13.86
+      }
+     ]
+    },
+    {
+     "img": "k6-manual",
+     "caption": "Add an account by hand",
+     "notes": {
+      "1": [
+       "Nickname",
+       "For example, Kids savings."
+      ],
+      "2": [
+       "Type",
+       "Checking, savings, credit card, loan or other."
+      ],
+      "3": [
+       "Last 4 digits",
+       "Optional. Never the full number."
+      ],
+      "4": [
+       "Balance",
+       "Or the amount owed, for cards and loans."
+      ],
+      "5": [
+       "Primary",
+       "Make it your main account."
+      ]
+     },
+     "boxes": [
+      {
+       "n": 1,
+       "x": 5.38,
+       "y": 54.15,
+       "w": 89.23,
+       "h": 5.92
+      },
+      {
+       "n": 2,
+       "x": 5.38,
+       "y": 65.05,
+       "w": 43.08,
+       "h": 5.69
+      },
+      {
+       "n": 3,
+       "x": 51.54,
+       "y": 65.05,
+       "w": 43.08,
+       "h": 5.92
+      },
+      {
+       "n": 4,
+       "x": 5.38,
+       "y": 75.95,
+       "w": 89.23,
+       "h": 5.92
+      },
+      {
+       "n": 5,
+       "x": 5.38,
+       "y": 84.95,
+       "w": 27.85,
+       "h": 2.37
+      }
+     ]
+    },
+    {
+     "img": "k7-detail",
+     "caption": "Account details",
+     "notes": {
+      "1": [
+       "Status and last update",
+       ""
+      ],
+      "2": [
+       "Edit",
+       "Update the balance and details any time."
+      ],
+      "3": [
+       "Remove",
+       "Your expenses and income are not affected."
+      ]
+     },
+     "boxes": [
+      {
+       "n": 1,
+       "x": 54.87,
+       "y": 71.27,
+       "w": 36.41,
+       "h": 1.9
+      },
+      {
+       "n": 2,
+       "x": 5.38,
+       "y": 82.35,
+       "w": 89.23,
+       "h": 5.92
+      },
+      {
+       "n": 3,
+       "x": 5.38,
+       "y": 90.17,
+       "w": 89.23,
+       "h": 5.92
+      }
+     ]
+    },
+    {
+     "img": "k8-remove",
+     "caption": "Safe removal",
+     "notes": {
+      "1": [
+       "Confirm",
+       "Every removal asks first."
+      ]
+     },
+     "boxes": [
+      {
+       "n": 1,
+       "x": 51.54,
+       "y": 51.07,
+       "w": 36.92,
+       "h": 5.92
+      }
+     ]
+    }
+   ],
+   "statuses": [
+    [
+     "Manual",
+     "Entered by hand. The status every account has in the current version.",
+     "manual",
+     true
+    ],
+    [
+     "Connected",
+     "Linked automatically and up to date.",
+     "connected",
+     false
+    ],
+    [
+     "Pending",
+     "A new link that is still being set up.",
+     "pending",
+     false
+    ],
+    [
+     "Reconnect required",
+     "The bank asked you to sign in again.",
+     "reconnect",
+     false
+    ],
+    [
+     "Failed",
+     "The last update did not go through.",
+     "failed",
+     false
+    ]
+   ],
+   "statusNote": "Connected, Pending, Reconnect required and Failed are built into the app for automatic linking, which is not switched on yet."
+  },
+  {
+   "id": "categories",
+   "num": "06",
+   "kicker": "Organize",
+   "title": "Organize spending into categories",
+   "lede": "Five clear categories cover family life. Pick one when you add an expense, then filter, compare and budget by category everywhere in the app.",
+   "screens": [
+    {
+     "img": "e1-expense",
+     "caption": "Pick a category",
+     "notes": {
+      "2": [
+       "Category chips",
+       "One tap when you add or edit an expense."
+      ]
+     },
+     "boxes": [
+      {
+       "n": 2,
+       "x": 4.1,
+       "y": 22.99,
+       "w": 91.79,
+       "h": 2.37
+      }
+     ]
+    },
+    {
+     "img": "t2-groceries",
+     "caption": "Filter your history",
+     "notes": {
+      "1": [
+       "Category filter",
+       "Show only one category."
+      ],
+      "2": [
+       "Monthly total",
+       "The total for that category, per month."
+      ]
+     },
+     "boxes": [
+      {
+       "n": 1,
+       "x": 38.29,
+       "y": 18.25,
+       "w": 23.2,
+       "h": 4.5
+      },
+      {
+       "n": 2,
+       "x": 69.43,
+       "y": 26.66,
+       "w": 22.11,
+       "h": 2.84
+      }
+     ]
+    },
+    {
+     "img": "r1-report",
+     "caption": "Category breakdown",
+     "notes": {
+      "5": [
+       "Spending by category",
+       "Share of the month and the change from last month."
+      ]
+     },
+     "boxes": [
+      {
+       "n": 5,
+       "x": 8.46,
+       "y": 46.8,
+       "w": 43.63,
+       "h": 2.84
+      }
+     ]
+    }
+   ],
+   "cats": [
+    [
+     "🛒",
+     "Groceries",
+     "#14b8a6"
+    ],
+    [
+     "⛽",
+     "Gas",
+     "#f59e0b"
+    ],
+    [
+     "🧸",
+     "Kids",
+     "#a78bfa"
+    ],
+    [
+     "🧾",
+     "Bills",
+     "#f43f5e"
+    ],
+    [
+     "🛍️",
+     "Other",
+     "#60a5fa"
+    ]
+   ]
+  },
+  {
+   "id": "tracking",
+   "num": "07",
+   "kicker": "Stay on track",
+   "title": "Track spending and budget limits",
+   "lede": "Progress bars fill as you spend, warnings appear before you go over, and the Advisor turns your numbers into short, useful tips.",
+   "screens": [
+    {
+     "img": "h4-tracker",
+     "caption": "Expense tracker on Home",
+     "notes": {
+      "1": [
+       "Expense tracker",
+       "Every category against its weekly limit."
+      ],
+      "2": [
+       "What is left",
+       "Amount still available this week."
+      ],
+      "3": [
+       "Spent of budget",
+       ""
+      ],
+      "4": [
+       "Recent activity",
+       "Your latest purchases and income."
+      ]
+     },
+     "boxes": [
+      {
+       "n": 1,
+       "x": 8.46,
+       "y": 1.6,
+       "w": 33.14,
+       "h": 2.84
+      },
+      {
+       "n": 2,
+       "x": 72.64,
+       "y": 5.86,
+       "w": 18.9,
+       "h": 2.37
+      },
+      {
+       "n": 3,
+       "x": 21.28,
+       "y": 10.37,
+       "w": 70.26,
+       "h": 1.9
+      },
+      {
+       "n": 4,
+       "x": 8.46,
+       "y": 43.54,
+       "w": 30.12,
+       "h": 2.84
+      }
+     ]
+    },
+    {
+     "img": "a1-advisor",
+     "caption": "Money advisor",
+     "notes": {
+      "1": [
+       "This week's tips",
+       "How many to watch and what is going well."
+      ],
+      "2": [
+       "Early warning",
+       "On pace to go over, with how much is left."
+      ],
+      "3": [
+       "Take action",
+       "Each tip links to the right screen."
+      ]
+     },
+     "boxes": [
+      {
+       "n": 1,
+       "x": 21.79,
+       "y": 12.44,
+       "w": 69.74,
+       "h": 4.74
+      },
+      {
+       "n": 2,
+       "x": 19.22,
+       "y": 22.63,
+       "w": 72.32,
+       "h": 2.84
+      },
+      {
+       "n": 3,
+       "x": 19.22,
+       "y": 33.77,
+       "w": 24.62,
+       "h": 2.37
+      }
+     ]
+    },
+    {
+     "img": "s1-subs",
+     "caption": "Subscriptions finder",
+     "notes": {
+      "1": [
+       "Monthly total",
+       "What you pay for subscriptions, and the yearly cost."
+      ],
+      "2": [
+       "Savings found",
+       "How much you could save by canceling unused ones."
+      ],
+      "3": [
+       "Still using it?",
+       "Mark each one as still used or cancelled."
+      ]
+     },
+     "boxes": [
+      {
+       "n": 1,
+       "x": 9.23,
+       "y": 12.8,
+       "w": 81.54,
+       "h": 2.37
+      },
+      {
+       "n": 2,
+       "x": 16.67,
+       "y": 29.5,
+       "w": 74.87,
+       "h": 4.74
+      },
+      {
+       "n": 3,
+       "x": 25.13,
+       "y": 50.71,
+       "w": 19.24,
+       "h": 2.25
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "reports",
+   "num": "08",
+   "kicker": "Insights",
+   "title": "Financial summaries and reports",
+   "lede": "The Monthly Report shows where the month went: income, spending, savings rate, category split, budget check, top places and a six-month trend.",
+   "screens": [
+    {
+     "img": "r1-report",
+     "caption": "Monthly Report",
+     "notes": {
+      "1": [
+       "Choose a month",
+       "Step back through earlier months."
+      ],
+      "2": [
+       "Income",
+       "Compared with last month."
+      ],
+      "3": [
+       "Spent",
+       "Compared with last month."
+      ],
+      "4": [
+       "Net saved",
+       "And the share of income you kept."
+      ],
+      "5": [
+       "By category",
+       "Donut chart with exact amounts."
+      ]
+     },
+     "boxes": [
+      {
+       "n": 1,
+       "x": 33.96,
+       "y": 11.97,
+       "w": 32.08,
+       "h": 2.84
+      },
+      {
+       "n": 2,
+       "x": 8.46,
+       "y": 20.26,
+       "w": 35.64,
+       "h": 1.9
+      },
+      {
+       "n": 3,
+       "x": 55.9,
+       "y": 20.26,
+       "w": 35.64,
+       "h": 1.9
+      },
+      {
+       "n": 4,
+       "x": 8.46,
+       "y": 33.77,
+       "w": 35.64,
+       "h": 1.9
+      },
+      {
+       "n": 5,
+       "x": 8.46,
+       "y": 46.8,
+       "w": 43.63,
+       "h": 2.84
+      }
+     ]
+    },
+    {
+     "img": "r3-places",
+     "caption": "Budget check, top places and trend",
+     "notes": {
+      "1": [
+       "Budget check",
+       "Weekly limits scaled to the days so far this month."
+      ],
+      "2": [
+       "Top places",
+       "Where most of the money went."
+      ],
+      "3": [
+       "Last 6 months",
+       "Income versus spending over time."
+      ]
+     },
+     "boxes": [
+      {
+       "n": 1,
+       "x": 8.46,
+       "y": 1.66,
+       "w": 27.3,
+       "h": 2.84
+      },
+      {
+       "n": 2,
+       "x": 8.46,
+       "y": 33.65,
+       "w": 21.54,
+       "h": 2.84
+      },
+      {
+       "n": 3,
+       "x": 8.46,
+       "y": 65.64,
+       "w": 27.99,
+       "h": 2.84
+      }
+     ]
+    },
+    {
+     "img": "t1-all",
+     "caption": "All activity",
+     "notes": {
+      "1": [
+       "Search",
+       "Find any merchant or income source."
+      ],
+      "2": [
+       "Filters",
+       "Income or a single category."
+      ],
+      "3": [
+       "Net per month",
+       "Income minus spending for each month."
+      ]
+     },
+     "boxes": [
+      {
+       "n": 1,
+       "x": 4.1,
+       "y": 10.43,
+       "w": 91.79,
+       "h": 5.92
+      },
+      {
+       "n": 2,
+       "x": 4.1,
+       "y": 18.25,
+       "w": 10.89,
+       "h": 4.5
+      },
+      {
+       "n": 3,
+       "x": 70.02,
+       "y": 26.66,
+       "w": 21.51,
+       "h": 2.84
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "mobile",
+   "num": "09",
+   "kicker": "Anywhere",
+   "title": "Made for your phone",
+   "lede": "Family Budget is built for one-handed use on a phone. Install it on Android or iPhone from the browser, or download the Android app. It also runs in any desktop browser.",
+   "screens": [
+    {
+     "img": "m1-light-home",
+     "caption": "Light mode",
+     "notes": {
+      "1": [
+       "Light or dark",
+       "Switch with one tap, or follow the phone setting."
+      ]
+     },
+     "boxes": [
+      {
+       "n": 1,
+       "x": 73.33,
+       "y": 2.84,
+       "w": 10.26,
+       "h": 4.74
+      }
+     ]
+    },
+    {
+     "img": "m2-light-report",
+     "caption": "Reports in light mode",
+     "notes": {},
+     "boxes": []
+    },
+    {
+     "img": "m3-iphone",
+     "caption": "Install on iPhone",
+     "notes": {
+      "1": [
+       "Install card",
+       "On iPhone Safari the app offers to install itself. It is free."
+      ],
+      "2": [
+       "Three steps",
+       "Share, Add to Home Screen, Add. It then opens full screen and works offline."
+      ]
+     },
+     "boxes": [
+      {
+       "n": 1,
+       "x": 21.79,
+       "y": 55.81,
+       "w": 60.51,
+       "h": 5.69
+      },
+      {
+       "n": 2,
+       "x": 7.44,
+       "y": 68.13,
+       "w": 85.13,
+       "h": 19.43
+      }
+     ]
+    }
+   ],
+   "ways": [
+    [
+     "Android app",
+     "Direct APK download from the project's release page."
+    ],
+    [
+     "Install from the browser",
+     "Chrome: menu, then Install app. iPhone Safari: Share, then Add to Home Screen."
+    ],
+    [
+     "Desktop browser",
+     "Open the web address on any computer."
+    ]
+   ]
+  },
+  {
+   "id": "privacy",
+   "num": "10",
+   "kicker": "Trust",
+   "title": "Privacy, security and offline",
+   "lede": "Your numbers stay on your phone. No account, no sign-up and no ads. The app keeps working without an internet connection.",
+   "screens": [
+    {
+     "img": "set1-security",
+     "caption": "Security and your data",
+     "notes": {
+      "1": [
+       "Theme",
+       "Dark, light or follow the phone."
+      ],
+      "2": [
+       "App lock",
+       "Unlock with Face ID, fingerprint or passcode on phones that support it. Applies to that phone only."
+      ],
+      "3": [
+       "Install",
+       "Add it to your home screen. It opens full screen like any app."
+      ],
+      "4": [
+       "Stored on this device",
+       "Everything is saved on your phone."
+      ],
+      "5": [
+       "Export backup",
+       "Save a file to move your data to another phone."
+      ],
+      "6": [
+       "Import backup",
+       "Restore from a backup file."
+      ],
+      "7": [
+       "Start fresh",
+       "Delete everything, after a confirmation."
+      ]
+     },
+     "boxes": [
+      {
+       "n": 1,
+       "x": 8.46,
+       "y": 5.92,
+       "w": 83.08,
+       "h": 2.37
+      },
+      {
+       "n": 2,
+       "x": 8.46,
+       "y": 17.18,
+       "w": 53.4,
+       "h": 2.37
+      },
+      {
+       "n": 3,
+       "x": 8.46,
+       "y": 29.98,
+       "w": 83.08,
+       "h": 2.84
+      },
+      {
+       "n": 4,
+       "x": 8.46,
+       "y": 44.43,
+       "w": 83.08,
+       "h": 2.84
+      },
+      {
+       "n": 5,
+       "x": 8.46,
+       "y": 53.91,
+       "w": 83.08,
+       "h": 5.92
+      },
+      {
+       "n": 6,
+       "x": 8.46,
+       "y": 61.26,
+       "w": 83.08,
+       "h": 5.92
+      },
+      {
+       "n": 7,
+       "x": 8.46,
+       "y": 68.6,
+       "w": 83.08,
+       "h": 5.92
+      }
+     ]
+    },
+    {
+     "img": "o2-offline-bank",
+     "caption": "Offline",
+     "notes": {
+      "1": [
+       "Clear offline notice",
+       "Features that need the internet say so."
+      ],
+      "2": [
+       "Keeps working",
+       "Adding expenses, income and balances works offline."
+      ]
+     },
+     "boxes": [
+      {
+       "n": 1,
+       "x": 9.74,
+       "y": 82.46,
+       "w": 80.51,
+       "h": 3.79
+      },
+      {
+       "n": 2,
+       "x": 5.38,
+       "y": 90.17,
+       "w": 89.23,
+       "h": 5.92
+      }
+     ]
+    }
+   ],
+   "points": [
+    [
+     "On your device",
+     "Your budget is stored on the phone. It leaves the phone only if you turn on family sharing."
+    ],
+    [
+     "No card numbers",
+     "The app never asks for card numbers, full account numbers or bank passwords."
+    ],
+    [
+     "App lock",
+     "Optional Face ID or fingerprint lock, per phone."
+    ],
+    [
+     "Offline first",
+     "Installed, it opens and works without a connection."
+    ],
+    [
+     "Family sharing is opt-in",
+     "Share one budget with a partner using a private family code. No email or sign-up."
+    ],
+    [
+     "Free, no ads",
+     "No subscriptions and no advertising."
+    ]
+   ]
+  }
+ ]
 }
