@@ -188,3 +188,18 @@ begin
 end $$;
 revoke all on function public.rl_maintenance(int) from public, anon, authenticated;
 grant execute on function public.rl_maintenance(int) to service_role;
+
+-- Migration hardening_4_change_code: replace a family's code (for when it leaked).
+-- Phones that still use the old code stop syncing until they join with the new one.
+create or replace function public.fb_change_code(p_code text, p_new_code text)
+returns json language plpgsql security definer set search_path = '' as $$
+declare v_id uuid := public.fb_family_id(p_code);
+begin
+  if v_id is null then raise exception 'No family found for that code'; end if;
+  if length(regexp_replace(coalesce(p_new_code, ''), '[^A-Za-z0-9]', '', 'g')) < 16 then raise exception 'Family code is too short'; end if;
+  if not public.app_hit('chg:' || v_id::text, 5, 86400) then raise exception 'The code was changed too many times today.'; end if;
+  update public.families set code_hash = public.fb_hash(p_new_code) where id = v_id;
+  return json_build_object('ok', true);
+end $$;
+revoke all on function public.fb_change_code(text, text) from public;
+grant execute on function public.fb_change_code(text, text) to anon, authenticated;
