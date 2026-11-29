@@ -5,7 +5,8 @@ import { getBills } from '@/api/selectors';
 import { formatMoney } from '@/components/domain/money';
 import { affordability, buildRentalLinks, estimateMonthlyIncomeCents, parseLocation } from '@/components/domain/rentals';
 import { Button, Card, Chip, Field, Input, SectionTitle } from '@/components/ui';
-import { getCurrentPosition, reverseGeocode, weightedCenter } from '@/components/domain/geo';
+import { geocode, getCurrentPosition, reverseGeocode, weightedCenter } from '@/components/domain/geo';
+import CommunityListings from './CommunityListings';
 import { ComparePanel, PlacesPanel } from './RentalCompare';
 import { toCents } from '@/utils';
 
@@ -36,6 +37,7 @@ export default function Rentals() {
   const places = db.settings.rentalPlaces || [];
   const center = weightedCenter(places);
   const [locating, setLocating] = useState('');
+  const [communityQuery, setCommunityQuery] = useState(null);
   const [near, setNear] = useState(null); // { place, lat, lon } from "my location" or "closest to my places"
 
 
@@ -66,6 +68,10 @@ export default function Rentals() {
     setSubmitted({ loc, links: buildRentalLinks(loc, { maxRent: entry.maxRent, beds, near: spot }) });
     const next = [entry, ...recent.filter((r) => r.place.toLowerCase() !== loc.label.toLowerCase())].slice(0, 5);
     Settings.update({ rentalSearches: next });
+    // Find the spot's coordinates for rentals posted in the app.
+    const q = { label: loc.label, maxRentCents: entry.maxRent > 0 ? Math.round(entry.maxRent * 100) : null, beds };
+    if (spot) setCommunityQuery({ ...q, lat: spot.lat, lon: spot.lon });
+    else geocode(loc.zip ? `${loc.zip}, USA` : loc.label).then((g) => g && setCommunityQuery({ ...q, lat: g.lat, lon: g.lon })).catch(() => {});
   }
 
   function useRecent(r) {
@@ -138,9 +144,11 @@ export default function Rentals() {
         </Card>
       </form>
 
+      <CommunityListings query={communityQuery} incomeCents={incomeCents} />
+
       {submitted && (
         <Card>
-          <SectionTitle>Results for {submitted.loc.label}</SectionTitle>
+          <SectionTitle>More on the big rental sites</SectionTitle>
           <p className="text-xs text-gray-400 -mt-2 mb-3">
             {beds > 0 ? `${beds}+ bedrooms` : 'Any size'}{rentCents > 0 ? ` · up to ${formatMoney(rentCents, sym)}` : ''}. Each site opens with these filters and shows listings with photos and prices.
           </p>

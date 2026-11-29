@@ -46,3 +46,6 @@ Every push to `main` that changes `app/` rebuilds the site at the repository roo
 The app is an installable PWA (manifest + service worker). After the first visit the app shell and
 budget data work offline; requests to other sites always go to the network.
 
+
+## Community rentals (free, inside the app)
+Owners and renters can post a rental with up to 8 photos from the Find a rental tab; anyone can browse listings near a city, ZIP, their location or their saved places, sorted by best match (price vs. the 30% budget plus distance), lowest rent, closest or newest. Data and photos live in the free Supabase project (`supabase/rental_listings.sql`): tables are closed, access is only through `rl_*` functions, a poster manages a listing with a secret code kept on their phone, 3 posts per network per day, listings hide after 3 reports and expire after 30 days unless renewed. Photos are resized on the phone to 1280px JPEG before upload.
