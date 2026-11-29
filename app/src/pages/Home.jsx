@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { BellRing, BarChart3, Cloud, CloudOff, Settings as SettingsIcon, ArrowUpRight, ArrowDownRight, CalendarClock, ShieldCheck, AlertTriangle, PiggyBank, Landmark, CreditCard, Receipt, ChevronRight, Building2, Camera, ScanLine, Repeat, Trophy, Split, Sun, Moon, Lightbulb } from 'lucide-react';
+import { BellRing, BarChart3, Cloud, CloudOff, Settings as SettingsIcon, ArrowUpRight, ArrowDownRight, CalendarClock, ShieldCheck, AlertTriangle, PiggyBank, Landmark, Receipt, ChevronRight, Building2, Camera, ScanLine, Repeat, Trophy, Split, Sun, Moon, Lightbulb } from 'lucide-react';
 import { useDB } from '@/api/store';
 import { getAvailableBalanceCents, getBills, getCategories, getTransactions, CATEGORY_META } from '@/api/selectors';
 import { buildHomeViewModel } from '@/components/domain/homeViewModel';

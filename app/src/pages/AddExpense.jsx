@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Trash2 } from 'lucide-react';
-import { Expense, PaymentMethod, useDB } from '@/api/store';
+import { Expense, useDB } from '@/api/store';
 import { CATEGORY_META, EXPENSE_CATEGORIES } from '@/api/selectors';
 import { Button, Card, Chip, Field, Input, PageHeader, Select, Textarea, Toggle, confirmDialog } from '@/components/ui';
 import { todayISO } from '@/utils';
@@ -12,8 +12,6 @@ export default function AddExpense() {
   const [params] = useSearchParams();
   const editId = params.get('id');
   const existing = editId ? Expense.get(editId) : null;
-  const cards = db.PaymentMethod || [];
-  const defaultCard = cards.find((c) => c.is_default) || cards[0];
 
   const [form, setForm] = useState(() =>
     existing
@@ -23,7 +21,6 @@ export default function AddExpense() {
           category: params.get('category') || 'other',
           merchant: params.get('merchant') || '',
           date: todayISO(),
-          card_last_four: defaultCard?.card_number || '',
           split_with: '',
           note: '',
           is_recurring: params.get('recurring') === '1',
@@ -109,14 +106,6 @@ export default function AddExpense() {
           </Field>
           <Field label={isBill ? 'Next due date' : 'Date'}>
             <Input type="date" value={form.date} onChange={(e) => set('date', e.target.value)} />
-          </Field>
-          <Field label="Paid with">
-            <Select value={form.card_last_four} onChange={(e) => set('card_last_four', e.target.value)}>
-              <option value="">Cash / other</option>
-              {cards.map((c) => (
-                <option key={c.id} value={c.card_number}>{c.card_name} •••• {c.card_number}</option>
-              ))}
-            </Select>
           </Field>
           {!isBill && (
             <Field label="Split with (optional)">

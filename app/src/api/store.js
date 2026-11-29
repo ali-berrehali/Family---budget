@@ -84,9 +84,22 @@ function load() {
 }
 
 let db = load() || emptyDB();
+// Saved cards are no longer part of the app (a budget doesn't need them): drop any that older versions stored.
+function stripCards(data) {
+  const rows = data.PaymentMethod || [];
+  if (!rows.length) return null;
+  return { next: { ...data, PaymentMethod: [] }, changes: rows.map((r) => ({ entity: 'PaymentMethod', id: r.id })) };
+}
+function cleanup(data) {
+  const a = stripDemo(data);
+  const b = stripCards(a ? a.next : data);
+  if (!a && !b) return null;
+  return { next: (b || a).next, changes: [...(a?.changes || []), ...(b?.changes || [])] };
+}
+
 let startupChanges = null;
 {
-  const cleaned = stripDemo(db);
+  const cleaned = cleanup(db);
   if (cleaned) {
     db = cleaned.next;
     startupChanges = cleaned.changes;
@@ -235,7 +248,7 @@ export function applyRemote(rows, { replace = false } = {}) {
   }
   for (const [e, m] of Object.entries(maps)) next[e] = [...m.values()];
   if (replace && !(next.User || []).length) next.User = [newUser()];
-  const cleaned = stripDemo(next);
+  const cleaned = cleanup(next);
   db = cleaned ? cleaned.next : next;
   persist();
   if (cleaned) setTimeout(() => touched(cleaned.changes), 0);

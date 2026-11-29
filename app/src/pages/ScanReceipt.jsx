@@ -20,8 +20,6 @@ export default function ScanReceipt() {
   const [rawText, setRawText] = useState('');
   const [showText, setShowText] = useState(false);
   const [toast, showToast] = useToast();
-  const cards = db.PaymentMethod || [];
-  const defaultCard = cards.find((c) => c.is_default) || cards[0];
 
   async function onFile(file) {
     if (!file) return;
@@ -57,7 +55,6 @@ export default function ScanReceipt() {
       category: form.category,
       merchant: form.merchant.trim(),
       date: form.date || todayISO(),
-      card_last_four: defaultCard?.card_number || '',
       split_with: '',
       note: 'Scanned receipt',
       is_recurring: false,

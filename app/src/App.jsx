@@ -15,7 +15,6 @@ import AddIncome from './pages/AddIncome';
 import QuickAdd from './pages/QuickAdd';
 import Budget from './pages/Budget';
 import BankAccounts from './pages/BankAccounts';
-import ManageCards from './pages/ManageCards';
 import AccountSettings from './pages/AccountSettings';
 import LocationInsights from './pages/LocationInsights';
 import Family from './pages/Family';
@@ -75,7 +74,7 @@ export default function App() {
           <Route path="/quickadd" element={<QuickAdd />} />
           <Route path="/budget" element={<Budget />} />
           <Route path="/bankaccounts" element={<BankAccounts />} />
-          <Route path="/managecards" element={<ManageCards />} />
+          <Route path="/managecards" element={<Navigate to="/bankaccounts" replace />} />
           <Route path="/accountsettings" element={<AccountSettings />} />
           <Route path="/locationinsights" element={<LocationInsights />} />
           <Route path="/family" element={<Family />} />

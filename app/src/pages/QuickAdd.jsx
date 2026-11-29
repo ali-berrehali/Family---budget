@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Delete, Receipt, Banknote, CalendarPlus, Baby, ScanLine } from 'lucide-react';
-import { Expense, PaymentMethod, useDB } from '@/api/store';
+import { Expense, useDB } from '@/api/store';
 import { CATEGORY_META, EXPENSE_CATEGORIES } from '@/api/selectors';
 import { Button, Chip, Input, PageHeader, Toast, useToast } from '@/components/ui';
 import { createPageUrl, todayISO } from '@/utils';
@@ -23,10 +23,9 @@ export default function QuickAdd() {
 
   function save() {
     if (cents <= 0) return;
-    const card = (db.PaymentMethod || []).find((c) => c.is_default);
     Expense.create({
       amount: cents / 100, category, merchant: merchant.trim(), date: todayISO(),
-      card_last_four: card?.card_number || '', is_recurring: false,
+      is_recurring: false,
     });
     showToast(`Saved ${display} · ${CATEGORY_META[category].label}`);
     setDigits('');

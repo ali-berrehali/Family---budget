@@ -10,7 +10,10 @@ Family budgeting app rebuilt and completed from the code shown in the video
 - **Quick Add** (center +): keypad to log a purchase in seconds, links to full forms.
 - **Add Expense / Add Income**: full forms with edit and delete.
 - **Budget**: weekly category limits (editable) and budget goals (weekly/monthly income or spending).
-- **Bank Accounts**, **Cards** (last 4 digits only), **Settings** (balance, savings goal, buffer,
+- **Bank Accounts**: smart US bank search (107 banks, credit unions and online banks, logos, type-ahead and keyboard
+  navigation), accounts added by hand or linked through Plaid (statuses: Connected, Pending, Failed, Reconnect required;
+  refresh, reconnect, import transactions, disconnect). See "Bank linking" below. No card numbers are collected.
+- **Settings** (balance, savings goal, buffer,
   currency, week start, backup export/import, start fresh).
 - **Location Insights**: where money goes, top places, visits, category split by period.
 - **Family**: kids (card balance, lock card, send money, purchases to review, savings goals,
@@ -57,3 +60,23 @@ Owners and renters can post a rental with up to 8 photos from the Find a rental 
 - **Split**: shared expenses between people, balances and the fewest settle-up payments.
 - **Look & security** (Settings): light/dark/auto theme, Face ID / fingerprint lock via WebAuthn (per phone, a privacy screen).
 - **Advisor**: rule-based weekly tips (spending spikes, budget pace, habits, bills, subscriptions, goal pace); top tip on Home.
+
+## Bank linking (Plaid)
+
+Linking runs through the `plaid` Supabase Edge Function (`supabase/functions/plaid`, tables in `supabase/plaid.sql`).
+The phone only ever holds an opaque item reference; Plaid access tokens are AES-256-GCM encrypted in the database and
+never leave the server. Requests are origin-checked and rate limited per IP.
+
+Until the function's secrets are set, the app shows "Automatic linking is coming soon" and everything else works by hand.
+To switch it on, add these in Supabase > Edge Functions > Secrets:
+
+| Secret | Value |
+| --- | --- |
+| `PLAID_CLIENT_ID` | from dashboard.plaid.com > Developers > Keys |
+| `PLAID_SECRET` | the Sandbox secret (later the Production secret) |
+| `PLAID_ENV` | `sandbox` (free test banks) or `production` |
+| `TOKEN_ENC_KEY` | 32 random bytes, base64 (`openssl rand -base64 32`) |
+| `PLAID_REDIRECT_URI` | optional; needed for OAuth banks in production |
+
+Moving to real banks is a config change only: set `PLAID_ENV=production` and the Production secret once Plaid approves the app.
+Sandbox test login: `user_good` / `pass_good`.
