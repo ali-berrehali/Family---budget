@@ -5,6 +5,7 @@ import { Expense, useDB } from '@/api/store';
 import { CATEGORY_META, EXPENSE_CATEGORIES } from '@/api/selectors';
 import { Button, Chip, Input, PageHeader, Toast, useToast } from '@/components/ui';
 import { createPageUrl, todayISO } from '@/utils';
+import { CategoryGlyph } from '@/components/icons';
 
 export default function QuickAdd() {
   const db = useDB();
@@ -61,7 +62,7 @@ export default function QuickAdd() {
         <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4">
           {EXPENSE_CATEGORIES.filter((c) => c !== 'bills').map((c) => (
             <Chip key={c} active={category === c} onClick={() => setCategory(c)}>
-              {CATEGORY_META[c].emoji} {CATEGORY_META[c].label}
+              <span className="inline-flex items-center gap-1.5"><CategoryGlyph id={c} />{CATEGORY_META[c].label}</span>
             </Chip>
           ))}
         </div>

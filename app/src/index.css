@@ -35,3 +35,6 @@ html.light .bg-amber-500 { color: #000; }
   input, select, textarea { font-size: 16px !important; }
 }
 html { -webkit-text-size-adjust: 100%; }
+
+/* Icon tiles: deeper icon colors on the light theme so they keep contrast. */
+html.light .icon-tile svg { filter: brightness(.72) saturate(1.4); }

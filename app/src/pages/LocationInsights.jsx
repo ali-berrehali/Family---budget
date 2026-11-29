@@ -8,6 +8,7 @@ import { formatMoney } from '@/components/domain/money';
 import { getWeekStart } from '@/components/domain/time';
 import { Card, Chip, Empty, PageHeader, SectionTitle } from '@/components/ui';
 import { createPageUrl, toCents, toISODate } from '@/utils';
+import { CategoryGlyph } from '@/components/icons';
 
 const PERIODS = [
   { id: 'week', label: 'This week' },
@@ -96,7 +97,7 @@ export default function LocationInsights() {
                     <div className="flex items-center justify-between text-sm mb-1.5 gap-2">
                       <span className="flex items-center gap-2 min-w-0">
                         <span className="w-5 text-gray-500 text-xs">{i + 1}</span>
-                        <span className="truncate font-medium">{CATEGORY_META[p.category]?.emoji} {p.name}</span>
+                        <span className="truncate font-medium inline-flex items-center gap-1.5"><CategoryGlyph id={p.category} />{p.name}</span>
                       </span>
                       <span className="text-gray-300 shrink-0">{formatMoney(p.cents, sym)}</span>
                     </div>

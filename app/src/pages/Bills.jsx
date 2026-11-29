@@ -9,6 +9,7 @@ import { formatMoney } from '@/components/domain/money';
 import { addPeriod, getWeekEnd, parseISODate, startOfDay } from '@/components/domain/time';
 import { Button, Card, Chip, Empty, PageHeader, Toast, Toggle, useToast } from '@/components/ui';
 import { createPageUrl, todayISO, toISODate } from '@/utils';
+import { BillIcon } from '@/components/icons';
 
 const FREQ = { weekly: 'Weekly', biweekly: 'Every 2 weeks', monthly: 'Monthly', yearly: 'Yearly' };
 
@@ -63,7 +64,7 @@ export default function Bills() {
     return (
       <div className={`py-3 ${b.isActive ? '' : 'opacity-50'}`}>
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-rose-500/15 flex items-center justify-center text-lg">{CATEGORY_META[b.category]?.emoji || '🧾'}</div>
+          <BillIcon name={b.name} size={40} />
           <Link to={createPageUrl(`AddExpense?id=${b.id}`)} className="flex-1 min-w-0">
             <p className="font-medium truncate">{b.name}</p>
             <p className="text-xs text-gray-400">

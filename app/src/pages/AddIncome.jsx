@@ -1,14 +1,14 @@
 import React, { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Trash2 } from 'lucide-react';
+import { Trash2, Briefcase, Banknote, Sparkles } from 'lucide-react';
 import { Income, useDB } from '@/api/store';
 import { Button, Card, Chip, Field, Input, PageHeader, Select, Textarea, confirmDialog } from '@/components/ui';
 import { todayISO } from '@/utils';
 
 const TYPES = [
-  { id: 'paycheck', label: '💼 Paycheck' },
-  { id: 'cash', label: '💵 Cash' },
-  { id: 'other', label: '✨ Other' },
+  { id: 'paycheck', label: 'Paycheck', icon: Briefcase },
+  { id: 'cash', label: 'Cash', icon: Banknote },
+  { id: 'other', label: 'Other', icon: Sparkles },
 ];
 
 export default function AddIncome() {
@@ -77,7 +77,7 @@ export default function AddIncome() {
         </Card>
         <div className="flex gap-2">
           {TYPES.map((t) => (
-            <Chip key={t.id} active={form.type === t.id} onClick={() => set('type', t.id)}>{t.label}</Chip>
+            <Chip key={t.id} active={form.type === t.id} onClick={() => set('type', t.id)}><span className="inline-flex items-center gap-1.5"><t.icon className="w-4 h-4" />{t.label}</span></Chip>
           ))}
         </div>
         <Card className="space-y-4">

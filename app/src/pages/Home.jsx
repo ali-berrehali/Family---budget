@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { BellRing, BarChart3, Cloud, CloudOff, Settings as SettingsIcon, ArrowUpRight, ArrowDownRight, CalendarClock, ShieldCheck, AlertTriangle, PiggyBank, Landmark, Receipt, ChevronRight, Building2, Camera, ScanLine, Repeat, Trophy, Split, Sun, Moon, Lightbulb, HelpCircle } from 'lucide-react';
+import { BellRing, BarChart3, Cloud, CloudOff, Settings as SettingsIcon, ArrowUpRight, ArrowDownRight, CalendarClock, ShieldCheck, AlertTriangle, PiggyBank, Landmark, Receipt, ChevronRight, Building2, Camera, ScanLine, Repeat, Trophy, Split, Sun, Moon, Lightbulb, HelpCircle, MinusCircle, PlusCircle, History, Users } from 'lucide-react';
 import { useDB } from '@/api/store';
 import { getAvailableBalanceCents, getBills, getCategories, getTransactions, CATEGORY_META } from '@/api/selectors';
 import { buildHomeViewModel } from '@/components/domain/homeViewModel';
@@ -13,6 +13,7 @@ import { getInsights } from '@/components/domain/advisor';
 import { InsightCard } from './Advisor';
 import { createPageUrl, todayISO } from '@/utils';
 import { useSyncStatus } from '@/sync/sync';
+import { BillIcon, CategoryIcon, IconTile } from '@/components/icons';
 
 export default function Home() {
   const db = useDB();
@@ -44,19 +45,29 @@ export default function Home() {
   const prefs = usePrefs();
   const topTip = useMemo(() => getInsights(db).find((i) => i.id !== 'quiet' && !i.id.startsWith('bills-soon')), [db]);
   const subsToCheck = useMemo(() => findSubscriptions(db, db.settings.subscriptionReview || {}).filter((x) => x.status !== 'cancel' && x.flags.length).length, [db]);
-  const shortcuts = [
-    { label: 'Scan receipt', icon: ScanLine, to: '/scanreceipt', hot: true },
-    { label: 'Find a home', icon: Building2, to: '/locationinsights?tab=rentals', hot: true },
-    { label: 'Post rental', icon: Camera, to: '/locationinsights?tab=rentals&post=1', hot: true },
-    { label: 'Reports', icon: BarChart3, to: createPageUrl('Reports') },
-    { label: 'Subscriptions', icon: Repeat, to: '/subscriptions', badge: subsToCheck },
-    { label: 'Goals', icon: Trophy, to: '/goals' },
-    { label: 'Split', icon: Split, to: '/split' },
-    { label: 'Advisor', icon: Lightbulb, to: '/advisor' },
-    { label: 'Reminders', icon: BellRing, to: createPageUrl('Bills') },
-    { label: 'Share', icon: Cloud, to: '/familysync' },
-    { label: 'Budget', icon: PiggyBank, to: createPageUrl('Budget') },
-    { label: 'History', icon: Receipt, to: createPageUrl('Transactions') },
+  const quick = [
+    { label: 'Scan receipt', icon: ScanLine, to: '/scanreceipt', tint: 'teal' },
+    { label: 'Add expense', icon: MinusCircle, to: '/quickadd', tint: 'rose' },
+    { label: 'Add income', icon: PlusCircle, to: '/addincome', tint: 'emerald' },
+    { label: 'Bills', icon: CalendarClock, to: createPageUrl('Bills'), tint: 'sky' },
+  ];
+  const sections = [
+    { title: 'Plan & save', items: [
+      { label: 'Budget', icon: PiggyBank, to: createPageUrl('Budget'), tint: 'emerald' },
+      { label: 'Goals', icon: Trophy, to: '/goals', tint: 'amber' },
+      { label: 'Subscriptions', icon: Repeat, to: '/subscriptions', tint: 'violet', badge: subsToCheck },
+      { label: 'Advisor', icon: Lightbulb, to: '/advisor', tint: 'lime' },
+      { label: 'Reports', icon: BarChart3, to: createPageUrl('Reports'), tint: 'blue' },
+      { label: 'History', icon: History, to: createPageUrl('Transactions'), tint: 'slate' },
+    ] },
+    { title: 'Family & home', items: [
+      { label: 'Find a home', icon: Building2, to: '/locationinsights?tab=rentals', tint: 'indigo' },
+      { label: 'Post rental', icon: Camera, to: '/locationinsights?tab=rentals&post=1', tint: 'pink' },
+      { label: 'Split costs', icon: Split, to: '/split', tint: 'orange' },
+      { label: 'Share budget', icon: Users, to: '/familysync', tint: 'sky' },
+      { label: 'Accounts', icon: Landmark, to: createPageUrl('BankAccounts'), tint: 'teal' },
+      { label: 'Reminders', icon: BellRing, to: createPageUrl('Bills'), tint: 'rose' },
+    ] },
   ];
 
   return (
@@ -101,15 +112,30 @@ export default function Home() {
         <p className="text-sm mt-3 text-teal-50">{vm.weeklyBalance.message}</p>
       </div>
 
+      {/* Quick actions */}
       <div className="grid grid-cols-4 gap-2" data-testid="shortcuts">
-        {shortcuts.map((s) => (
-          <Link key={s.label} to={s.to} className={`relative rounded-2xl py-3 flex flex-col items-center gap-1.5 border ${s.hot ? 'bg-teal-500/15 border-teal-500/40' : 'bg-card border-line'}`}>
-            {s.badge > 0 && <span className="absolute top-1.5 right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-[10px] font-bold text-black flex items-center justify-center">{s.badge}</span>}
-            <s.icon className="w-5 h-5 text-teal-400" />
-            <span className="text-[11px] text-gray-200 text-center leading-tight">{s.label}</span>
+        {quick.map((q) => (
+          <Link key={q.label} to={q.to} className="flex flex-col items-center gap-2 group">
+            <IconTile icon={q.icon} tint={q.tint} size={56} radius="rounded-2xl" className="transition group-active:scale-95 border border-white/5" />
+            <span className="text-xs text-gray-200 text-center leading-tight">{q.label}</span>
           </Link>
         ))}
       </div>
+
+      {sections.map((sec) => (
+        <section key={sec.title} aria-label={sec.title}>
+          <p className="text-xs uppercase tracking-wide text-gray-400 mb-2 px-1">{sec.title}</p>
+          <div className="grid grid-cols-3 gap-2">
+            {sec.items.map((it) => (
+              <Link key={it.label} to={it.to} className="relative flex flex-col items-start gap-2 rounded-2xl bg-card border border-line p-3 active:scale-[.98] transition">
+                <IconTile icon={it.icon} tint={it.tint} size={34} radius="rounded-lg" />
+                <span className="text-[13px] font-medium leading-tight text-gray-100">{it.label}</span>
+                {it.badge > 0 && <span className="absolute -top-1.5 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-[10px] font-bold text-black flex items-center justify-center">{it.badge}</span>}
+              </Link>
+            ))}
+          </div>
+        </section>
+      ))}
 
       {!started.done && (
         <Card data-testid="get-started">
@@ -183,9 +209,7 @@ export default function Home() {
           <div className="space-y-3">
             {vm.billsRecurring.items.map((b) => (
               <div key={b.id} className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-rose-500/15 flex items-center justify-center">
-                  <CalendarClock className="w-4 h-4 text-rose-400" />
-                </div>
+                <BillIcon name={b.name} size={38} />
                 <div className="flex-1 min-w-0">
                   <p className="font-medium truncate">{b.name}</p>
                   <p className="text-xs text-gray-400">{b.dueText}</p>
@@ -208,13 +232,16 @@ export default function Home() {
         </SectionTitle>
         <div className="space-y-4">
           {vm.expenseTracker.rows.map((r) => (
-            <div key={r.id}>
-              <div className="flex justify-between text-sm mb-1.5">
-                <span className="font-medium">{CATEGORY_META[r.id]?.emoji} {r.label}</span>
-                <span className="text-gray-300">{r.leftText ?? r.spentText}</span>
+            <div key={r.id} className="flex items-center gap-3">
+              <CategoryIcon id={r.id} size={38} />
+              <div className="flex-1 min-w-0">
+                <div className="flex justify-between text-sm mb-1.5">
+                  <span className="font-medium">{r.label}</span>
+                  <span className="text-gray-300">{r.leftText ?? r.spentText}</span>
+                </div>
+                {r.usagePct !== undefined && <Progress value={r.usagePct} />}
+                {r.subText && <p className="text-xs text-gray-500 mt-1">{r.subText}</p>}
               </div>
-              {r.usagePct !== undefined && <Progress value={r.usagePct} />}
-              {r.subText && <p className="text-xs text-gray-500 mt-1">{r.subText}</p>}
             </div>
           ))}
         </div>
@@ -244,9 +271,7 @@ export function TxRow({ t }) {
   const meta = CATEGORY_META[t.categoryId];
   return (
     <Link to={to} className="flex items-center gap-3 py-3">
-      <div className="w-9 h-9 rounded-xl flex items-center justify-center text-base" style={{ background: t.positive ? 'rgba(20,184,166,.15)' : 'rgba(255,255,255,.06)' }}>
-        {t.positive ? '💵' : meta?.emoji || '💳'}
-      </div>
+      {t.categoryId === 'bills' ? <BillIcon name={t.merchant} size={38} /> : <CategoryIcon id={t.positive ? 'income' : t.categoryId} size={38} />}
       <div className="flex-1 min-w-0">
         <p className="font-medium truncate">{t.merchant}</p>
         <p className="text-xs text-gray-400">{t.dateText}{meta ? ` · ${meta.label}` : t.positive ? ' · Income' : ''}</p>

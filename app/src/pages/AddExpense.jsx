@@ -5,6 +5,7 @@ import { Expense, useDB } from '@/api/store';
 import { CATEGORY_META, EXPENSE_CATEGORIES } from '@/api/selectors';
 import { Button, Card, Chip, Field, Input, PageHeader, Select, Textarea, Toggle, confirmDialog } from '@/components/ui';
 import { todayISO } from '@/utils';
+import { CategoryGlyph } from '@/components/icons';
 
 export default function AddExpense() {
   const db = useDB();
@@ -94,7 +95,7 @@ export default function AddExpense() {
           <div className="flex flex-wrap gap-2">
             {EXPENSE_CATEGORIES.map((c) => (
               <Chip key={c} active={form.category === c} onClick={() => set('category', c)}>
-                {CATEGORY_META[c].emoji} {CATEGORY_META[c].label}
+                <span className="inline-flex items-center gap-1.5"><CategoryGlyph id={c} />{CATEGORY_META[c].label}</span>
               </Chip>
             ))}
           </div>

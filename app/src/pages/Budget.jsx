@@ -7,6 +7,7 @@ import { formatMoney } from '@/components/domain/money';
 import { getWeekEnd, getWeekStart, parseISODate } from '@/components/domain/time';
 import { Button, Card, Empty, Field, Input, PageHeader, Progress, SectionTitle, Select, Sheet, confirmDialog } from '@/components/ui';
 import { todayISO, toISODate, toCents } from '@/utils';
+import { CategoryGlyph } from '@/components/icons';
 
 const GOAL_LABEL = {
   weekly_income: 'Weekly income target',
@@ -94,7 +95,7 @@ export default function Budget() {
               return (
                 <div key={c.id}>
                   <div className="flex items-center justify-between text-sm mb-1.5 gap-3">
-                    <span className="font-medium">{CATEGORY_META[c.id].emoji} {c.label}</span>
+                    <span className="font-medium inline-flex items-center gap-2"><CategoryGlyph id={c.id} />{c.label}</span>
                     {editing ? (
                       <div className="flex items-center gap-1">
                         <span className="text-gray-400">{sym}</span>

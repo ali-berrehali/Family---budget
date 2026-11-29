@@ -5,6 +5,7 @@ import { getCategories, getTransactions, CATEGORY_META } from '@/api/selectors';
 import { formatMoney } from '@/components/domain/money';
 import { daysInMonth, monthKey, monthLabel, pctChange, shiftMonth, summarizeMonth, trend } from '@/components/domain/reports';
 import { Card, Empty, PageHeader, Progress, SectionTitle } from '@/components/ui';
+import { CategoryGlyph } from '@/components/icons';
 
 const short = (cents) => {
   const d = cents / 100;
@@ -173,7 +174,7 @@ export default function Reports() {
                   const before = prev.byCat[c.id] || 0;
                   return (
                     <div key={c.id} className="flex justify-between py-2 text-sm">
-                      <span>{CATEGORY_META[c.id]?.emoji} {c.label}</span>
+                      <span className="inline-flex items-center gap-1.5"><CategoryGlyph id={c.id} />{c.label}</span>
                       <span className="tabular-nums">{formatMoney(c.value, sym)} <span className="text-xs text-gray-500">{before ? `(${c.value >= before ? '+' : '-'}${formatMoney(Math.abs(c.value - before), sym)})` : '(new)'}</span></span>
                     </div>
                   );
@@ -194,7 +195,7 @@ export default function Reports() {
                 {budgets.map((b) => (
                   <div key={b.id}>
                     <div className="flex justify-between text-sm mb-1">
-                      <span>{CATEGORY_META[b.id]?.emoji} {b.label}</span>
+                      <span className="inline-flex items-center gap-1.5"><CategoryGlyph id={b.id} />{b.label}</span>
                       <span className={`tabular-nums ${b.monthly && b.spent > b.monthly ? 'text-rose-400' : 'text-gray-300'}`}>{formatMoney(b.spent, sym)} / {formatMoney(b.monthly, sym)}</span>
                     </div>
                     <Progress value={b.monthly ? b.spent / b.monthly : 0} />
