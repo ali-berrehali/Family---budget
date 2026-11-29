@@ -15,7 +15,7 @@ export default function Layout({ children }) {
   ];
 
   return (
-    <div className="min-h-screen bg-[#0a0e27] text-white pb-24">
+    <div className="min-h-screen bg-primary text-white pb-24">
       <style>{`
         :root {
           --primary: #0a0e27;
@@ -28,7 +28,7 @@ export default function Layout({ children }) {
 
       <div className="max-w-md mx-auto">{children}</div>
 
-      <nav className="fixed bottom-0 left-0 right-0 bg-[#151b3d] border-t border-[#1f2640] z-40" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+      <nav className="fixed bottom-0 left-0 right-0 bg-card border-t border-line z-40" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
         <div className="max-w-md mx-auto px-6 py-3 flex items-center justify-around">
           {navItems.map((item) => {
             const Icon = item.icon;

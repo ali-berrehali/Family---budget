@@ -25,6 +25,8 @@ import ScanReceipt from './pages/ScanReceipt';
 import Subscriptions from './pages/Subscriptions';
 import Goals from './pages/Goals';
 import Split from './pages/Split';
+import LockScreen from './components/LockScreen';
+import { applyTheme, usePrefs } from './device/prefs';
 
 function ScrollTop() {
   const { pathname } = useLocation();
@@ -39,6 +41,14 @@ function checkReminders() {
 }
 
 export default function App() {
+  const prefs = usePrefs();
+  useEffect(() => {
+    applyTheme();
+    if (prefs.theme !== 'system' || !window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-color-scheme: light)');
+    mq.addEventListener?.('change', applyTheme);
+    return () => mq.removeEventListener?.('change', applyTheme);
+  }, [prefs.theme]);
   useEffect(() => {
     startSync();
     // When sharing, get the family's latest data before paying allowances so two phones don't both pay.
@@ -52,6 +62,7 @@ export default function App() {
     <HashRouter>
       <ScrollTop />
       <ConfirmHost />
+        <LockScreen />
       <Layout>
         <Routes>
           <Route path="/" element={<Home />} />

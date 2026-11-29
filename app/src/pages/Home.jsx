@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { BellRing, BarChart3, Cloud, CloudOff, Settings as SettingsIcon, ArrowUpRight, ArrowDownRight, CalendarClock, ShieldCheck, AlertTriangle, PiggyBank, Landmark, CreditCard, Receipt, ChevronRight, Building2, Camera, ScanLine, Repeat, Trophy, Split } from 'lucide-react';
+import { BellRing, BarChart3, Cloud, CloudOff, Settings as SettingsIcon, ArrowUpRight, ArrowDownRight, CalendarClock, ShieldCheck, AlertTriangle, PiggyBank, Landmark, CreditCard, Receipt, ChevronRight, Building2, Camera, ScanLine, Repeat, Trophy, Split, Sun, Moon } from 'lucide-react';
 import { useDB } from '@/api/store';
 import { getAvailableBalanceCents, getBills, getCategories, getTransactions, CATEGORY_META } from '@/api/selectors';
 import { buildHomeViewModel } from '@/components/domain/homeViewModel';
@@ -8,6 +8,7 @@ import { getDueReminders, dueLabel } from '@/components/domain/reminders';
 import { formatMoney } from '@/components/domain/money';
 import { Card, Progress, SectionTitle } from '@/components/ui';
 import { findSubscriptions } from '@/components/domain/subscriptions';
+import { resolvedTheme, setPrefs, usePrefs } from '@/device/prefs';
 import { createPageUrl, todayISO } from '@/utils';
 import { useSyncStatus } from '@/sync/sync';
 
@@ -29,6 +30,7 @@ export default function Home() {
 
   const reminders = useMemo(() => getDueReminders(getBills(db), db.settings.reminderDays ?? 2), [db]);
 
+  const prefs = usePrefs();
   const subsToCheck = useMemo(() => findSubscriptions(db, db.settings.subscriptionReview || {}).filter((x) => x.status !== 'cancel' && x.flags.length).length, [db]);
   const shortcuts = [
     { label: 'Scan receipt', icon: ScanLine, to: '/scanreceipt', hot: true },
@@ -58,6 +60,9 @@ export default function Home() {
             {sync.phase === 'offline' || sync.phase === 'error' ? <CloudOff className="w-5 h-5 text-amber-400" /> : <Cloud className={`w-5 h-5 text-teal-400 ${sync.phase === 'syncing' ? 'animate-pulse' : ''}`} />}
           </Link>
         )}
+        <button onClick={() => setPrefs({ theme: resolvedTheme() === 'light' ? 'dark' : 'light' })} className="w-10 h-10 rounded-full bg-card border border-line flex items-center justify-center" aria-label="Switch light or dark mode">
+          {resolvedTheme(prefs.theme) === 'light' ? <Moon className="w-5 h-5 text-gray-300" /> : <Sun className="w-5 h-5 text-gray-300" />}
+        </button>
         <Link to={createPageUrl('AccountSettings')} className="w-10 h-10 rounded-full bg-card border border-line flex items-center justify-center" aria-label="Settings">
           <SettingsIcon className="w-5 h-5 text-gray-300" />
         </Link>

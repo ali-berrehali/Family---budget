@@ -1,8 +1,31 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-html, body { background: #0a0e27; color: #fff; -webkit-tap-highlight-color: transparent; }
+:root { --c-primary: 10 14 39; --c-card: 21 27 61; --c-line: 31 38 64; }
+html.light { --c-primary: 244 246 251; --c-card: 255 255 255; --c-line: 226 232 240; }
+html, body { background: rgb(var(--c-primary)); color: #fff; -webkit-tap-highlight-color: transparent; }
+html.light, html.light body { color: #0f172a; }
 body { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 input, select, textarea { color-scheme: dark; }
+html.light input, html.light select, html.light textarea { color-scheme: light; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 html, body { overflow-x: hidden; }
+
+/* Light mode: the app was designed dark, so re-map text colors for contrast on light surfaces. */
+html.light .text-white { color: #0f172a; }
+html.light .text-gray-100, html.light .text-gray-200, html.light .text-gray-300 { color: #334155; }
+html.light .text-gray-400, html.light .text-gray-500 { color: #64748b; }
+html.light .text-gray-600 { color: #94a3b8; }
+html.light .text-teal-300, html.light .text-teal-400, html.light .text-accent { color: #0f766e; }
+html.light .text-amber-300, html.light .text-amber-400 { color: #b45309; }
+html.light .text-rose-300, html.light .text-rose-400 { color: #e11d48; }
+html.light .text-sky-300 { color: #0369a1; }
+html.light .text-violet-300, html.light .text-violet-400 { color: #6d28d9; }
+html.light .placeholder-gray-500::placeholder, html.light input::placeholder, html.light textarea::placeholder { color: #94a3b8; }
+html.light .shadow-lg { --tw-shadow-color: rgb(15 23 42 / 0.08); }
+/* Keep white text on colored surfaces. */
+html.light .bg-accent, html.light .bg-accent *, html.light .bg-teal-500, html.light .bg-teal-500 *,
+html.light [class*="bg-gradient-to"], html.light [class*="bg-gradient-to"] .text-white,
+html.light [class*="bg-black"], html.light [class*="bg-black"] * { color: #fff; }
+html.light [class*="bg-gradient-to"] .text-teal-50 { color: #f0fdfa; }
+html.light .bg-amber-500 { color: #000; }

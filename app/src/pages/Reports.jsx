@@ -18,7 +18,7 @@ function Donut({ parts, total, label }) {
   let offset = 0;
   return (
     <svg viewBox="0 0 140 140" className="w-36 h-36 shrink-0" role="img" aria-label="Spending by category">
-      <circle cx="70" cy="70" r={r} fill="none" stroke="#1f2640" strokeWidth="18" />
+      <circle cx="70" cy="70" r={r} fill="none" stroke="rgb(var(--c-line))" strokeWidth="18" />
       {total > 0 && parts.map((p) => {
         const len = (p.value / total) * c;
         const el = (
@@ -29,7 +29,7 @@ function Donut({ parts, total, label }) {
         return el;
       })}
       <text x="70" y="66" textAnchor="middle" fill="#9ca3af" fontSize="10">{label}</text>
-      <text x="70" y="84" textAnchor="middle" fill="#fff" fontSize="15" fontWeight="700">{short(total)}</text>
+      <text x="70" y="84" textAnchor="middle" fill="currentColor" fontSize="15" fontWeight="700">{short(total)}</text>
     </svg>
   );
 }
@@ -42,8 +42,8 @@ function DailyBars({ byDay, avg }) {
   const today = new Date();
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-32" role="img" aria-label="Spending per day">
-      {[0.5, 1].map((f) => <line key={f} x1="0" x2={W} y1={y(max * f)} y2={y(max * f)} stroke="#1f2640" strokeWidth="1" />)}
-      <line x1="0" x2={W} y1={H - padB} y2={H - padB} stroke="#1f2640" />
+      {[0.5, 1].map((f) => <line key={f} x1="0" x2={W} y1={y(max * f)} y2={y(max * f)} stroke="rgb(var(--c-line))" strokeWidth="1" />)}
+      <line x1="0" x2={W} y1={H - padB} y2={H - padB} stroke="rgb(var(--c-line))" />
       {byDay.map((v, i) => (
         <rect key={i} x={i * bw + bw * 0.18} width={bw * 0.64} y={y(v)} height={Math.max(0, H - padB - y(v))} rx="1.5" fill={v > avg * 1.5 && v > 0 ? '#f59e0b' : '#14b8a6'} opacity={v ? 1 : 0} />
       ))}
@@ -67,7 +67,7 @@ function TrendBars({ data, selected }) {
   const y = (v) => padT + (H - padB - padT) * (1 - v / max);
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-36" role="img" aria-label="Income and spending by month">
-      {[0.5, 1].map((f) => <line key={f} x1="0" x2={W} y1={y(max * f)} y2={y(max * f)} stroke="#1f2640" />)}
+      {[0.5, 1].map((f) => <line key={f} x1="0" x2={W} y1={y(max * f)} y2={y(max * f)} stroke="rgb(var(--c-line))" />)}
       <text x="0" y={y(max) - 2} fill="#6b7280" fontSize="9">{short(max)}</text>
       {data.map((d, i) => {
         const x = i * gw + gw * 0.16, bw = gw * 0.3;

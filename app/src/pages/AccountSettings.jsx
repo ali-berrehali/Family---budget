@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Download, Upload, RotateCcw, Trash2, Smartphone, Share } from 'lucide-react';
 import { useInstallPrompt, isIOS } from '@/pwa';
+import DeviceSettings from '@/components/DeviceSettings';
 import { Link } from 'react-router-dom';
 import { Users, ChevronRight } from 'lucide-react';
 import { useSyncStatus } from '@/sync/sync';
@@ -102,6 +103,7 @@ export default function AccountSettings() {
       </form>
 
       <div className="px-4 mt-6 space-y-3">
+        <DeviceSettings />
         {!install.installed && (
           <Card className="space-y-3">
             <h2 className="font-semibold flex items-center gap-2"><Smartphone className="w-4 h-4 text-teal-400" /> Install the app</h2>
