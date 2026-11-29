@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { BellRing, BarChart3, Cloud, CloudOff, Settings as SettingsIcon, ArrowUpRight, ArrowDownRight, CalendarClock, ShieldCheck, AlertTriangle, PiggyBank, Landmark, CreditCard, Receipt, ChevronRight, Building2, Camera, ScanLine, Repeat, Trophy } from 'lucide-react';
+import { BellRing, BarChart3, Cloud, CloudOff, Settings as SettingsIcon, ArrowUpRight, ArrowDownRight, CalendarClock, ShieldCheck, AlertTriangle, PiggyBank, Landmark, CreditCard, Receipt, ChevronRight, Building2, Camera, ScanLine, Repeat, Trophy, Split } from 'lucide-react';
 import { useDB } from '@/api/store';
 import { getAvailableBalanceCents, getBills, getCategories, getTransactions, CATEGORY_META } from '@/api/selectors';
 import { buildHomeViewModel } from '@/components/domain/homeViewModel';
@@ -37,6 +37,7 @@ export default function Home() {
     { label: 'Reports', icon: BarChart3, to: createPageUrl('Reports') },
     { label: 'Subscriptions', icon: Repeat, to: '/subscriptions', badge: subsToCheck },
     { label: 'Goals', icon: Trophy, to: '/goals' },
+    { label: 'Split', icon: Split, to: '/split' },
     { label: 'Reminders', icon: BellRing, to: createPageUrl('Bills') },
     { label: 'Share', icon: Cloud, to: '/familysync' },
     { label: 'Budget', icon: PiggyBank, to: createPageUrl('Budget') },

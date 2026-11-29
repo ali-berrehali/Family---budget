@@ -24,6 +24,7 @@ import Transactions from './pages/Transactions';
 import ScanReceipt from './pages/ScanReceipt';
 import Subscriptions from './pages/Subscriptions';
 import Goals from './pages/Goals';
+import Split from './pages/Split';
 
 function ScrollTop() {
   const { pathname } = useLocation();
@@ -71,6 +72,7 @@ export default function App() {
           <Route path="/scanreceipt" element={<ScanReceipt />} />
           <Route path="/subscriptions" element={<Subscriptions />} />
           <Route path="/goals" element={<Goals />} />
+          <Route path="/split" element={<Split />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Layout>
