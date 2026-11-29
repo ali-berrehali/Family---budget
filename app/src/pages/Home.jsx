@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { BellRing, BarChart3, Cloud, CloudOff, Settings as SettingsIcon, ArrowUpRight, ArrowDownRight, CalendarClock, ShieldCheck, AlertTriangle, PiggyBank, Landmark, Receipt, ChevronRight, Building2, Camera, ScanLine, Repeat, Trophy, Split, Sun, Moon, Lightbulb } from 'lucide-react';
+import { BellRing, BarChart3, Cloud, CloudOff, Settings as SettingsIcon, ArrowUpRight, ArrowDownRight, CalendarClock, ShieldCheck, AlertTriangle, PiggyBank, Landmark, Receipt, ChevronRight, Building2, Camera, ScanLine, Repeat, Trophy, Split, Sun, Moon, Lightbulb, HelpCircle } from 'lucide-react';
 import { useDB } from '@/api/store';
 import { getAvailableBalanceCents, getBills, getCategories, getTransactions, CATEGORY_META } from '@/api/selectors';
 import { buildHomeViewModel } from '@/components/domain/homeViewModel';
@@ -72,6 +72,9 @@ export default function Home() {
             {sync.phase === 'offline' || sync.phase === 'error' ? <CloudOff className="w-5 h-5 text-amber-400" /> : <Cloud className={`w-5 h-5 text-teal-400 ${sync.phase === 'syncing' ? 'animate-pulse' : ''}`} />}
           </Link>
         )}
+        <Link to="/guide" className="w-10 h-10 rounded-full bg-card border border-line flex items-center justify-center" aria-label="Visual guide">
+          <HelpCircle className="w-5 h-5 text-gray-300" />
+        </Link>
         <button onClick={() => setPrefs({ theme: resolvedTheme() === 'light' ? 'dark' : 'light' })} className="w-10 h-10 rounded-full bg-card border border-line flex items-center justify-center" aria-label="Switch light or dark mode">
           {resolvedTheme(prefs.theme) === 'light' ? <Moon className="w-5 h-5 text-gray-300" /> : <Sun className="w-5 h-5 text-gray-300" />}
         </button>

@@ -31,7 +31,7 @@ jobs:
         working-directory: app
       - name: Copy build to repository root
         run: |
-          rm -rf assets icons ocr index.html sw.js manifest.webmanifest
+          rm -rf assets icons ocr guide index.html sw.js manifest.webmanifest
           cp -r app/dist/. .
           touch .nojekyll
       - name: Commit site
