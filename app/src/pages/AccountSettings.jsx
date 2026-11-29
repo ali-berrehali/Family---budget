@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { Download, Upload, Trash2, Smartphone, Share, Landmark, HelpCircle } from 'lucide-react';
 import { useInstallPrompt, isIOS } from '@/pwa';
 import DeviceSettings from '@/components/DeviceSettings';
+import { IOSSteps } from '@/components/IOSInstall';
 import { Link } from 'react-router-dom';
 import { Users, ChevronRight } from 'lucide-react';
 import { useSyncStatus } from '@/sync/sync';
@@ -117,7 +118,7 @@ export default function AccountSettings() {
                 <Button className="w-full" onClick={() => install.prompt()}>Install Family Budget</Button>
               </>
             ) : isIOS() ? (
-              <p className="text-sm text-gray-300">In Safari, tap <Share className="w-4 h-4 inline -mt-1" /> <b>Share</b>, then <b>Add to Home Screen</b>.</p>
+              <IOSSteps />
             ) : (
               <p className="text-sm text-gray-300">Open your browser menu and choose <b>Install app</b> or <b>Add to Home screen</b>.</p>
             )}

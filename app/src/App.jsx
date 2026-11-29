@@ -28,6 +28,7 @@ import Advisor from './pages/Advisor';
 import Guide from './pages/Guide';
 import LockScreen from './components/LockScreen';
 import Welcome from './components/Welcome';
+import IOSInstallBanner from './components/IOSInstall';
 import { applyTheme, usePrefs } from './device/prefs';
 
 function ScrollTop() {
@@ -66,6 +67,7 @@ export default function App() {
       <ConfirmHost />
       <Welcome />
       <LockScreen />
+      <IOSInstallBanner />
       <Layout>
         <Routes>
           <Route path="/" element={<Home />} />

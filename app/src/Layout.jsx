@@ -15,7 +15,7 @@ export default function Layout({ children }) {
   ];
 
   return (
-    <div className="min-h-screen bg-primary text-white pb-24">
+    <div className="min-h-screen bg-primary text-white pb-24" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
       <style>{`
         :root {
           --primary: #0a0e27;

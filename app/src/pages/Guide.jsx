@@ -142,7 +142,7 @@ export default function Guide() {
           <p className="text-sm text-teal-50 mt-2">Tap any number on a screen to see what it does. The household shown is a made-up example.</p>
         </div>
       </div>
-      <nav ref={navRef} className="sticky top-0 z-30 bg-primary/95 backdrop-blur mt-4 py-2 flex gap-2 overflow-x-auto no-scrollbar px-4" aria-label="Guide sections">
+      <nav ref={navRef} className="sticky top-[env(safe-area-inset-top)] z-30 bg-primary/95 backdrop-blur mt-4 py-2 flex gap-2 overflow-x-auto no-scrollbar px-4" aria-label="Guide sections">
         {guide.sections.map((s) => (
           <a key={s.id} data-id={s.id} href={`#g-${s.id}`} onClick={(e) => { e.preventDefault(); document.getElementById(`g-${s.id}`)?.scrollIntoView({ behavior: 'smooth' }); }}
             className={`shrink-0 text-xs px-3 py-1.5 rounded-full border whitespace-nowrap ${current === s.id ? 'bg-accent border-accent text-white' : 'bg-card border-line text-gray-300'}`}>

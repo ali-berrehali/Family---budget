@@ -133,7 +133,7 @@ export function Sheet({ open, onClose, title, children }) {
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
       <div className="absolute inset-0 bg-black/60" onClick={onClose} />
-      <div className="relative w-full max-w-md bg-card border border-line rounded-t-3xl sm:rounded-3xl p-5 pb-8 max-h-[90vh] overflow-y-auto">
+      <div className="relative w-full max-w-md bg-card border border-line rounded-t-3xl sm:rounded-3xl p-5 pb-8 max-h-[90vh] overflow-y-auto" style={{ paddingBottom: 'calc(2rem + env(safe-area-inset-bottom))' }}>
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-lg font-bold">{title}</h3>
           <button onClick={onClose} className="w-9 h-9 rounded-full bg-line flex items-center justify-center" aria-label="Close">
@@ -163,7 +163,7 @@ export function Chip({ active, onClick, children }) {
 export function Toast({ text }) {
   if (!text) return null;
   return (
-    <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[60] bg-accent text-white px-4 py-2 rounded-full shadow-lg text-sm font-semibold">
+    <div className="fixed top-[calc(1rem+env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-[60] bg-accent text-white px-4 py-2 rounded-full shadow-lg text-sm font-semibold">
       {text}
     </div>
   );

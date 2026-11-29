@@ -61,7 +61,7 @@ export default function Welcome() {
 
   return (
     <div className="fixed inset-0 z-[90] bg-primary overflow-y-auto" role="dialog" aria-modal="true" aria-label="Set up Family Budget">
-      <div className="max-w-md mx-auto px-5 pt-8 pb-10 min-h-full flex flex-col">
+      <div className="max-w-md mx-auto px-5 pt-8 pb-10 min-h-full flex flex-col" style={{ paddingTop: 'max(2rem, env(safe-area-inset-top))', paddingBottom: 'max(2.5rem, env(safe-area-inset-bottom))' }}>
         <div className="flex items-center justify-between mb-6">
           <div className="flex gap-1.5">
             {[0, 1, 2, 3].map((i) => <span key={i} className={`h-1.5 rounded-full transition-all ${i <= step ? 'w-6 bg-accent' : 'w-3 bg-line'}`} />)}

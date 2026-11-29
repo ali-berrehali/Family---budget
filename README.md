@@ -3,7 +3,18 @@
 Family budgeting app rebuilt and completed from the code shown in the video
 (entities, Layout, domain utilities). Dark theme, mobile first.
 
-**Open the app:** https://malother.github.io/Family---budget/ · **Android app:** [FamilyBudget.apk](https://github.com/malother/Family---budget/releases/latest/download/FamilyBudget.apk)
+**Get the app (one link for everyone):** https://malother.github.io/Family---budget/get/
+It detects the phone and shows the right option.
+
+## Install
+
+| Phone | How |
+|---|---|
+| **Android** | Download [FamilyBudget.apk](https://github.com/malother/Family---budget/releases/latest/download/FamilyBudget.apk) and open it. Allow installs from your browser if asked. |
+| **iPhone / iPad** | Open https://malother.github.io/Family---budget/ in **Safari**, tap **Share**, then **Add to Home Screen** › **Add**. It opens full screen from the Home Screen, works offline, and supports Face ID lock and bill reminders (iOS 16.4+). An in-app card walks through these steps. |
+| **Computer** | Use it in any browser: https://malother.github.io/Family---budget/ |
+
+Free for everyone: no App Store or Play Store fees, no ads, no account.
 
 ## Product catalog & visual guide
 

@@ -29,3 +29,9 @@ html.light [class*="bg-gradient-to"], html.light [class*="bg-gradient-to"] .text
 html.light [class*="bg-black"], html.light [class*="bg-black"] * { color: #fff; }
 html.light [class*="bg-gradient-to"] .text-teal-50 { color: #f0fdfa; }
 html.light .bg-amber-500 { color: #000; }
+
+/* iPhone: stop Safari zooming in when a field is tapped, and keep pages from bouncing sideways. */
+@supports (-webkit-touch-callout: none) {
+  input, select, textarea { font-size: 16px !important; }
+}
+html { -webkit-text-size-adjust: 100%; }
