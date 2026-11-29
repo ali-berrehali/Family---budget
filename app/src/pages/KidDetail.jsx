@@ -6,6 +6,7 @@ import { formatMoney } from '@/components/domain/money';
 import { Button, Card, Empty, Field, Input, PageHeader, Progress, Select, Sheet, Toast, Toggle, useToast, confirmDialog } from '@/components/ui';
 import { todayISO, toCents } from '@/utils';
 import { KidAvatar } from './Family';
+import { kidBadges } from '@/components/domain/challenges';
 
 const SPEND_CATS = ['food', 'games', 'toys', 'clothes', 'entertainment', 'other'];
 
@@ -159,6 +160,22 @@ export default function KidDetail() {
             ))}
           </Card>
         )}
+
+        <Card>
+          <div className="flex justify-between items-center mb-3">
+            <h2 className="font-semibold">Badges</h2>
+            <span className="text-xs text-gray-400">{kidBadges(db, kid, todayISO()).filter((b) => b.earned).length} earned</span>
+          </div>
+          <div className="grid grid-cols-4 gap-2" data-testid="badges">
+            {kidBadges(db, kid, todayISO()).map((b) => (
+              <div key={b.id} className={`rounded-xl p-2 text-center ${b.earned ? 'bg-amber-500/15' : 'bg-line/60'}`}>
+                <div className={`text-2xl ${b.earned ? '' : 'grayscale opacity-40'}`}>{b.icon}</div>
+                <p className="text-[10px] leading-tight mt-1 text-gray-200">{b.name}</p>
+                {!b.earned && <p className="text-[9px] leading-tight text-gray-500 mt-0.5">{b.how}</p>}
+              </div>
+            ))}
+          </div>
+        </Card>
 
         <Card>
           <div className="flex justify-between items-center mb-3">
