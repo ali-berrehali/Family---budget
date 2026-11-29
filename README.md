@@ -49,3 +49,11 @@ budget data work offline; requests to other sites always go to the network.
 
 ## Community rentals (free, inside the app)
 Owners and renters can post a rental with up to 8 photos from the Find a rental tab; anyone can browse listings near a city, ZIP, their location or their saved places, sorted by best match (price vs. the 30% budget plus distance), lowest rent, closest or newest. Data and photos live in the free Supabase project (`supabase/rental_listings.sql`): tables are closed, access is only through `rl_*` functions, a poster manages a listing with a secret code kept on their phone, 3 posts per network per day, listings hide after 3 reports and expire after 30 days unless renewed. Photos are resized on the phone to 1280px JPEG before upload.
+
+## More features (all free, on-device)
+- **Scan receipt** (Home, Quick Add): on-device OCR (Tesseract, files self-hosted in `ocr/`) reads total, store, date and guesses the category.
+- **Subscriptions**: finds subscriptions from bills and repeating charges; flags "still using it?", price increases and duplicate services.
+- **Goals & challenges**: family savings goals, auto-checked challenges (coffee, takeout, no-spend weekend, grocery budget, 52-week), kid badges (also on each kid's page).
+- **Split**: shared expenses between people, balances and the fewest settle-up payments.
+- **Look & security** (Settings): light/dark/auto theme, Face ID / fingerprint lock via WebAuthn (per phone, a privacy screen).
+- **Advisor**: rule-based weekly tips (spending spikes, budget pace, habits, bills, subscriptions, goal pace); top tip on Home.
