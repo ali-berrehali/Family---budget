@@ -123,7 +123,10 @@ export async function readReceipt(file, onProgress) {
     workerPromise = (async () => {
       const { createWorker } = await import('tesseract.js');
       const base = new URL('ocr/', document.baseURI).href;
+      // Android packaging unzips .gz assets, so the app version loads the plain language file.
+      const native = !!window.Capacitor?.isNativePlatform?.();
       return createWorker('eng', 1, {
+        gzip: !native,
         workerPath: base + 'worker.min.js',
         corePath: base,
         langPath: base.replace(/\/$/, ''),
