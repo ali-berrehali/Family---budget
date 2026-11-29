@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Search, ExternalLink, Home as HomeIcon, BedDouble, X, LocateFixed, Target } from 'lucide-react';
+import { Search, ExternalLink, Home as HomeIcon, BedDouble, X, LocateFixed, Target, Camera, ChevronRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { Settings, useDB } from '@/api/store';
 import { getBills } from '@/api/selectors';
 import { formatMoney } from '@/components/domain/money';
@@ -16,7 +17,7 @@ const LEVEL = {
   risky: { text: 'Too high', note: 'Over 40% of your income.', cls: 'text-rose-400', bg: 'bg-rose-500/15' },
 };
 
-export default function Rentals() {
+export default function Rentals({ autoPost = false, onPostOpened }) {
   const db = useDB();
   const sym = db.settings.currencySymbol;
   const recent = db.settings.rentalSearches || [];
@@ -95,6 +96,12 @@ export default function Rentals() {
         )}
       </Card>
 
+      <Link to="/locationinsights?tab=rentals&post=1" className="flex items-center gap-3 rounded-2xl p-4 bg-teal-500/15 border border-teal-500/40" data-testid="post-cta">
+        <span className="w-10 h-10 rounded-xl bg-teal-500 flex items-center justify-center shrink-0"><Camera className="w-5 h-5 text-white" /></span>
+        <span className="flex-1"><span className="block font-semibold">Have a place for rent?</span><span className="block text-xs text-gray-300">Post it free with photos. Renters near you will see it.</span></span>
+        <ChevronRight className="w-5 h-5 text-gray-400" />
+      </Link>
+
       <PlacesPanel />
 
       <form onSubmit={search}>
@@ -144,7 +151,7 @@ export default function Rentals() {
         </Card>
       </form>
 
-      <CommunityListings query={communityQuery} incomeCents={incomeCents} />
+      <CommunityListings query={communityQuery} incomeCents={incomeCents} autoPost={autoPost} onPostOpened={onPostOpened} />
 
       {submitted && (
         <Card>

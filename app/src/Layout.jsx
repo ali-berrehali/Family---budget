@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
-import { Home, Wallet, Plus, Users, TrendingUp } from 'lucide-react';
+import { Home, Wallet, Plus, Users, Building2 } from 'lucide-react';
 
 export default function Layout({ children }) {
   const location = useLocation();
@@ -10,7 +10,7 @@ export default function Layout({ children }) {
     { name: 'Home', icon: Home, path: createPageUrl('Home') },
     { name: 'Bills', icon: Wallet, path: createPageUrl('Bills') },
     { name: 'Add', icon: Plus, path: createPageUrl('QuickAdd'), isCenter: true },
-    { name: 'Location', icon: TrendingUp, path: createPageUrl('LocationInsights') },
+    { name: 'Rentals', icon: Building2, path: createPageUrl('LocationInsights') + '?tab=rentals', match: createPageUrl('LocationInsights') },
     { name: 'Family', icon: Users, path: createPageUrl('Family') },
   ];
 
@@ -32,7 +32,7 @@ export default function Layout({ children }) {
         <div className="max-w-md mx-auto px-6 py-3 flex items-center justify-around">
           {navItems.map((item) => {
             const Icon = item.icon;
-            const isActive = item.path === '/' ? location.pathname === '/' : location.pathname.startsWith(item.path);
+            const isActive = item.path === '/' ? location.pathname === '/' : location.pathname.startsWith(item.match || item.path);
 
             if (item.isCenter) {
               return (

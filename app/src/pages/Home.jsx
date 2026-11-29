@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { BellRing, BarChart3, Cloud, CloudOff, Settings as SettingsIcon, ArrowUpRight, ArrowDownRight, CalendarClock, ShieldCheck, AlertTriangle, PiggyBank, Landmark, CreditCard, Receipt, ChevronRight } from 'lucide-react';
+import { BellRing, BarChart3, Cloud, CloudOff, Settings as SettingsIcon, ArrowUpRight, ArrowDownRight, CalendarClock, ShieldCheck, AlertTriangle, PiggyBank, Landmark, CreditCard, Receipt, ChevronRight, Building2, Camera } from 'lucide-react';
 import { useDB } from '@/api/store';
 import { getAvailableBalanceCents, getBills, getCategories, getTransactions, CATEGORY_META } from '@/api/selectors';
 import { buildHomeViewModel } from '@/components/domain/homeViewModel';
@@ -29,10 +29,13 @@ export default function Home() {
   const reminders = useMemo(() => getDueReminders(getBills(db), db.settings.reminderDays ?? 2), [db]);
 
   const shortcuts = [
-    { label: 'Budget', icon: PiggyBank, to: createPageUrl('Budget') },
+    { label: 'Find a home', icon: Building2, to: '/locationinsights?tab=rentals', hot: true },
+    { label: 'Post rental', icon: Camera, to: '/locationinsights?tab=rentals&post=1', hot: true },
     { label: 'Reports', icon: BarChart3, to: createPageUrl('Reports') },
+    { label: 'Reminders', icon: BellRing, to: createPageUrl('Bills') },
+    { label: 'Share', icon: Cloud, to: '/familysync' },
+    { label: 'Budget', icon: PiggyBank, to: createPageUrl('Budget') },
     { label: 'Accounts', icon: Landmark, to: createPageUrl('BankAccounts') },
-    { label: 'Cards', icon: CreditCard, to: createPageUrl('ManageCards') },
     { label: 'History', icon: Receipt, to: createPageUrl('Transactions') },
   ];
 
@@ -72,11 +75,11 @@ export default function Home() {
         <p className="text-sm mt-3 text-teal-50">{vm.weeklyBalance.message}</p>
       </div>
 
-      <div className="grid grid-cols-5 gap-2">
+      <div className="grid grid-cols-4 gap-2" data-testid="shortcuts">
         {shortcuts.map((s) => (
-          <Link key={s.label} to={s.to} className="bg-card border border-line rounded-2xl py-3 flex flex-col items-center gap-1.5">
+          <Link key={s.label} to={s.to} className={`rounded-2xl py-3 flex flex-col items-center gap-1.5 border ${s.hot ? 'bg-teal-500/15 border-teal-500/40' : 'bg-card border-line'}`}>
             <s.icon className="w-5 h-5 text-teal-400" />
-            <span className="text-[11px] text-gray-300">{s.label}</span>
+            <span className="text-[11px] text-gray-200 text-center leading-tight">{s.label}</span>
           </Link>
         ))}
       </div>

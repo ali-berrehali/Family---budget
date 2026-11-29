@@ -41,7 +41,7 @@ function Gallery({ photos, alt, tall }) {
   );
 }
 
-export default function CommunityListings({ query, incomeCents }) {
+export default function CommunityListings({ query, incomeCents, autoPost, onPostOpened }) {
   const db = useDB();
   const sym = db.settings.currencySymbol;
   const places = db.settings.rentalPlaces || [];
@@ -51,6 +51,7 @@ export default function CommunityListings({ query, incomeCents }) {
   const [radius, setRadius] = useState(15);
   const [open, setOpen] = useState(null);
   const [posting, setPosting] = useState(false);
+  useEffect(() => { if (autoPost) { setPosting(true); onPostOpened?.(); } }, [autoPost]); // eslint-disable-line react-hooks/exhaustive-deps
   const [mineTick, setMineTick] = useState(0);
 
   async function load() {
