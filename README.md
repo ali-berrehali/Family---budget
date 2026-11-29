@@ -3,6 +3,28 @@
 Family budgeting app rebuilt and completed from the code shown in the video
 (entities, Layout, domain utilities). Dark theme, mobile first.
 
+**Open the app:** https://malother.github.io/Family---budget/ · **Android app:** [FamilyBudget.apk](https://github.com/malother/Family---budget/releases/latest/download/FamilyBudget.apk)
+
+## Product catalog & visual guide
+
+| | |
+|---|---|
+| **Visual guide (in the app)** | [Open the guide](https://malother.github.io/Family---budget/#/guide). Also from the **?** button on Home, or Settings › Visual guide |
+| **Product catalog (PDF, 25 pages)** | [Family-Budget-Product-Catalog.pdf](docs/catalog/Family-Budget-Product-Catalog.pdf) |
+| **Product showcase (PDF, 14 slides)** | [Family-Budget-Showcase.pdf](docs/catalog/Family-Budget-Showcase.pdf) |
+
+<p>
+<img src="docs/catalog/preview/cover.jpg" width="49%" alt="Catalog cover">
+<img src="docs/catalog/preview/overview.jpg" width="49%" alt="Overview page with numbered callouts">
+<img src="docs/catalog/preview/add-entries.jpg" width="49%" alt="Adding income and expenses">
+<img src="docs/catalog/preview/bank-accounts.jpg" width="49%" alt="Bank accounts and statuses">
+<img src="docs/catalog/preview/reports.jpg" width="49%" alt="Monthly report">
+<img src="docs/catalog/preview/privacy.jpg" width="49%" alt="Privacy, security and offline">
+</p>
+
+All screens are real screenshots of the current version. The household, names and amounts shown are fictional examples.
+Automatic bank linking is shown as "coming soon" in the app and is not switched on.
+
 ## Pages
 - **Home**: weekly balance, weekly income/spent, Safe to Spend this week with a per‑day guide,
   bills due this week, expense tracker per category, recent activity.
