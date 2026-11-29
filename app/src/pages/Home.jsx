@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BellRing, BarChart3, Cloud, CloudOff, Settings as SettingsIcon, ArrowUpRight, ArrowDownRight, CalendarClock, ShieldCheck, AlertTriangle, PiggyBank, Landmark, Receipt, ChevronRight, Building2, Camera, ScanLine, Repeat, Trophy, Split, Palette, Lightbulb, HelpCircle, MinusCircle, PlusCircle, History, Users } from 'lucide-react';
+import { BellRing, BarChart3, Cloud, CloudOff, Settings as SettingsIcon, ArrowUpRight, ArrowDownRight, CalendarClock, ShieldCheck, AlertTriangle, PiggyBank, Landmark, Receipt, ChevronRight, Building2, Camera, MapPin, ScanLine, Repeat, Trophy, Split, Palette, Lightbulb, HelpCircle, MinusCircle, PlusCircle, History, Users } from 'lucide-react';
 import { useDB } from '@/api/store';
 import { getAvailableBalanceCents, getBills, getCategories, getTransactions, CATEGORY_META } from '@/api/selectors';
 import { buildHomeViewModel } from '@/components/domain/homeViewModel';
@@ -64,7 +64,7 @@ export default function Home() {
     ] },
     { title: 'Family & home', items: [
       { label: 'Find a home', icon: Building2, to: '/locationinsights?tab=rentals', tint: 'indigo' },
-      { label: 'Post rental', icon: Camera, to: '/locationinsights?tab=rentals&post=1', tint: 'pink' },
+      { label: 'Where I spend', icon: MapPin, to: '/locationinsights', tint: 'pink' },
       { label: 'Split costs', icon: Split, to: '/split', tint: 'orange' },
       { label: 'Share budget', icon: Users, to: '/familysync', tint: 'sky' },
       { label: 'Accounts', icon: Landmark, to: createPageUrl('BankAccounts'), tint: 'teal' },

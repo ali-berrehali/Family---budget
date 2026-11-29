@@ -65,7 +65,7 @@ export default function LocationInsights() {
               className={`py-2 rounded-xl text-sm font-medium ${tab === id ? 'bg-teal-500 text-white' : 'text-gray-400'}`}>{label}</button>
           ))}
         </div>
-        {tab === 'rentals' ? <Rentals autoPost={params.get('post') === '1'} onPostOpened={() => setParams({ tab: 'rentals' }, { replace: true })} /> : <>
+        {tab === 'rentals' ? <Rentals /> : <>
         <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4">
           {PERIODS.map((p) => <Chip key={p.id} active={period === p.id} onClick={() => setPeriod(p.id)}>{p.label}</Chip>)}
         </div>
