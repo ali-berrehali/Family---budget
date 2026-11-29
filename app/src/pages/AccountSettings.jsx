@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Download, Upload, Trash2, Smartphone, Share, Landmark } from 'lucide-react';
+import { Download, Upload, Trash2, Smartphone, Share, Landmark, HelpCircle } from 'lucide-react';
 import { useInstallPrompt, isIOS } from '@/pwa';
 import DeviceSettings from '@/components/DeviceSettings';
 import { Link } from 'react-router-dom';
@@ -76,6 +76,7 @@ export default function AccountSettings() {
       </div>
       <div className="px-4 mb-4">
         <Link to="/bankaccounts" className="flex items-center gap-2 bg-card border border-line rounded-2xl p-3"><Landmark className="w-5 h-5 text-teal-400" /><span className="text-sm font-medium flex-1">Bank accounts</span><ChevronRight className="w-5 h-5 text-gray-500" /></Link>
+        <Link to="/guide" className="mt-2 flex items-center gap-2 bg-card border border-line rounded-2xl p-3"><HelpCircle className="w-5 h-5 text-teal-400" /><span className="text-sm font-medium flex-1">Visual guide</span><ChevronRight className="w-5 h-5 text-gray-500" /></Link>
       </div>
       <form onSubmit={save} className="px-4 space-y-4">
         <Card className="space-y-4">
