@@ -27,6 +27,7 @@ import Goals from './pages/Goals';
 import Split from './pages/Split';
 import Advisor from './pages/Advisor';
 import LockScreen from './components/LockScreen';
+import Welcome from './components/Welcome';
 import { applyTheme, usePrefs } from './device/prefs';
 
 function ScrollTop() {
@@ -63,7 +64,8 @@ export default function App() {
     <HashRouter>
       <ScrollTop />
       <ConfirmHost />
-        <LockScreen />
+      <Welcome />
+      <LockScreen />
       <Layout>
         <Routes>
           <Route path="/" element={<Home />} />

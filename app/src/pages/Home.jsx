@@ -16,6 +16,15 @@ import { useSyncStatus } from '@/sync/sync';
 
 export default function Home() {
   const db = useDB();
+  const hasIncome = (db.Income || []).length > 0;
+  const started = useMemo(() => {
+    const steps = [
+      { n: 1, label: 'Add your paycheck', to: '/addincome', done: hasIncome },
+      { n: 2, label: 'Add your monthly bills', to: '/addexpense?recurring=1', done: (db.Expense || []).some((e) => e.is_recurring) },
+      { n: 3, label: 'Log something you bought', to: '/quickadd', done: (db.Expense || []).some((e) => !e.is_recurring) },
+    ];
+    return { steps, done: steps.every((x) => x.done) };
+  }, [db, hasIncome]);
   const sync = useSyncStatus();
   const vm = useMemo(() => {
     const settings = db.settings;
@@ -99,7 +108,23 @@ export default function Home() {
         ))}
       </div>
 
-      {topTip && (
+      {!started.done && (
+        <Card data-testid="get-started">
+          <p className="font-semibold">Get your budget going</p>
+          <p className="text-sm text-gray-400 mt-0.5">Add these and your weekly numbers fill in.</p>
+          <div className="mt-3 space-y-2">
+            {started.steps.map((st) => (
+              <Link key={st.label} to={st.to} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 border ${st.done ? 'border-line opacity-60' : 'border-accent/40 bg-accent/10'}`}>
+                <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${st.done ? 'bg-teal-500 text-white' : 'border border-accent text-accent'}`}>{st.done ? '✓' : st.n}</span>
+                <span className={`flex-1 text-sm ${st.done ? 'line-through' : 'font-medium'}`}>{st.label}</span>
+                {!st.done && <ChevronRight className="w-4 h-4 text-accent" />}
+              </Link>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      {topTip && started.done && (
         <Link to="/advisor" className="block" data-testid="tip-card">
           <div className="flex items-center justify-between mb-1.5 px-1">
             <p className="text-xs uppercase tracking-wide text-gray-400">Tip of the week</p>
@@ -125,7 +150,7 @@ export default function Home() {
       )}
 
       {/* Safe to spend */}
-      <Card>
+      {hasIncome && <Card>
         <div className="flex items-start gap-3">
           <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${vm.safeToSpend.ok ? 'bg-teal-500/15' : 'bg-amber-500/15'}`}>
             {vm.safeToSpend.ok ? <ShieldCheck className="w-5 h-5 text-teal-400" /> : <AlertTriangle className="w-5 h-5 text-amber-400" />}
@@ -142,7 +167,7 @@ export default function Home() {
           </div>
         </div>
         <p className="text-xs text-gray-500 mt-3">After this week's bills, your savings goal and safety buffer.</p>
-      </Card>
+      </Card>}
 
       {/* Bills */}
       <Card>

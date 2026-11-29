@@ -1,7 +1,7 @@
 // Local data layer that mirrors the Base44 entity API (list / filter / get / create / update / delete).
 // Everything is kept in the browser's localStorage so the app works with no backend.
 import { useSyncExternalStore } from 'react';
-import { addDays, addPeriod, parseISODate, startOfDay } from '@/components/domain/time';
+import { addPeriod, parseISODate, startOfDay } from '@/components/domain/time';
 import { toISODate } from '@/utils';
 
 const KEY = 'family_budget_db_v1';
@@ -11,9 +11,9 @@ const DEFAULT_SETTINGS = {
   currencySymbol: '$',
   weekStartsOn: 0,
   bufferCents: 5000,
-  weeklySavingsGoalCents: 10000,
-  categoryBudgets: { groceries: 200, gas: 60, kids: 50, other: 100 },
-  familyName: 'Our Family',
+  weeklySavingsGoalCents: 0,
+  categoryBudgets: {},
+  familyName: '',
   reminderDays: 2,
   notificationsEnabled: false,
 };
@@ -22,98 +22,53 @@ function rid() {
   return Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 }
 
-function seed() {
-  const now = new Date();
-  const d = (n) => toISODate(addDays(now, n));
-  const stamp = new Date().toISOString();
-  const mk = (rows) => rows.map((r) => ({ id: rid(), created_date: stamp, ...r }));
-  const kids = mk([
-    { name: 'Emma', age: 10, card_number: '4821', card_locked: false, current_balance: 32.5, allowance_amount: 10, allowance_frequency: 'weekly', last_allowance_date: d(-3), auto_deposit_chores: true, photo_url: '' },
-    { name: 'Noah', age: 7, card_number: '7710', card_locked: false, current_balance: 12, allowance_amount: 5, allowance_frequency: 'weekly', last_allowance_date: d(-3), auto_deposit_chores: true, photo_url: '' },
-  ]);
-  const [emma, noah] = kids;
-  // A few months of history so reports and trends have something to show.
-  let r = 7;
-  const rnd = (min, max) => { r = (r * 9301 + 49297) % 233280; return Math.round((min + (r / 233280) * (max - min)) * 100) / 100; };
-  const histExp = [], histInc = [];
-  const cutoffISO = toISODate(addDays(now, -10)); // the last 10 days are seeded by hand below
-  for (let back = 0; back <= 5; back++) {
-    const y = now.getFullYear(), m = now.getMonth() - back;
-    const day = (n) => toISODate(new Date(y, m, n));
-    const startExp = histExp.length, startInc = histInc.length;
-    histInc.push({ amount: 1850, type: 'paycheck', frequency: 'biweekly', source: 'Work', date: day(6) }, { amount: 1850, type: 'paycheck', frequency: 'biweekly', source: 'Work', date: day(20) });
-    if (back % 2) histInc.push({ amount: rnd(80, 300), type: 'other', source: 'Side job', date: day(14) });
-    [['Rent', 1400, 10], ['Netflix', 15.49, 2], ['Electric', rnd(95, 160), 4], ['Phone', 85, 16], ['Car payment', 385, 21], ['Car insurance', 162, 26]].forEach(([n, a, d]) =>
-      histExp.push({ amount: a, category: 'bills', merchant: n, date: day(d), is_recurring: false, note: 'Bill payment (Monthly)' }));
-    [3, 9, 16, 24].forEach((d, i) => histExp.push({ amount: rnd(45, 140), category: 'groceries', merchant: i % 2 ? 'Whole Foods' : 'Costco', date: day(d), is_recurring: false }));
-    [5, 15, 25].forEach((d, i) => histExp.push({ amount: rnd(30, 55), category: 'gas', merchant: i % 2 ? 'Chevron' : 'Shell', date: day(d), is_recurring: false }));
-    [7, 11, 18, 22, 27].forEach((d, i) => histExp.push({ amount: rnd(20, 120), category: 'other', merchant: ['Starbucks', 'Amazon', 'Chipotle', 'Target', 'Amazon'][i], date: day(d), is_recurring: false }));
-    histExp.push({ amount: rnd(15, 70), category: 'kids', merchant: 'Target', date: day(12), is_recurring: false });
-    histExp.push({ amount: 11.99, category: 'other', merchant: 'Spotify', date: day(8), is_recurring: false });
-    histExp.push({ amount: back >= 2 ? 21.99 : 24.99, category: 'other', merchant: 'Planet Fitness', date: day(1), is_recurring: false });
-    histExp.push({ amount: 9.99, category: 'other', merchant: 'Hulu', date: day(13), is_recurring: false });
-    if (back === 0) {
-      // This month: keep only entries before the hand-seeded recent days.
-      histExp.splice(startExp, histExp.length - startExp, ...histExp.slice(startExp).filter((e) => e.date < cutoffISO));
-      histInc.splice(startInc, histInc.length - startInc, ...histInc.slice(startInc).filter((e) => e.date < cutoffISO));
-    }
+const ENTITIES = ['Expense', 'Income', 'BankAccount', 'Kid', 'KidTransaction', 'KidGoal', 'Chore', 'PaymentMethod', 'BudgetGoal', 'FamilyGoal'];
+const newUser = () => ({ id: 'me', full_name: '', role: 'admin', current_balance: 0 });
+
+// A brand-new, empty budget. The first-run setup fills in income and bills.
+function emptyDB() {
+  const out = { version: 1, settings: { ...DEFAULT_SETTINGS }, User: [newUser()] };
+  ENTITIES.forEach((e) => { out[e] = []; });
+  return out;
+}
+
+// Older versions filled new installs with sample data (kids Emma and Noah, "Family Visa" 4242, and so on).
+// Every sample record was created in one go with the same created_date, so we find that exact batch and remove
+// only it. Anything the family entered themselves has its own timestamp and is never touched.
+const OLD_DEMO_BUDGETS = JSON.stringify({ groceries: 200, gas: 60, kids: 50, other: 100 });
+function demoStamp(data) {
+  const kid = (data.Kid || []).find((k) => (k.name === 'Emma' && k.card_number === '4821') || (k.name === 'Noah' && k.card_number === '7710'));
+  const card = (data.PaymentMethod || []).find((p) => p.card_name === 'Family Visa' && p.card_number === '4242');
+  const stamp = kid?.created_date || card?.created_date;
+  if (!stamp) return null;
+  let n = 0;
+  for (const e of ENTITIES) for (const r of data[e] || []) if (r.created_date === stamp) n++;
+  return n >= 20 ? stamp : null;
+}
+function stripDemo(data) {
+  const stamp = demoStamp(data);
+  if (!stamp) return null;
+  const next = { ...data };
+  const changes = [];
+  for (const e of ENTITIES) {
+    next[e] = (data[e] || []).filter((r) => {
+      if (r.created_date !== stamp) return true;
+      changes.push({ entity: e, id: r.id });
+      return false;
+    });
   }
-  return {
-    version: 1,
-    settings: { ...DEFAULT_SETTINGS },
-    User: [{ id: 'me', full_name: 'Parent', role: 'admin', current_balance: 0 }],
-    Expense: mk([
-      ...histExp,
-      { amount: 84.32, category: 'groceries', merchant: 'Costco', date: d(-1), card_last_four: '4242', is_recurring: false },
-      { amount: 45.1, category: 'gas', merchant: 'Shell', date: d(-2), card_last_four: '4242', is_recurring: false },
-      { amount: 23.5, category: 'kids', merchant: 'Target', date: d(-2), is_recurring: false, note: 'School supplies' },
-      { amount: 6.75, category: 'other', merchant: 'Starbucks', date: d(0), is_recurring: false },
-      { amount: 52.4, category: 'groceries', merchant: 'Whole Foods', date: d(-6), is_recurring: false },
-      { amount: 38.0, category: 'gas', merchant: 'Chevron', date: d(-9), is_recurring: false },
-      { amount: 1400, category: 'bills', merchant: 'Rent', date: d(12), is_recurring: true, recurring_frequency: 'monthly' },
-      { amount: 15.49, category: 'bills', merchant: 'Netflix', date: d(2), is_recurring: true, recurring_frequency: 'monthly' },
-      { amount: 120, category: 'bills', merchant: 'Electric', date: d(4), is_recurring: true, recurring_frequency: 'monthly' },
-      { amount: 85, category: 'bills', merchant: 'Phone', date: d(18), is_recurring: true, recurring_frequency: 'monthly' },
-      { amount: 385, category: 'bills', merchant: 'Car payment', date: d(23), is_recurring: true, recurring_frequency: 'monthly' },
-      { amount: 162, category: 'bills', merchant: 'Car insurance', date: d(28), is_recurring: true, recurring_frequency: 'monthly' },
-    ]),
-    Income: mk([
-      ...histInc,
-      { amount: 1850, type: 'paycheck', frequency: 'biweekly', source: 'Work', date: d(-1) },
-      { amount: 60, type: 'cash', source: 'Garage sale', date: d(-8) },
-    ]),
-    BankAccount: mk([
-      { bank_name: 'Chase', account_type: 'checking', account_number_last_four: '1234', balance: 2500, is_primary: true, last_synced: stamp },
-      { bank_name: 'Ally', account_type: 'savings', account_number_last_four: '9921', balance: 5400, is_primary: false, last_synced: stamp },
-    ]),
-    Kid: kids,
-    KidTransaction: mk([
-      { kid_id: emma.id, kind: 'spend', amount: 4.5, merchant: 'Candy Shop', category: 'food', date: d(-1), approved: true, viewed: true },
-      { kid_id: noah.id, kind: 'spend', amount: 8, merchant: 'GameStop', category: 'games', date: d(0), approved: false, viewed: false },
-      { kid_id: emma.id, kind: 'deposit', amount: 10, merchant: 'Weekly allowance', category: 'other', date: d(-3), approved: true, viewed: true },
-    ]),
-    KidGoal: mk([
-      { kid_id: emma.id, name: 'New bike', description: 'Purple mountain bike', target_amount: 150, current_amount: 32, target_date: d(60), completed: false },
-      { kid_id: noah.id, name: 'Lego set', description: '', target_amount: 40, current_amount: 15, target_date: d(30), completed: false },
-    ]),
-    Chore: mk([
-      { kid_id: emma.id, chore_name: 'Clean bedroom', amount: 3, status: 'pending', due_date: d(1) },
-      { kid_id: noah.id, chore_name: 'Take out trash', amount: 2, status: 'completed', due_date: d(0) },
-      { kid_id: emma.id, chore_name: 'Walk the dog', amount: 2.5, status: 'approved', due_date: d(-2), completed_date: d(-2) },
-    ]),
-    PaymentMethod: mk([
-      { card_name: 'Family Visa', card_holder_name: 'Parent', card_number: '4242', expiration_date: '2028-08', card_type: 'visa', is_default: true },
-      { card_name: 'Groceries Mastercard', card_holder_name: 'Parent', card_number: '5100', expiration_date: '2027-03', card_type: 'mastercard', is_default: false },
-    ]),
-    BudgetGoal: mk([
-      { type: 'monthly_expense', target_amount: 3000 },
-      { type: 'weekly_income', target_amount: 900 },
-    ]),
-    FamilyGoal: mk([
-      { name: 'Summer vacation', description: 'Beach trip for the whole family', target_amount: 3000, current_amount: 850, target_date: d(180) },
-      { name: 'Emergency fund', description: '3 months of expenses', target_amount: 10000, current_amount: 5400, target_date: d(365) },
-    ]),
-  };
+  const s = { ...data.settings };
+  if (JSON.stringify(s.categoryBudgets || {}) === OLD_DEMO_BUDGETS) s.categoryBudgets = {};
+  if (s.weeklySavingsGoalCents === 10000) s.weeklySavingsGoalCents = 0;
+  if (s.familyName === 'Our Family') s.familyName = '';
+  next.settings = s;
+  changes.push({ entity: 'settings', id: 'main' });
+  const me = (data.User || [])[0];
+  if (me && me.full_name === 'Parent') {
+    next.User = [{ ...me, full_name: '' }, ...(data.User || []).slice(1)];
+    changes.push({ entity: 'User', id: me.id });
+  }
+  return { next, changes };
 }
 
 function load() {
@@ -128,7 +83,16 @@ function load() {
   return null;
 }
 
-let db = load() || seed();
+let db = load() || emptyDB();
+let startupChanges = null;
+{
+  const cleaned = stripDemo(db);
+  if (cleaned) {
+    db = cleaned.next;
+    startupChanges = cleaned.changes;
+    try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {}
+  }
+}
 
 function persist() {
   try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {}
@@ -139,6 +103,12 @@ function persist() {
 const changeListeners = new Set();
 export function onLocalChange(fn) {
   changeListeners.add(fn);
+  // Sample data removed at startup: tell family sync so it is removed on the server too.
+  if (startupChanges) {
+    const c = startupChanges;
+    startupChanges = null;
+    setTimeout(() => { try { fn(c); } catch {} }, 0);
+  }
   return () => changeListeners.delete(fn);
 }
 function touched(changes) {
@@ -264,26 +234,15 @@ export function applyRemote(rows, { replace = false } = {}) {
     else m.set(row.id, { ...row.data, id: row.id });
   }
   for (const [e, m] of Object.entries(maps)) next[e] = [...m.values()];
-  if (replace && !(next.User || []).length) next.User = [{ id: 'me', full_name: 'Parent', role: 'admin', current_balance: 0 }];
-  db = next;
+  if (replace && !(next.User || []).length) next.User = [newUser()];
+  const cleaned = stripDemo(next);
+  db = cleaned ? cleaned.next : next;
   persist();
-}
-
-export function resetToDemo() {
-  db = seed();
-  persist();
-  touched('all');
+  if (cleaned) setTimeout(() => touched(cleaned.changes), 0);
 }
 
 export function clearAllData() {
-  const fresh = seed();
-  db = {
-    version: 1,
-    settings: { ...DEFAULT_SETTINGS },
-    User: [{ id: 'me', full_name: 'Parent', role: 'admin', current_balance: 0 }],
-    Expense: [], Income: [], BankAccount: [], Kid: [], KidTransaction: [], KidGoal: [], Chore: [], PaymentMethod: [], BudgetGoal: [], FamilyGoal: [],
-  };
-  void fresh;
+  db = emptyDB();
   persist();
   touched('all');
 }

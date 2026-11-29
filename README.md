@@ -11,7 +11,7 @@ Family budgeting app rebuilt and completed from the code shown in the video
 - **Add Expense / Add Income**: full forms with edit and delete.
 - **Budget**: weekly category limits (editable) and budget goals (weekly/monthly income or spending).
 - **Bank Accounts**, **Cards** (last 4 digits only), **Settings** (balance, savings goal, buffer,
-  currency, week start, backup export/import, demo data, reset).
+  currency, week start, backup export/import, start fresh).
 - **Location Insights**: where money goes, top places, visits, category split by period.
 - **Family**: kids (card balance, lock card, send money, purchases to review, savings goals,
   automatic allowance), chores (to do → done → approve and auto‑pay), family goals.

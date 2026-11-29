@@ -1,12 +1,12 @@
 import React, { useRef, useState } from 'react';
-import { Download, Upload, RotateCcw, Trash2, Smartphone, Share, Landmark, CreditCard } from 'lucide-react';
+import { Download, Upload, Trash2, Smartphone, Share, Landmark, CreditCard } from 'lucide-react';
 import { useInstallPrompt, isIOS } from '@/pwa';
 import DeviceSettings from '@/components/DeviceSettings';
 import { Link } from 'react-router-dom';
 import { Users, ChevronRight } from 'lucide-react';
 import { useSyncStatus } from '@/sync/sync';
 import { SyncBadge } from './FamilySync';
-import { Settings, User, useDB, exportData, importData, resetToDemo, clearAllData } from '@/api/store';
+import { Settings, User, useDB, exportData, importData, clearAllData } from '@/api/store';
 import { Button, Card, Field, Input, PageHeader, Select, Toast, useToast, confirmDialog } from '@/components/ui';
 
 export default function AccountSettings() {
@@ -30,7 +30,7 @@ export default function AccountSettings() {
 
   function save(e) {
     e.preventDefault();
-    User.updateMyUserData({ full_name: form.full_name.trim() || 'Parent', current_balance: parseFloat(form.current_balance) || 0 });
+    User.updateMyUserData({ full_name: form.full_name.trim(), current_balance: parseFloat(form.current_balance) || 0 });
     Settings.update({
       familyName: form.familyName.trim(),
       weekStartsOn: Number(form.weekStartsOn),
@@ -129,12 +129,8 @@ export default function AccountSettings() {
           <Button variant="ghost" className="w-full flex items-center justify-center gap-2" onClick={download}><Download className="w-4 h-4" /> Export backup</Button>
           <Button variant="ghost" className="w-full flex items-center justify-center gap-2" onClick={() => fileRef.current?.click()}><Upload className="w-4 h-4" /> Import backup</Button>
           <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={onFile} />
-          <Button variant="ghost" className="w-full flex items-center justify-center gap-2"
-            onClick={async () => { if (await confirmDialog('Replace everything with the demo data?', { okText: 'Load demo', danger: false })) { resetToDemo(); showToast('Demo data loaded'); } }}>
-            <RotateCcw className="w-4 h-4" /> Load demo data
-          </Button>
           <Button variant="danger" className="w-full flex items-center justify-center gap-2"
-            onClick={async () => { if (await confirmDialog('Delete ALL data and start fresh? This cannot be undone.', { okText: 'Delete all' })) { clearAllData(); showToast('All data cleared'); } }}>
+            onClick={async () => { if (await confirmDialog('Delete ALL data and start fresh? This cannot be undone.', { okText: 'Delete all' })) { clearAllData(); showToast('All data cleared'); setTimeout(() => window.location.reload(), 600); } }}>
             <Trash2 className="w-4 h-4" /> Start fresh (delete everything)
           </Button>
         </Card>
