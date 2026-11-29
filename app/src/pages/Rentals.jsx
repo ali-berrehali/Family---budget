@@ -8,6 +8,7 @@ import { Button, Card, Chip, Field, Input, SectionTitle } from '@/components/ui'
 import { getCurrentPosition, reverseGeocode, weightedCenter } from '@/components/domain/geo';
 import { openInApp } from '@/device/openLink';
 import { ComparePanel, PlacesPanel } from './RentalCompare';
+import RentPrices from './RentPrices';
 import { toCents } from '@/utils';
 
 const LEVEL = {
@@ -146,6 +147,7 @@ export default function Rentals() {
               {beds > 0 ? `${beds}+ bedrooms` : 'Any size'}{rentCents > 0 ? ` · up to ${formatMoney(rentCents, sym)} a month` : ''}. Tap a site to see its listings with photos and prices, already filtered for you.
             </p>
           </div>
+          <RentPrices key={submitted.loc.label} loc={submitted.loc} maxRentCents={rentCents} sym={sym} />
           {submitted.links.map((l) => (
             <button key={l.id} type="button" onClick={() => openInApp(l.url)} data-site={l.id}
               className="w-full flex items-center gap-3 rounded-2xl bg-card border border-line p-3 text-left active:scale-[.99] transition hover:border-accent">
