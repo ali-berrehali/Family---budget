@@ -46,6 +46,8 @@ jobs:
             if "$@" > "$OUT_DIR/$name.txt" 2>&1; then r=0; else r=1; status=1; fi
             cat "$OUT_DIR/$name.txt"; grep -E "PASS|FAIL|CRASH|checks" "$OUT_DIR/$name.txt" >> $GITHUB_STEP_SUMMARY || true; echo '```' >> $GITHUB_STEP_SUMMARY; }
           run smoke-routes node app/tests/smoke-routes.cjs
+          run market-offers node app/tests/market-offers.mjs
+          run market-ui node app/tests/market-ui.cjs
           run router-redirect node app/tests/router-redirect.cjs
           run encryption-web node app/tests/encryption-web.cjs
           run sync-multiphone-mock node app/tests/sync-multiphone.cjs

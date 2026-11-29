@@ -26,6 +26,8 @@ import Goals from './pages/Goals';
 import Split from './pages/Split';
 import Advisor from './pages/Advisor';
 import Guide from './pages/Guide';
+import Market from './pages/Market';
+import { MARKET_ENABLED } from './market/config';
 import LockScreen from './components/LockScreen';
 import Welcome from './components/Welcome';
 import IOSInstallBanner from './components/IOSInstall';
@@ -91,6 +93,7 @@ export default function App() {
           <Route path="/split" element={<Split />} />
           <Route path="/advisor" element={<Advisor />} />
           <Route path="/guide" element={<Guide />} />
+          <Route path="/market" element={MARKET_ENABLED ? <Market /> : <Navigate to="/" replace />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Layout>
