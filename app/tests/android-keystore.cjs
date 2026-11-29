@@ -10,20 +10,23 @@ const PKG = 'com.familybudget.app';
 const MARK = 'KeystoreMarker4417';
 let failed = 0;
 const check = (n, ok, d = '') => { if (!ok) failed++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${n}${d ? `  (${d})` : ''}`); };
-const sh = (c) => execSync(c, { encoding: 'utf8' }).trim();
+const sh = (c, t = 120000) => execSync(c, { encoding: 'utf8', timeout: t }).trim();
+const step = (m) => console.log(`   [${new Date().toISOString().slice(11, 19)}] ${m}`);
+setTimeout(() => { console.log('TEST CRASHED: watchdog, no finish after 15 minutes'); process.exit(1); }, 15 * 60000).unref();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function connect() {
-  for (let i = 0; i < 30; i++) {
+  for (let i = 0; i < 15; i++) {
     try {
       const pid = sh(`adb shell pidof ${PKG}`).split(/\s+/)[0];
       sh('adb forward --remove-all');
       sh(`adb forward tcp:9222 localabstract:webview_devtools_remote_${pid}`);
-      const b = await chromium.connectOverCDP('http://127.0.0.1:9222');
+      step(`connecting to WebView of pid ${pid} (try ${i + 1})`);
+      const b = await chromium.connectOverCDP('http://127.0.0.1:9222', { timeout: 15000 });
       const page = b.contexts()[0]?.pages()[0];
       if (page) { await page.waitForSelector('#root *', { timeout: 20000 }); return { b, page }; }
       await b.close();
-    } catch (e) { if (i === 29) throw e; }
+    } catch (e) { step(`not ready: ${e.message.split('\n')[0].slice(0, 120)}`); if (i === 14) throw e; }
     await sleep(2000);
   }
 }
@@ -33,17 +36,24 @@ const go = (page, hash) => page.evaluate((h) => { location.hash = h; }, hash).th
   console.log(`Android Keystore test on emulator at ${new Date().toISOString()}`);
   console.log('Device:', sh('adb shell getprop ro.product.model'), 'Android', sh('adb shell getprop ro.build.version.release'), 'API', sh('adb shell getprop ro.build.version.sdk'), '\n');
 
+  step('installing APK');
+  sh('adb wait-for-device');
+  console.log(sh('adb install -r -t app/android/app/build/outputs/apk/debug/app-debug.apk', 300000));
   const flags = sh(`adb shell dumpsys package ${PKG} | grep -m2 -E "flags=|pkgFlags"`);
   fs.writeFileSync(path.join(OUT, 'android-package-flags.txt'), flags + '\n');
   check('App backups are turned off (no ALLOW_BACKUP flag)', !/ALLOW_BACKUP/.test(flags), flags.replace(/\s+/g, ' ').slice(0, 160));
 
+  step('starting app');
   sh(`adb shell am start -W -n ${PKG}/.MainActivity`);
+  await sleep(5000);
   let { b, page } = await connect();
   const info = await page.evaluate(() => window.Capacitor.Plugins.SecureKey.info());
   console.log('   SecureKey.info():', JSON.stringify(info));
   check('Keystore plugin is installed and made an AES-256-GCM key', info.algorithm === 'AES-256-GCM' && info.alias === 'family_budget_data_v1');
   console.log(`   Key protection level on this device: ${info.level} (emulators have no secure chip; real phones report "tee" or "strongbox")`);
 
+  step('using the app');
+  page.setDefaultTimeout(30000);
   // Use the app: set up and add an expense with a recognisable name.
   await page.getByPlaceholder('Your name').fill('Sam');
   await page.getByRole('button', { name: 'Get started' }).click();
