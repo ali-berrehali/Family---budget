@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Delete, Receipt, Banknote, CalendarPlus, Baby } from 'lucide-react';
+import { Delete, Receipt, Banknote, CalendarPlus, Baby, ScanLine } from 'lucide-react';
 import { Expense, PaymentMethod, useDB } from '@/api/store';
 import { CATEGORY_META, EXPENSE_CATEGORIES } from '@/api/selectors';
 import { Button, Chip, Input, PageHeader, Toast, useToast } from '@/components/ui';
@@ -35,11 +35,11 @@ export default function QuickAdd() {
   }
 
   const links = [
+    { label: 'Scan receipt', icon: ScanLine, to: createPageUrl('ScanReceipt') },
     { label: 'Full expense', icon: Receipt, to: createPageUrl('AddExpense') },
     { label: 'Income', icon: Banknote, to: createPageUrl('AddIncome') },
     { label: 'New bill', icon: CalendarPlus, to: createPageUrl('AddExpense?recurring=1&category=bills') },
-    { label: 'Pay a kid', icon: Baby, to: createPageUrl('Family') },
-  ];
+      ];
 
   return (
     <div>

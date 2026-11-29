@@ -21,6 +21,7 @@ import LocationInsights from './pages/LocationInsights';
 import Family from './pages/Family';
 import KidDetail from './pages/KidDetail';
 import Transactions from './pages/Transactions';
+import ScanReceipt from './pages/ScanReceipt';
 
 function ScrollTop() {
   const { pathname } = useLocation();
@@ -65,6 +66,7 @@ export default function App() {
           <Route path="/transactions" element={<Transactions />} />
           <Route path="/reports" element={<Reports />} />
           <Route path="/familysync" element={<FamilySync />} />
+          <Route path="/scanreceipt" element={<ScanReceipt />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Layout>
