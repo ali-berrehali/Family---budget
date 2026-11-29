@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Lock, Unlock, Send, ShoppingBag, Target, Plus, Check, Trash2, Settings2 } from 'lucide-react';
-import { Kid, KidGoal, KidTransaction, Chore, creditKid, round2, useDB } from '@/api/store';
+import { Kid, KidGoal, KidTransaction, Chore, creditKid, kidBalance, round2, useDB } from '@/api/store';
 import { formatMoney } from '@/components/domain/money';
 import { Button, Card, Empty, Field, Input, PageHeader, Progress, Select, Sheet, Toast, Toggle, useToast, confirmDialog } from '@/components/ui';
 import { todayISO, toCents } from '@/utils';
@@ -35,7 +35,7 @@ export default function KidDetail() {
     );
   }
 
-  const balance = toCents(kid.current_balance);
+  const balance = toCents(kidBalance(kid, db.KidTransaction || []));
   const txs = (db.KidTransaction || []).filter((t) => t.kid_id === kid.id).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.created_date || '').localeCompare(a.created_date || ''));
   const goals = (db.KidGoal || []).filter((g) => g.kid_id === kid.id);
   const pendingChores = (db.Chore || []).filter((c) => c.kid_id === kid.id && c.status !== 'approved');
@@ -57,7 +57,6 @@ export default function KidDetail() {
     if (kid.card_locked) return setError(`${kid.name}'s card is locked. Unlock it first.`);
     if (!(amt > 0)) return setError('Enter an amount.');
     if (toCents(amt) > balance) return setError(`Not enough money. Balance is ${formatMoney(balance, sym)}.`);
-    Kid.update(kid.id, { current_balance: round2(kid.current_balance - amt) });
     KidTransaction.create({ kid_id: kid.id, kind: 'spend', amount: round2(amt), merchant: merchant.trim() || 'Purchase', category, date: todayISO(), approved: false, viewed: false });
     showToast('Purchase recorded');
     close();
@@ -78,7 +77,6 @@ export default function KidDetail() {
     if (toCents(amt) > balance) return setError(`Only ${formatMoney(balance, sym)} available.`);
     const newAmt = round2((goalTarget.current_amount || 0) + amt);
     KidGoal.update(goalTarget.id, { current_amount: newAmt, completed: newAmt >= goalTarget.target_amount });
-    Kid.update(kid.id, { current_balance: round2(kid.current_balance - amt) });
     KidTransaction.create({ kid_id: kid.id, kind: 'goal', amount: round2(amt), merchant: `Saved for ${goalTarget.name}`, category: 'other', date: todayISO(), approved: true, viewed: true });
     showToast(newAmt >= goalTarget.target_amount ? 'Goal reached! 🎉' : 'Saved to goal');
     setGoalTarget(null);

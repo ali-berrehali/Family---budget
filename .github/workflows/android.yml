@@ -53,7 +53,10 @@ jobs:
             echo "$KS_B64" | base64 -d > $D/use.keystore
             echo "::add-mask::$KS_PASS_SECRET"
             echo "KS_PASS=$KS_PASS_SECRET" >> $GITHUB_ENV
+            echo "Signing with the key from repository secrets." >> $GITHUB_STEP_SUMMARY
           else
+            echo "::warning::Signing key comes from the Actions cache. Add ANDROID_KEYSTORE_B64 and ANDROID_KEYSTORE_PASSWORD secrets (see SECURITY.md)."
+            echo "WARNING: signing key from Actions cache, not secrets." >> $GITHUB_STEP_SUMMARY
             if [ ! -f $D/release.keystore ]; then
               head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' > $D/pass
               keytool -genkeypair -keystore $D/release.keystore -alias familybudget -keyalg RSA -keysize 2048 -validity 10000 \
@@ -75,6 +78,9 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
+      - name: Add the app's native code (Keystore encryption plugin, no backups)
+        working-directory: app/android
+        run: bash ../native/android/install.sh
       - name: Permissions, icons and version
         working-directory: app/android
         run: |
@@ -97,7 +103,7 @@ jobs:
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
           $BT/zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
           $BT/apksigner sign --ks ~/.familybudget-signing/use.keystore --ks-key-alias familybudget --ks-pass env:KS_PASS --key-pass env:KS_PASS --out FamilyBudget.apk aligned.apk
-          $BT/apksigner verify --print-certs FamilyBudget.apk | head -3
+          $BT/apksigner verify --print-certs FamilyBudget.apk | head -3 | tee -a $GITHUB_STEP_SUMMARY
           ls -la FamilyBudget.apk
       - name: Publish to the "latest" release
         working-directory: app/android

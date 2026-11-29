@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Plus, Lock, Unlock, CheckCircle2, Circle, BadgeCheck, Trash2, Users, ListChecks, Target, ChevronRight } from 'lucide-react';
-import { Chore, FamilyGoal, Kid, creditKid, round2, useDB } from '@/api/store';
+import { Chore, FamilyGoal, Kid, creditKid, kidBalance, round2, useDB } from '@/api/store';
 import { formatMoney } from '@/components/domain/money';
 import { Button, Card, Empty, Field, Input, PageHeader, Progress, Select, Sheet, Textarea, Toast, Toggle, useToast, confirmDialog } from '@/components/ui';
 import { createPageUrl, todayISO, toCents } from '@/utils';
@@ -38,7 +38,7 @@ export default function Family() {
     if (!kidForm.name.trim() || !(parseInt(kidForm.age) > 0)) return;
     Kid.create({
       name: kidForm.name.trim(), age: parseInt(kidForm.age), card_number: kidForm.card_number || String(Math.floor(1000 + Math.random() * 9000)),
-      card_locked: false, current_balance: 0, allowance_amount: parseFloat(kidForm.allowance_amount) || 0,
+      card_locked: false, current_balance: 0, opening_balance: 0, balance_v2: true, allowance_amount: parseFloat(kidForm.allowance_amount) || 0,
       allowance_frequency: kidForm.allowance_frequency, last_allowance_date: todayISO(), auto_deposit_chores: kidForm.auto_deposit_chores, photo_url: '',
     });
     setKidForm({ name: '', age: '', allowance_amount: '', allowance_frequency: 'weekly', card_number: '', auto_deposit_chores: true });
@@ -62,7 +62,7 @@ export default function Family() {
     if (ch.status === 'completed') {
       Chore.update(ch.id, { status: 'approved' });
       if (kid?.auto_deposit_chores && ch.amount > 0) {
-        creditKid(kid.id, ch.amount, `Chore: ${ch.chore_name}`);
+        creditKid(kid.id, ch.amount, `Chore: ${ch.chore_name}`, { key: `chore~${ch.id}` });
         showToast(`${formatMoney(toCents(ch.amount), sym)} sent to ${kid.name}`);
       } else showToast('Chore approved');
     }
@@ -92,7 +92,7 @@ export default function Family() {
   const kidName = (id) => kids.find((k) => k.id === id)?.name || 'Unknown';
   const chores = [...(db.Chore || [])].sort((a, b) => ({ completed: 0, pending: 1, approved: 2 }[a.status] - { completed: 0, pending: 1, approved: 2 }[b.status]) || (a.due_date || '').localeCompare(b.due_date || ''));
   const toReview = chores.filter((c) => c.status === 'completed').length;
-  const familyTotal = kids.reduce((s, k) => s + toCents(k.current_balance), 0);
+  const familyTotal = kids.reduce((s, k) => s + toCents(kidBalance(k, db.KidTransaction || [])), 0);
 
   const addAction = { kids: () => setKidOpen(true), chores: () => setChoreOpen(true), goals: () => setGoalOpen(true) }[tab];
 
@@ -132,7 +132,7 @@ export default function Family() {
                       </p>
                     </div>
                     <div className="text-right">
-                      <p className="font-bold">{formatMoney(toCents(k.current_balance), sym)}</p>
+                      <p className="font-bold">{formatMoney(toCents(kidBalance(k, db.KidTransaction || [])), sym)}</p>
                       <ChevronRight className="w-4 h-4 text-gray-500 inline" />
                     </div>
                   </Link>

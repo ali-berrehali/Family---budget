@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from 'react';
 import { addPeriod, parseISODate, startOfDay } from '@/components/domain/time';
 import { toISODate } from '@/utils';
+import { secureGet, secureSet } from '@/device/secureStore';
 
 const KEY = 'family_budget_db_v1';
 const listeners = new Set();
@@ -73,7 +74,7 @@ function stripDemo(data) {
 
 function load() {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = secureGet(KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
       parsed.settings = { ...DEFAULT_SETTINGS, ...(parsed.settings || {}), currencySymbol: '$' };
@@ -93,8 +94,25 @@ function stripCards(data) {
 function cleanup(data) {
   const a = stripDemo(data);
   const b = stripCards(a ? a.next : data);
-  if (!a && !b) return null;
-  return { next: (b || a).next, changes: [...(a?.changes || []), ...(b?.changes || [])] };
+  const c = migrateKidBalances((b || a)?.next || data);
+  if (!a && !b && !c) return null;
+  return { next: (c || b || a).next, changes: [...(a?.changes || []), ...(b?.changes || []), ...(c?.changes || [])] };
+}
+
+// Older versions stored a kid's balance as one number. Keep whatever part of it isn't explained by
+// transactions as an opening balance, then the balance is always computed.
+function migrateKidBalances(data) {
+  const kids = data.Kid || [];
+  if (!kids.some((k) => !k.balance_v2)) return null;
+  const changes = [];
+  const next = { ...data, Kid: kids.map((k) => {
+    if (k.balance_v2) return k;
+    let sum = 0;
+    for (const t of data.KidTransaction || []) if (t.kid_id === k.id) sum += (t.kind === 'deposit' ? 1 : -1) * Math.round((t.amount || 0) * 100);
+    changes.push({ entity: 'Kid', id: k.id });
+    return { ...k, opening_balance: Math.round((k.current_balance || 0) * 100 - sum) / 100, balance_v2: true };
+  }) };
+  return { next, changes };
 }
 
 let startupChanges = null;
@@ -103,12 +121,12 @@ let startupChanges = null;
   if (cleaned) {
     db = cleaned.next;
     startupChanges = cleaned.changes;
-    try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {}
+    secureSet(KEY, JSON.stringify(db));
   }
 }
 
 function persist() {
-  try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {}
+  try { secureSet(KEY, JSON.stringify(db)); } catch {}
   listeners.forEach((l) => l());
 }
 
@@ -274,15 +292,31 @@ export function importData(json) {
 }
 
 // ---------- Kid money helpers ----------
-export function creditKid(kidId, amount, label, { fromFamily = true } = {}) {
-  const kid = Kid.get(kidId);
-  if (!kid || !(amount > 0)) return;
-  const today = toISODate(new Date());
-  Kid.update(kidId, { current_balance: round2((kid.current_balance || 0) + amount) });
-  KidTransaction.create({ kid_id: kidId, kind: 'deposit', amount, merchant: label, category: 'other', date: today, approved: true, viewed: true });
-  if (fromFamily) {
-    Expense.create({ amount, category: 'kids', merchant: `${label} – ${kid.name}`, date: today, is_recurring: false, note: 'Sent to kid card' });
+// A kid's balance is worked out from their transactions (deposits add, purchases and goal savings subtract),
+// never stored as one number, so two phones changing it at the same time can't overwrite each other.
+export function kidBalance(kid, txs = db.KidTransaction || []) {
+  if (!kid) return 0;
+  let cents = Math.round((kid.opening_balance || 0) * 100);
+  for (const t of txs) {
+    if (t.kid_id !== kid.id) continue;
+    const c = Math.round((t.amount || 0) * 100);
+    cents += t.kind === 'deposit' ? c : -c;
   }
+  return cents / 100;
+}
+
+// key: a stable id for money that must only be paid once (an allowance period, an approved chore), so two
+// phones paying it before they sync produce one record, not two.
+export function creditKid(kidId, amount, label, { fromFamily = true, key = null, date = null } = {}) {
+  const kid = Kid.get(kidId);
+  if (!kid || !(amount > 0)) return false;
+  if (key && KidTransaction.get(key)) return false;
+  const day = date || toISODate(new Date());
+  KidTransaction.create({ ...(key ? { id: key } : {}), kid_id: kidId, kind: 'deposit', amount, merchant: label, category: 'other', date: day, approved: true, viewed: true });
+  if (fromFamily) {
+    Expense.create({ ...(key ? { id: `${key}~exp` } : {}), amount, category: 'kids', merchant: `${label} – ${kid.name}`, date: day, is_recurring: false, note: 'Sent to kid card' });
+  }
+  return true;
 }
 
 export const round2 = (n) => Math.round(n * 100) / 100;
@@ -324,7 +358,8 @@ export function runAllowanceCatchUp() {
     let paidTo = null;
     let guard = 0;
     while (startOfDay(next).getTime() <= today && guard++ < 52) {
-      creditKid(kid.id, kid.allowance_amount, 'Allowance');
+      const day = toISODate(next);
+      creditKid(kid.id, kid.allowance_amount, 'Allowance', { key: `allow~${kid.id}~${day}`, date: day });
       paidTo = next;
       next = addPeriod(next, kid.allowance_frequency || 'weekly');
     }

@@ -203,3 +203,61 @@ begin
 end $$;
 revoke all on function public.fb_change_code(text, text) from public;
 grant execute on function public.fb_change_code(text, text) to anon, authenticated;
+
+-- Migrations hardening_5_owner / hardening_7_owner_cleanup: only the family's owner can replace the family code.
+-- The phone that creates a family also makes a secret owner key (kept encrypted on that phone; the server
+-- stores only its hash). fb_change_code needs it. Families made by older app versions have no owner yet:
+-- the first phone that changes the code becomes the owner.
+alter table public.families add column if not exists owner_hash text;
+
+create or replace function public.fb_create_family(p_code text, p_name text, p_owner_key text)
+returns json language plpgsql security definer set search_path = '' as $$
+declare v_fam json;
+begin
+  if length(coalesce(p_owner_key, '')) < 24 then raise exception 'Owner key is too short'; end if;
+  v_fam := public.fb_create_family(p_code, p_name);
+  update public.families set owner_hash = public.fb_hash(p_owner_key) where id = (v_fam->>'id')::uuid;
+  return v_fam;
+end $$;
+
+create or replace function public.fb_change_code(p_code text, p_new_code text, p_owner_key text)
+returns json language plpgsql security definer set search_path = '' as $$
+declare v_fam public.families;
+begin
+  select * into v_fam from public.families where code_hash = public.fb_hash(p_code);
+  if v_fam.id is null then raise exception 'No family found for that code'; end if;
+  if length(coalesce(p_owner_key, '')) < 24
+     or (v_fam.owner_hash is not null and v_fam.owner_hash <> public.fb_hash(p_owner_key)) then
+    raise exception 'Only the family owner can make a new code.';
+  end if;
+  if length(regexp_replace(coalesce(p_new_code, ''), '[^A-Za-z0-9]', '', 'g')) < 16 then raise exception 'Family code is too short'; end if;
+  -- Counted only for the owner, so other members cannot use up the owner's daily changes.
+  if not public.app_hit('chg:' || v_fam.id::text, 5, 86400) then raise exception 'The code was changed too many times today.'; end if;
+  update public.families
+     set code_hash = public.fb_hash(p_new_code), owner_hash = coalesce(owner_hash, public.fb_hash(p_owner_key))
+   where id = v_fam.id;
+  return json_build_object('ok', true, 'owner', true);
+end $$;
+
+-- The old two-argument version (no owner key) is turned off: it cannot prove who the owner is.
+create or replace function public.fb_change_code(p_code text, p_new_code text)
+returns json language plpgsql security definer set search_path = '' as $$
+begin
+  raise exception 'Only the family owner can make a new code. Update the app and try again.';
+end $$;
+
+create or replace function public.fb_family_info(p_code text)
+returns json language plpgsql stable security definer set search_path = '' as $$
+declare v_fam public.families;
+begin
+  select * into v_fam from public.families where code_hash = public.fb_hash(p_code);
+  if v_fam.id is null then raise exception 'No family found for that code'; end if;
+  return json_build_object(
+    'id', v_fam.id, 'name', v_fam.name,
+    'records', (select count(*) from public.family_records r where r.family_id = v_fam.id and not r.deleted),
+    'has_owner', v_fam.owner_hash is not null,
+    'server_time', clock_timestamp());
+end $$;
+
+revoke all on function public.fb_create_family(text, text, text), public.fb_change_code(text, text, text) from public;
+grant execute on function public.fb_create_family(text, text, text), public.fb_change_code(text, text, text) to anon, authenticated;

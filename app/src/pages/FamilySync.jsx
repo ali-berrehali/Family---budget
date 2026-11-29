@@ -73,7 +73,9 @@ export default function FamilySync() {
   }
 
   async function onLeave() {
-    const ok = await confirmDialog('Stop sharing on this phone? Your data stays here, but changes will no longer sync.', { okText: 'Stop sharing' });
+    const ok = await confirmDialog(sync.isOwner
+      ? 'Stop sharing on this phone? Your data stays here, but changes will no longer sync. This phone is the family owner: after this, nobody can make a new family code.'
+      : 'Stop sharing on this phone? Your data stays here, but changes will no longer sync.', { okText: 'Stop sharing' });
     if (ok) { leaveFamily(); showToast('Sharing stopped on this phone'); }
   }
 
@@ -133,6 +135,7 @@ export default function FamilySync() {
             <button onClick={onChangeCode} disabled={!!busy} className="w-full flex items-center justify-center gap-2 text-sm text-accent py-1 disabled:opacity-50">
               <RefreshCw className="w-4 h-4" /> {busy === 'code' ? 'Making a new code…' : 'Shared it with the wrong person? Make a new code'}
             </button>
+            <p className="text-[11px] text-gray-500 text-center" data-testid="owner-note">{sync.isOwner ? 'This phone is the family owner. Only it can make a new code.' : 'Only the family owner (the phone that made this family) can make a new code.'}</p>
           </Card>
 
           <Button variant="danger" className="w-full flex items-center justify-center gap-2" onClick={onLeave}><LogOut className="w-4 h-4" /> Stop sharing on this phone</Button>

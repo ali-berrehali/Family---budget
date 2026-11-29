@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { Fingerprint, Moon, Sun, MonitorSmartphone } from 'lucide-react';
+import { Fingerprint, Moon, Sun, MonitorSmartphone, ShieldCheck, ShieldAlert } from 'lucide-react';
 import { disableLock, enableLock, lockSupported, setPrefs, usePrefs } from '@/device/prefs';
+import { secureStatus } from '@/device/secureStore';
 import { Card, Chip, Toggle } from './ui';
 
 export default function DeviceSettings() {
   const prefs = usePrefs();
   const [supported, setSupported] = useState(null);
   const [msg, setMsg] = useState('');
+  const enc = secureStatus();
   useEffect(() => { lockSupported().then(setSupported); }, []);
 
   async function toggleLock(on) {
@@ -41,6 +43,14 @@ export default function DeviceSettings() {
           </>
         )}
         {msg && <p className="text-xs text-teal-300 mt-1">{msg}</p>}
+      </div>
+      <div className="border-t border-line pt-2" data-testid="encryption-status">
+        <p className={`text-sm flex gap-2 ${enc.mode === 'off' ? 'text-amber-300' : 'text-teal-300'}`}>
+          {enc.mode === 'off' ? <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" /> : <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5" />}
+          {enc.detail}
+        </p>
+        <p className="text-xs text-gray-500">Your budget, family code and rental edit codes are saved encrypted on this phone.</p>
+        {enc.warning && <p className="text-xs text-amber-300 mt-1">{enc.warning}</p>}
       </div>
     </Card>
   );
