@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Delete, Receipt, Banknote, CalendarPlus, Baby, ScanLine } from 'lucide-react';
 import { Expense, useDB } from '@/api/store';
@@ -14,6 +14,8 @@ export default function QuickAdd() {
   const [category, setCategory] = useState('groceries');
   const [merchant, setMerchant] = useState('');
   const [toast, showToast] = useToast();
+  const leaveTimer = useRef(null);
+  useEffect(() => () => clearTimeout(leaveTimer.current), []);
   const cents = parseInt(digits || '0', 10);
   const display = `${db.settings.currencySymbol}${Math.floor(cents / 100).toLocaleString()}.${String(cents % 100).padStart(2, '0')}`;
 
@@ -31,7 +33,7 @@ export default function QuickAdd() {
     showToast(`Saved ${display} · ${CATEGORY_META[category].label}`);
     setDigits('');
     setMerchant('');
-    setTimeout(() => navigate(createPageUrl('Home')), 700);
+    leaveTimer.current = setTimeout(() => navigate(createPageUrl('Home')), 700);
   }
 
   const links = [

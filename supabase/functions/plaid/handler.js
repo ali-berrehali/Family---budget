@@ -79,7 +79,8 @@ export async function handle(req, { env, fetch: fetchImpl = fetch }) {
 
   const ctx = makeContext(env, fetchImpl);
   try {
-    const ip = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'unknown';
+    // cf-connecting-ip is set by Cloudflare and cannot be faked by the caller; the first x-forwarded-for entry can.
+    const ip = (req.headers.get('cf-connecting-ip') || req.headers.get('x-real-ip') || (req.headers.get('x-forwarded-for') || '').split(',')[0]).trim() || 'unknown';
     const [limit, windowSecs] = LIMITS[action];
     if (ctx.dbReady && !(await ctx.rpc('plaid_hit', { p_key: `${await sha256Hex(ip)}:${action}`, p_limit: limit, p_window_secs: windowSecs }))) {
       throw new HttpError(429, 'RATE_LIMITED', 'Too many tries. Please wait a few minutes and try again.');

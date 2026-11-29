@@ -47,3 +47,22 @@ export function settleUp(bal) {
   }
   return out;
 }
+
+// Adds an expense I paid to the split ledger, shared evenly between me and the named people
+// (comma separated). People not in the ledger yet are added. Returns the new ledger.
+export function addPaidByMe(ledger, { names, desc, cents, date, newId }) {
+  const base = ledger && ledger.members ? ledger : { members: [{ id: 'me', name: 'Me' }], items: [] };
+  const members = [...base.members];
+  if (!members.some((m) => m.id === 'me')) members.unshift({ id: 'me', name: 'Me' });
+  const among = ['me'];
+  for (const raw of String(names || '').split(/[,&]| and /i)) {
+    const name = raw.trim().slice(0, 24);
+    if (!name) continue;
+    let m = members.find((x) => x.name.toLowerCase() === name.toLowerCase());
+    if (!m) { m = { id: newId(), name }; members.push(m); }
+    if (!among.includes(m.id)) among.push(m.id);
+  }
+  if (among.length < 2 || !(cents > 0)) return null;
+  const item = { id: newId(), kind: 'expense', desc: String(desc || 'Shared expense').slice(0, 60), cents, paidBy: 'me', among, date };
+  return { ...base, members, items: [item, ...(base.items || [])] };
+}

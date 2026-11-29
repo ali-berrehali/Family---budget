@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Trash2 } from 'lucide-react';
-import { Expense, useDB } from '@/api/store';
+import { Expense, Settings, useDB } from '@/api/store';
+import { addPaidByMe } from '@/components/domain/split';
 import { CATEGORY_META, EXPENSE_CATEGORIES } from '@/api/selectors';
 import { Button, Card, Chip, Field, Input, PageHeader, Select, Textarea, Toggle, confirmDialog } from '@/components/ui';
 import { todayISO } from '@/utils';
@@ -35,7 +36,7 @@ export default function AddExpense() {
   function save(e) {
     e.preventDefault();
     const amount = parseFloat(form.amount);
-    if (!(amount > 0)) return setError('Enter an amount greater than 0.');
+    if (!(Math.round(amount * 100) > 0)) return setError('Enter an amount greater than 0.');
     if (!form.date) return setError('Pick a date.');
     if (isBill && !form.merchant.trim()) return setError('Give the bill a name (e.g. Rent).');
     const data = {
@@ -51,7 +52,17 @@ export default function AddExpense() {
       budget: form.budget,
     };
     if (existing) Expense.update(existing.id, data);
-    else Expense.create(data);
+    else {
+      Expense.create(data);
+      // "Split with" also puts it on the Split page, so the other people's share shows up there.
+      if (!isBill && data.split_with.trim()) {
+        const next = addPaidByMe(db.settings.splitLedger, {
+          names: data.split_with, desc: data.merchant || CATEGORY_META[data.category]?.label, cents: Math.round(data.amount * 100), date: data.date,
+          newId: () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)),
+        });
+        if (next) Settings.update({ splitLedger: next });
+      }
+    }
     navigate(-1);
   }
 
