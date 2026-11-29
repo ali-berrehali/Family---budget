@@ -5,8 +5,11 @@ let deferredPrompt = null;
 const listeners = new Set();
 const notify = () => listeners.forEach((l) => l());
 
+export const isNativeApp = () => typeof window !== 'undefined' && !!window.Capacitor?.isNativePlatform?.();
+
 export function registerPWA() {
   if (typeof window === 'undefined') return;
+  if (isNativeApp()) return; // the Android app ships its files inside: no service worker or install prompt
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredPrompt = e;
@@ -51,7 +54,7 @@ export function useInstallPrompt() {
   }, []);
   return {
     canPrompt: !!deferredPrompt,
-    installed: isStandalone(),
+    installed: isStandalone() || isNativeApp(),
     async prompt() {
       if (!deferredPrompt) return false;
       deferredPrompt.prompt();

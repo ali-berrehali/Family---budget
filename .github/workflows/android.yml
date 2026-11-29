@@ -1,0 +1,112 @@
+name: Android APK
+
+# Wraps the built web app in a small Android app (Capacitor) and publishes it as
+# FamilyBudget.apk on the "latest" release, so there is one direct download link:
+# https://github.com/malother/Family---budget/releases/latest/download/FamilyBudget.apk
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', '.github/workflows/android.yml']
+  schedule:
+    - cron: '17 6 * * 1' # weekly, keeps the signing key cache alive
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # Signing key: if the repository secrets ANDROID_KEYSTORE_B64 and ANDROID_KEYSTORE_PASSWORD exist they are used.
+      # Otherwise a key is created once and kept in the Actions cache (never committed), so updates install over
+      # the previous version.
+      - name: Restore signing key
+        id: keycache
+        uses: actions/cache@v4
+        with:
+          path: ~/.familybudget-signing
+          key: familybudget-signing-v1
+      - name: Prepare signing key
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KS_PASS_SECRET: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          D=~/.familybudget-signing
+          mkdir -p $D
+          if [ -n "$KS_B64" ] && [ -n "$KS_PASS_SECRET" ]; then
+            echo "$KS_B64" | base64 -d > $D/use.keystore
+            echo "::add-mask::$KS_PASS_SECRET"
+            echo "KS_PASS=$KS_PASS_SECRET" >> $GITHUB_ENV
+          else
+            if [ ! -f $D/release.keystore ]; then
+              head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' > $D/pass
+              keytool -genkeypair -keystore $D/release.keystore -alias familybudget -keyalg RSA -keysize 2048 -validity 10000 \
+                -storepass "$(cat $D/pass)" -keypass "$(cat $D/pass)" -dname "CN=Family Budget, O=Family Budget, C=US"
+            fi
+            cp $D/release.keystore $D/use.keystore
+            P=$(cat $D/pass)
+            echo "::add-mask::$P"
+            echo "KS_PASS=$P" >> $GITHUB_ENV
+          fi
+
+      - name: Build web app
+        working-directory: app
+        run: |
+          npm ci
+          npm run build
+      - name: Create Android project
+        working-directory: app
+        run: |
+          npx cap add android
+          npx cap sync android
+      - name: Permissions, icons and version
+        working-directory: app/android
+        run: |
+          M=app/src/main/AndroidManifest.xml
+          sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />#' $M
+          grep -n "uses-permission" $M
+          rm -rf app/src/main/res/mipmap-anydpi-v26
+          for d in app/src/main/res/mipmap-*; do
+            cp ../public/icons/icon-192.png "$d/ic_launcher.png"
+            cp ../public/icons/icon-192.png "$d/ic_launcher_round.png"
+            rm -f "$d/ic_launcher_foreground.png"
+          done
+          VC=$(( $(date +%s) / 60 ))
+          sed -i "s/versionCode 1$/versionCode $VC/; s/versionName \"1.0\"/versionName \"1.0.$VC\"/" app/build.gradle
+          grep -n "versionCode\|versionName" app/build.gradle
+      - name: Build signed APK
+        working-directory: app/android
+        run: |
+          ./gradlew --no-daemon assembleRelease
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          $BT/zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
+          $BT/apksigner sign --ks ~/.familybudget-signing/use.keystore --ks-key-alias familybudget --ks-pass env:KS_PASS --key-pass env:KS_PASS --out FamilyBudget.apk aligned.apk
+          $BT/apksigner verify --print-certs FamilyBudget.apk | head -3
+          ls -la FamilyBudget.apk
+      - name: Publish to the "latest" release
+        working-directory: app/android
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view latest >/dev/null 2>&1; then
+            gh release upload latest FamilyBudget.apk --clobber
+            gh release edit latest --title "Family Budget for Android" --notes "Download FamilyBudget.apk and open it on your Android phone. Updated $(date -u +%Y-%m-%d)."
+          else
+            gh release create latest FamilyBudget.apk --title "Family Budget for Android" --notes "Download FamilyBudget.apk and open it on your Android phone." --latest
+          fi

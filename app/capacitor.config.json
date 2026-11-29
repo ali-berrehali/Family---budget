@@ -1,0 +1,6 @@
+{
+  "appId": "com.familybudget.app",
+  "appName": "Family Budget",
+  "webDir": "dist",
+  "android": { "backgroundColor": "#0a0e27" }
+}
