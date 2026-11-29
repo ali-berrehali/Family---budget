@@ -1,10 +1,12 @@
 import React, { useMemo, useState } from 'react';
-import { Search, ExternalLink, Home as HomeIcon, BedDouble, X } from 'lucide-react';
+import { Search, ExternalLink, Home as HomeIcon, BedDouble, X, LocateFixed, Target } from 'lucide-react';
 import { Settings, useDB } from '@/api/store';
 import { getBills } from '@/api/selectors';
 import { formatMoney } from '@/components/domain/money';
 import { affordability, buildRentalLinks, estimateMonthlyIncomeCents, parseLocation } from '@/components/domain/rentals';
 import { Button, Card, Chip, Field, Input, SectionTitle } from '@/components/ui';
+import { getCurrentPosition, reverseGeocode, weightedCenter } from '@/components/domain/geo';
+import { ComparePanel, PlacesPanel } from './RentalCompare';
 import { toCents } from '@/utils';
 
 const LEVEL = {
@@ -30,6 +32,25 @@ export default function Rentals() {
   const rentCents = toCents(maxRent);
   const afford = affordability(rentCents, incomeCents);
   const weeklyDelta = currentRent ? Math.round(((rentCents - currentRent.monthlyCents) * 12) / 52) : null;
+
+  const places = db.settings.rentalPlaces || [];
+  const center = weightedCenter(places);
+  const [locating, setLocating] = useState('');
+
+  async function fillFromCoords(kind, getCoords) {
+    setError('');
+    setLocating(kind);
+    try {
+      const c = await getCoords();
+      const r = await reverseGeocode(c.lat, c.lon);
+      if (!r || (!r.zip && !r.city)) throw new Error('Could not find a ZIP code there. Type a city or ZIP instead.');
+      setPlace(r.zip || (r.state ? `${r.city}, ${r.state}` : r.city));
+    } catch (err) {
+      setError(err.message || 'Could not get a location. Type a city or ZIP instead.');
+    } finally {
+      setLocating('');
+    }
+  }
 
   function search(e) {
     e?.preventDefault();
@@ -63,11 +84,25 @@ export default function Rentals() {
         )}
       </Card>
 
+      <PlacesPanel />
+
       <form onSubmit={search}>
         <Card className="space-y-4">
           <Field label="City and state, or ZIP code">
             <Input value={place} onChange={(e) => setPlace(e.target.value)} placeholder="Austin, TX or 78701" autoComplete="address-level2" />
           </Field>
+          <div className="flex gap-2 -mt-2 flex-wrap">
+            <button type="button" onClick={() => fillFromCoords('me', getCurrentPosition)} disabled={!!locating}
+              className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full border border-line bg-primary text-gray-200 disabled:opacity-50">
+              <LocateFixed className="w-3.5 h-3.5" /> {locating === 'me' ? 'Finding you…' : 'Use my location'}
+            </button>
+            {center && (
+              <button type="button" onClick={() => fillFromCoords('center', async () => center)} disabled={!!locating}
+                className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full border border-line bg-primary text-gray-200 disabled:opacity-50">
+                <Target className="w-3.5 h-3.5" /> {locating === 'center' ? 'Finding…' : 'Closest to my places'}
+              </button>
+            )}
+          </div>
           <Field label={`Max rent per month (${sym.trim()})`}>
             <Input inputMode="numeric" value={maxRent} onChange={(e) => setMaxRent(e.target.value.replace(/[^0-9]/g, ''))} placeholder="2000" />
           </Field>
@@ -114,9 +149,11 @@ export default function Rentals() {
               </a>
             ))}
           </div>
-          <p className="text-[11px] text-gray-500 mt-3">Listings and prices come from each site. You need an internet connection for this step.</p>
+          <p className="text-[11px] text-gray-500 mt-3">Listings and prices come from each site. Found one you like? Add it under Compare apartments to see its price and distance to your places.</p>
         </Card>
       )}
+
+      <ComparePanel incomeCents={incomeCents} />
 
       {recent.length > 0 && (
         <Card>
