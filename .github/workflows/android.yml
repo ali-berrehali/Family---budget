@@ -99,7 +99,7 @@ jobs:
       - name: Build signed APK
         working-directory: app/android
         run: |
-          ./gradlew --no-daemon assembleRelease
+          for i in 1 2 3 4; do ./gradlew --no-daemon assembleRelease && break; [ $i = 4 ] && exit 1; sleep $((i * 45)); done
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
           $BT/zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
           $BT/apksigner sign --ks ~/.familybudget-signing/use.keystore --ks-key-alias familybudget --ks-pass env:KS_PASS --key-pass env:KS_PASS --out FamilyBudget.apk aligned.apk
