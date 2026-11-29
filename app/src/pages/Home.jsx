@@ -1,12 +1,13 @@
 import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { BellRing, BarChart3, Cloud, CloudOff, Settings as SettingsIcon, ArrowUpRight, ArrowDownRight, CalendarClock, ShieldCheck, AlertTriangle, PiggyBank, Landmark, CreditCard, Receipt, ChevronRight, Building2, Camera, ScanLine } from 'lucide-react';
+import { BellRing, BarChart3, Cloud, CloudOff, Settings as SettingsIcon, ArrowUpRight, ArrowDownRight, CalendarClock, ShieldCheck, AlertTriangle, PiggyBank, Landmark, CreditCard, Receipt, ChevronRight, Building2, Camera, ScanLine, Repeat } from 'lucide-react';
 import { useDB } from '@/api/store';
 import { getAvailableBalanceCents, getBills, getCategories, getTransactions, CATEGORY_META } from '@/api/selectors';
 import { buildHomeViewModel } from '@/components/domain/homeViewModel';
 import { getDueReminders, dueLabel } from '@/components/domain/reminders';
 import { formatMoney } from '@/components/domain/money';
 import { Card, Progress, SectionTitle } from '@/components/ui';
+import { findSubscriptions } from '@/components/domain/subscriptions';
 import { createPageUrl, todayISO } from '@/utils';
 import { useSyncStatus } from '@/sync/sync';
 
@@ -28,11 +29,13 @@ export default function Home() {
 
   const reminders = useMemo(() => getDueReminders(getBills(db), db.settings.reminderDays ?? 2), [db]);
 
+  const subsToCheck = useMemo(() => findSubscriptions(db, db.settings.subscriptionReview || {}).filter((x) => x.status !== 'cancel' && x.flags.length).length, [db]);
   const shortcuts = [
     { label: 'Scan receipt', icon: ScanLine, to: '/scanreceipt', hot: true },
     { label: 'Find a home', icon: Building2, to: '/locationinsights?tab=rentals', hot: true },
     { label: 'Post rental', icon: Camera, to: '/locationinsights?tab=rentals&post=1', hot: true },
     { label: 'Reports', icon: BarChart3, to: createPageUrl('Reports') },
+    { label: 'Subscriptions', icon: Repeat, to: '/subscriptions', badge: subsToCheck },
     { label: 'Reminders', icon: BellRing, to: createPageUrl('Bills') },
     { label: 'Share', icon: Cloud, to: '/familysync' },
     { label: 'Budget', icon: PiggyBank, to: createPageUrl('Budget') },
@@ -78,7 +81,8 @@ export default function Home() {
 
       <div className="grid grid-cols-4 gap-2" data-testid="shortcuts">
         {shortcuts.map((s) => (
-          <Link key={s.label} to={s.to} className={`rounded-2xl py-3 flex flex-col items-center gap-1.5 border ${s.hot ? 'bg-teal-500/15 border-teal-500/40' : 'bg-card border-line'}`}>
+          <Link key={s.label} to={s.to} className={`relative rounded-2xl py-3 flex flex-col items-center gap-1.5 border ${s.hot ? 'bg-teal-500/15 border-teal-500/40' : 'bg-card border-line'}`}>
+            {s.badge > 0 && <span className="absolute top-1.5 right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-[10px] font-bold text-black flex items-center justify-center">{s.badge}</span>}
             <s.icon className="w-5 h-5 text-teal-400" />
             <span className="text-[11px] text-gray-200 text-center leading-tight">{s.label}</span>
           </Link>

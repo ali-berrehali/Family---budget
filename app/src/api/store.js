@@ -49,6 +49,9 @@ function seed() {
     [5, 15, 25].forEach((d, i) => histExp.push({ amount: rnd(30, 55), category: 'gas', merchant: i % 2 ? 'Chevron' : 'Shell', date: day(d), is_recurring: false }));
     [7, 11, 18, 22, 27].forEach((d, i) => histExp.push({ amount: rnd(20, 120), category: 'other', merchant: ['Starbucks', 'Amazon', 'Chipotle', 'Target', 'Amazon'][i], date: day(d), is_recurring: false }));
     histExp.push({ amount: rnd(15, 70), category: 'kids', merchant: 'Target', date: day(12), is_recurring: false });
+    histExp.push({ amount: 11.99, category: 'other', merchant: 'Spotify', date: day(8), is_recurring: false });
+    histExp.push({ amount: back >= 2 ? 21.99 : 24.99, category: 'other', merchant: 'Planet Fitness', date: day(1), is_recurring: false });
+    histExp.push({ amount: 9.99, category: 'other', merchant: 'Hulu', date: day(13), is_recurring: false });
     if (back === 0) {
       // This month: keep only entries before the hand-seeded recent days.
       histExp.splice(startExp, histExp.length - startExp, ...histExp.slice(startExp).filter((e) => e.date < cutoffISO));
