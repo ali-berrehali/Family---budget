@@ -1,0 +1,44 @@
+name: Rent data
+
+# Once a month, download Zillow's free rent index and save typical rents per ZIP code and city
+# to app/public/rent/rents.json, then rebuild the site so the app shows the new month.
+# Free: no API key, no paid service. If the download fails, the old file stays.
+on:
+  schedule:
+    - cron: '17 9 20 * *'   # the 20th of each month (Zillow publishes mid-month)
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['app/scripts/rent-data.mjs', '.github/workflows/rent-data.yml']
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: rent-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Download rent data
+        run: node app/scripts/rent-data.mjs
+      - name: Commit and rebuild the site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/public/rent/rents.json
+          if git diff --cached --quiet; then echo "Rent data unchanged"; exit 0; fi
+          git commit -m "Update rent data [skip ci]"
+          git pull --rebase origin main
+          git push
+          # Commits made with the workflow token don't start other workflows, so start the site build here.
+          gh workflow run deploy.yml --ref main

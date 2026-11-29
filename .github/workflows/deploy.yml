@@ -31,7 +31,7 @@ jobs:
         working-directory: app
       - name: Copy build to repository root
         run: |
-          rm -rf assets icons ocr guide splash get Family-Budget-Catalog.pdf index.html sw.js manifest.webmanifest
+          rm -rf assets icons ocr guide splash get rent Family-Budget-Catalog.pdf index.html sw.js manifest.webmanifest
           cp -r app/dist/. .
           touch .nojekyll
       - name: Commit site
@@ -39,6 +39,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A assets icons ocr guide splash get Family-Budget-Catalog.pdf index.html sw.js manifest.webmanifest .nojekyll
+          if [ -d rent ]; then git add -A rent; fi
           if git diff --cached --quiet; then echo "Site unchanged"; exit 0; fi
           git commit -m "Build site [skip ci]"
           git push
