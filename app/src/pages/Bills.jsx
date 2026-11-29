@@ -66,7 +66,7 @@ export default function Bills() {
     return (
       <div className={`py-3 ${b.isActive ? '' : 'opacity-50'}`}>
         <div className="flex items-center gap-3">
-          <BillIcon name={b.name} size={40} />
+          <BillIcon name={b.name} size={46} />
           <Link to={createPageUrl(`AddExpense?id=${b.id}`)} className="flex-1 min-w-0">
             <p className="font-medium truncate">{b.name}</p>
             <p className="text-xs text-gray-400">

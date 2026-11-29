@@ -37,8 +37,8 @@ export default function Layout({ children }) {
             if (item.isCenter) {
               return (
                 <Link key={item.name} to={item.path} className="flex flex-col items-center -mt-8" aria-label="Add">
-                  <div className="w-14 h-14 rounded-full bg-teal-500 flex items-center justify-center shadow-lg shadow-teal-500/50">
-                    <Icon className="w-7 h-7 text-white" />
+                  <div className="nav-add w-14 h-14 rounded-full bg-teal-500 flex items-center justify-center shadow-lg shadow-teal-500/50">
+                    <Icon className="w-7 h-7 text-white" strokeWidth={2.6} />
                   </div>
                 </Link>
               );
@@ -46,7 +46,7 @@ export default function Layout({ children }) {
 
             return (
               <Link key={item.name} to={item.path} className="flex flex-col items-center gap-1">
-                <Icon className={`w-6 h-6 ${isActive ? 'text-teal-400' : 'text-gray-400'}`} />
+                <Icon className={`w-6 h-6 ${isActive ? 'text-teal-400' : 'text-gray-400'}`} strokeWidth={isActive ? 2.3 : 2} fill={isActive ? 'currentColor' : 'none'} fillOpacity={isActive ? 0.2 : 0} />
                 <span className={`text-xs ${isActive ? 'text-teal-400' : 'text-gray-400'}`}>{item.name}</span>
               </Link>
             );

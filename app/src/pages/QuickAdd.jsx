@@ -5,7 +5,7 @@ import { Expense, useDB } from '@/api/store';
 import { CATEGORY_META, EXPENSE_CATEGORIES } from '@/api/selectors';
 import { Button, Chip, Input, PageHeader, Toast, useToast } from '@/components/ui';
 import { createPageUrl, todayISO } from '@/utils';
-import { CategoryGlyph } from '@/components/icons';
+import { CategoryGlyph, IconTile } from '@/components/icons';
 
 export default function QuickAdd() {
   const db = useDB();
@@ -37,10 +37,10 @@ export default function QuickAdd() {
   }
 
   const links = [
-    { label: 'Scan receipt', icon: ScanLine, to: createPageUrl('ScanReceipt') },
-    { label: 'Full expense', icon: Receipt, to: createPageUrl('AddExpense') },
-    { label: 'Income', icon: Banknote, to: createPageUrl('AddIncome') },
-    { label: 'New bill', icon: CalendarPlus, to: createPageUrl('AddExpense?recurring=1&category=bills') },
+    { label: 'Scan receipt', icon: ScanLine, tint: 'teal', to: createPageUrl('ScanReceipt') },
+    { label: 'Full expense', icon: Receipt, tint: 'rose', to: createPageUrl('AddExpense') },
+    { label: 'Income', icon: Banknote, tint: 'emerald', to: createPageUrl('AddIncome') },
+    { label: 'New bill', icon: CalendarPlus, tint: 'sky', to: createPageUrl('AddExpense?recurring=1&category=bills') },
       ];
 
   return (
@@ -51,7 +51,7 @@ export default function QuickAdd() {
         <div className="grid grid-cols-4 gap-2">
           {links.map((l) => (
             <Link key={l.label} to={l.to} className="bg-card border border-line rounded-2xl py-3 flex flex-col items-center gap-1.5">
-              <l.icon className="w-5 h-5 text-teal-400" />
+              <IconTile icon={l.icon} tint={l.tint} size={36} />
               <span className="text-[11px] text-gray-300 text-center leading-tight">{l.label}</span>
             </Link>
           ))}

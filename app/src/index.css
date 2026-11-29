@@ -37,5 +37,32 @@ html.light .bg-amber-500 { color: #000; }
 }
 html { -webkit-text-size-adjust: 100%; }
 
-/* Icon tiles: deeper icon colors on the light theme so they keep contrast. */
-html.light .icon-tile svg { filter: brightness(.72) saturate(1.4); }
+/* 3D icon tiles (components/icons.jsx). Same look on every design, light and dark. */
+.icon-3d {
+  background:
+    radial-gradient(120% 90% at 30% 0%, rgba(255,255,255,.38), rgba(255,255,255,0) 55%),
+    linear-gradient(160deg, var(--c1) 0%, var(--c2) 100%);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255,255,255,.55),
+    inset 0 -3px 5px rgba(0,0,0,.22),
+    0 1px 1px rgba(0,0,0,.18),
+    0 6px 14px -5px var(--glow);
+  isolation: isolate;
+  overflow: hidden;
+}
+/* Gloss band across the upper half. */
+.icon-3d::before {
+  content: ''; position: absolute; left: 8%; right: 8%; top: 4%; height: 44%;
+  border-radius: 999px 999px 40% 40%;
+  background: linear-gradient(180deg, rgba(255,255,255,.42), rgba(255,255,255,0));
+  pointer-events: none; z-index: 0;
+}
+.icon-3d-glyph {
+  position: relative; z-index: 1; color: #fff;
+  fill: rgba(255,255,255,.22);
+  filter: drop-shadow(0 1.5px 1px rgba(0,0,0,.28));
+}
+html.light .icon-3d { box-shadow: inset 0 1.5px 0 rgba(255,255,255,.6), inset 0 -3px 5px rgba(0,0,0,.18), 0 1px 1px rgba(0,0,0,.12), 0 6px 12px -6px var(--c2); }
+
+/* Center "+" button: raised like the icon tiles. */
+.nav-add { background: radial-gradient(120% 90% at 30% 0%, rgba(255,255,255,.35), rgba(255,255,255,0) 55%), linear-gradient(160deg, rgb(var(--t-400, 45 212 191)), rgb(var(--t-700, 15 118 110))); box-shadow: inset 0 1.5px 0 rgba(255,255,255,.5), inset 0 -3px 6px rgba(0,0,0,.2), 0 8px 18px -6px rgb(var(--t-500, 20 184 166)); }

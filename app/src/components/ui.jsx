@@ -1,3 +1,4 @@
+import { IconTile } from './icons';
 import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, X } from 'lucide-react';
@@ -111,10 +112,10 @@ export function Progress({ value = 0, color }) {
   );
 }
 
-export function Empty({ icon: Icon, title, text, action }) {
+export function Empty({ icon: Icon, tint = 'indigo', title, text, action }) {
   return (
     <div className="text-center py-10 px-6">
-      {Icon && <Icon className="w-10 h-10 mx-auto text-gray-600 mb-3" />}
+      {Icon && <div className="flex justify-center mb-4"><IconTile icon={Icon} tint={tint} size={64} /></div>}
       <p className="font-semibold">{title}</p>
       {text && <p className="text-sm text-gray-400 mt-1">{text}</p>}
       {action && <div className="mt-4">{action}</div>}

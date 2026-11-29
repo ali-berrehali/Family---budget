@@ -118,8 +118,8 @@ export default function Home() {
       <div className="grid grid-cols-4 gap-2" data-testid="shortcuts">
         {quick.map((q) => (
           <Link key={q.label} to={q.to} className="flex flex-col items-center gap-2 group">
-            <IconTile icon={q.icon} tint={q.tint} size={56} radius="rounded-2xl" className="transition group-active:scale-95 border border-white/5" />
-            <span className="text-xs text-gray-200 text-center leading-tight">{q.label}</span>
+            <IconTile icon={q.icon} tint={q.tint} size={64} className="transition group-active:scale-95" />
+            <span className="text-xs font-medium text-gray-200 text-center leading-tight">{q.label}</span>
           </Link>
         ))}
       </div>
@@ -130,7 +130,7 @@ export default function Home() {
           <div className="grid grid-cols-3 gap-2">
             {sec.items.map((it) => (
               <Link key={it.label} to={it.to} className="relative flex flex-col items-start gap-2 rounded-2xl bg-card border border-line p-3 active:scale-[.98] transition">
-                <IconTile icon={it.icon} tint={it.tint} size={34} radius="rounded-lg" />
+                <IconTile icon={it.icon} tint={it.tint} size={46} />
                 <span className="text-[13px] font-medium leading-tight text-gray-100">{it.label}</span>
                 {it.badge > 0 && <span className="absolute -top-1.5 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-[10px] font-bold text-black flex items-center justify-center">{it.badge}</span>}
               </Link>
@@ -211,7 +211,7 @@ export default function Home() {
           <div className="space-y-3">
             {vm.billsRecurring.items.map((b) => (
               <div key={b.id} className="flex items-center gap-3">
-                <BillIcon name={b.name} size={38} />
+                <BillIcon name={b.name} />
                 <div className="flex-1 min-w-0">
                   <p className="font-medium truncate">{b.name}</p>
                   <p className="text-xs text-gray-400">{b.dueText}</p>
@@ -235,7 +235,7 @@ export default function Home() {
         <div className="space-y-4">
           {vm.expenseTracker.rows.map((r) => (
             <div key={r.id} className="flex items-center gap-3">
-              <CategoryIcon id={r.id} size={38} />
+              <CategoryIcon id={r.id} />
               <div className="flex-1 min-w-0">
                 <div className="flex justify-between text-sm mb-1.5">
                   <span className="font-medium">{r.label}</span>
@@ -277,7 +277,7 @@ export function TxRow({ t }) {
   const meta = CATEGORY_META[t.categoryId];
   return (
     <Link to={to} className="flex items-center gap-3 py-3">
-      {t.categoryId === 'bills' ? <BillIcon name={t.merchant} size={38} /> : <CategoryIcon id={t.positive ? 'income' : t.categoryId} size={38} />}
+      {t.categoryId === 'bills' ? <BillIcon name={t.merchant} /> : <CategoryIcon id={t.positive ? 'income' : t.categoryId} />}
       <div className="flex-1 min-w-0">
         <p className="font-medium truncate">{t.merchant}</p>
         <p className="text-xs text-gray-400">{t.dateText}{meta ? ` · ${meta.label}` : t.positive ? ' · Income' : ''}</p>
