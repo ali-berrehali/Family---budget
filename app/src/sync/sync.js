@@ -137,7 +137,10 @@ export async function syncNow() {
       save();
       setStatus({ phase: 'idle', lastSync: state.lastSync, error: '' });
     } catch (e) {
-      setStatus({ phase: e.offline ? 'offline' : 'error', error: e.offline ? '' : e.message });
+      const msg = /No family found/.test(e.message)
+        ? 'This family code no longer works (it may have been changed on another phone). Stop sharing, then join with the new code.'
+        : e.message;
+      setStatus({ phase: e.offline ? 'offline' : 'error', error: e.offline ? '' : msg });
     } finally {
       running = null;
       if (rerun) { rerun = false; syncNow(); }
@@ -193,6 +196,17 @@ export function leaveFamily() {
   state = { dirty: {} };
   save();
   setStatus({ phase: 'off', lastSync: null, error: '' });
+}
+
+// Gives the family a new code (when the old one was shared too widely). Other phones must join again with it.
+export async function changeFamilyCode() {
+  if (!state.code) return '';
+  const next = generateFamilyCode();
+  await rpc('fb_change_code', { p_code: state.code, p_new_code: next });
+  state.code = next;
+  save();
+  setStatus({ phase: 'idle', error: '' });
+  return next;
 }
 
 export async function renameFamily(name) {

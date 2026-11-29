@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Users, Copy, Share2, RefreshCw, LogOut, CloudOff, Cloud, AlertTriangle, KeyRound, Plus } from 'lucide-react';
 import { useDB } from '@/api/store';
-import { createFamily, joinFamily, leaveFamily, normalizeCode, peekFamily, renameFamily, syncNow, useSyncStatus } from '@/sync/sync';
+import { changeFamilyCode, createFamily, joinFamily, leaveFamily, normalizeCode, peekFamily, renameFamily, syncNow, useSyncStatus } from '@/sync/sync';
 import { Button, Card, Field, Input, PageHeader, Toast, confirmDialog, useToast } from '@/components/ui';
 
 function timeAgo(iso) {
@@ -77,6 +77,15 @@ export default function FamilySync() {
     if (ok) { leaveFamily(); showToast('Sharing stopped on this phone'); }
   }
 
+  async function onChangeCode() {
+    const ok = await confirmDialog('Make a new family code? The old code stops working right away. Everyone else will need to stop sharing and join again with the new code.', { okText: 'Make new code' });
+    if (!ok) return;
+    setBusy('code');
+    try { await changeFamilyCode(); showToast('New code ready. Share it with your family.'); }
+    catch (err) { showToast(err.offline ? 'You are offline' : err.message); }
+    finally { setBusy(''); }
+  }
+
   async function saveName(e) {
     e.preventDefault();
     try { await renameFamily(editName.trim()); setEditName(null); showToast('Name saved'); }
@@ -121,6 +130,9 @@ export default function FamilySync() {
               <Button variant="soft" className="flex items-center justify-center gap-2" onClick={shareCode}><Share2 className="w-4 h-4" /> Share</Button>
             </div>
             <p className="text-xs text-gray-500">Anyone with this code can see and change your family budget. Share it only with family.</p>
+            <button onClick={onChangeCode} disabled={!!busy} className="w-full flex items-center justify-center gap-2 text-sm text-accent py-1 disabled:opacity-50">
+              <RefreshCw className="w-4 h-4" /> {busy === 'code' ? 'Making a new code…' : 'Shared it with the wrong person? Make a new code'}
+            </button>
           </Card>
 
           <Button variant="danger" className="w-full flex items-center justify-center gap-2" onClick={onLeave}><LogOut className="w-4 h-4" /> Stop sharing on this phone</Button>
