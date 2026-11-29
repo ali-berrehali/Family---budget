@@ -1,7 +1,6 @@
 // Runs on an Android emulator in GitHub Actions against a debug build of the APK. Connects to the app's
 // WebView, uses the app, and checks that saved data is encrypted by the Android Keystore plugin, that the raw
 // files on the phone contain no readable budget data, that data survives a restart, and that backups are off.
-const { chromium } = require('playwright');
 const { execSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
@@ -15,18 +14,19 @@ const step = (m) => console.log(`   [${new Date().toISOString().slice(11, 19)}] 
 setTimeout(() => { console.log('TEST CRASHED: watchdog, no finish after 15 minutes'); process.exit(1); }, 15 * 60000).unref();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// Playwright's Android driver attaches to the app's WebView over adb.
+let device;
 async function connect() {
-  for (let i = 0; i < 15; i++) {
+  const { _android } = require('playwright');
+  if (!device) [device] = await _android.devices();
+  for (let i = 0; i < 10; i++) {
     try {
-      const pid = sh(`adb shell pidof ${PKG}`).split(/\s+/)[0];
-      sh('adb forward --remove-all');
-      sh(`adb forward tcp:9222 localabstract:webview_devtools_remote_${pid}`);
-      step(`connecting to WebView of pid ${pid} (try ${i + 1})`);
-      const b = await chromium.connectOverCDP('http://127.0.0.1:9222', { timeout: 15000 });
-      const page = b.contexts()[0]?.pages()[0];
-      if (page) { await page.waitForSelector('#root *', { timeout: 20000 }); return { b, page }; }
-      await b.close();
-    } catch (e) { step(`not ready: ${e.message.split('\n')[0].slice(0, 120)}`); if (i === 14) throw e; }
+      step(`attaching to the app WebView (try ${i + 1})`);
+      const webview = await device.webView({ pkg: PKG }, { timeout: 20000 });
+      const page = await webview.page();
+      await page.waitForSelector('#root *', { timeout: 20000 });
+      return { b: { close: async () => {} }, page };
+    } catch (e) { step(`not ready: ${e.message.split('\n')[0].slice(0, 120)}`); if (i === 9) throw e; }
     await sleep(2000);
   }
 }
@@ -98,6 +98,7 @@ const go = (page, hash) => page.evaluate((h) => { location.hash = h; }, hash).th
   await page.screenshot({ path: path.join(OUT, 'android-after-restart.png') });
   await b.close();
 
+  try { await device.close(); } catch {}
   console.log(failed ? `\n${failed} check(s) FAILED` : '\nAll checks passed');
   process.exitCode = failed ? 1 : 0;
 })().catch((e) => { console.error('TEST CRASHED', e); process.exitCode = 1; });
