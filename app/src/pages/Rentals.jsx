@@ -36,6 +36,8 @@ export default function Rentals() {
   const places = db.settings.rentalPlaces || [];
   const center = weightedCenter(places);
   const [locating, setLocating] = useState('');
+  const [near, setNear] = useState(null); // { place, lat, lon } from "my location" or "closest to my places"
+
 
   async function fillFromCoords(kind, getCoords) {
     setError('');
@@ -44,7 +46,9 @@ export default function Rentals() {
       const c = await getCoords();
       const r = await reverseGeocode(c.lat, c.lon);
       if (!r || (!r.zip && !r.city)) throw new Error('Could not find a ZIP code there. Type a city or ZIP instead.');
-      setPlace(r.zip || (r.state ? `${r.city}, ${r.state}` : r.city));
+      const label = r.zip || (r.state ? `${r.city}, ${r.state}` : r.city);
+      setPlace(label);
+      setNear({ place: label, lat: c.lat, lon: c.lon });
     } catch (err) {
       setError(err.message || 'Could not get a location. Type a city or ZIP instead.');
     } finally {
@@ -58,7 +62,8 @@ export default function Rentals() {
     if (!loc) return setError('Enter a city and state (Austin, TX) or a 5-digit ZIP code.');
     setError('');
     const entry = { place: loc.label, maxRent: parseFloat(maxRent) || 0, beds };
-    setSubmitted({ loc, links: buildRentalLinks(loc, { maxRent: entry.maxRent, beds }) });
+    const spot = near && near.place === place.trim() ? near : null;
+    setSubmitted({ loc, links: buildRentalLinks(loc, { maxRent: entry.maxRent, beds, near: spot }) });
     const next = [entry, ...recent.filter((r) => r.place.toLowerCase() !== loc.label.toLowerCase())].slice(0, 5);
     Settings.update({ rentalSearches: next });
   }
@@ -137,14 +142,14 @@ export default function Rentals() {
         <Card>
           <SectionTitle>Results for {submitted.loc.label}</SectionTitle>
           <p className="text-xs text-gray-400 -mt-2 mb-3">
-            {beds > 0 ? `${beds}+ bedrooms` : 'Any size'}{rentCents > 0 ? ` · up to ${formatMoney(rentCents, sym)}` : ''}. Opens the listing site in a new tab.
+            {beds > 0 ? `${beds}+ bedrooms` : 'Any size'}{rentCents > 0 ? ` · up to ${formatMoney(rentCents, sym)}` : ''}. Each site opens with these filters and shows listings with photos and prices.
           </p>
           <div className="space-y-2">
             {submitted.links.map((l) => (
               <a key={l.id} href={l.url} target="_blank" rel="noopener noreferrer"
                 className="flex items-center gap-3 rounded-xl bg-primary border border-line px-3 py-3 hover:border-accent">
                 <span className="w-9 h-9 rounded-lg flex items-center justify-center" style={{ background: l.color }}><HomeIcon className="w-4 h-4 text-white" /></span>
-                <span className="flex-1 font-medium">Search {l.name}</span>
+                <span className="flex-1 font-medium">{l.id === 'gmaps' ? 'Apartments on Google Maps' : `Search ${l.name}`}</span>
                 <ExternalLink className="w-4 h-4 text-gray-400" />
               </a>
             ))}

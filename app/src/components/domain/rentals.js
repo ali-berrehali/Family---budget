@@ -15,7 +15,7 @@ export function parseLocation(input) {
 
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-export function buildRentalLinks(loc, { maxRent, beds }) {
+export function buildRentalLinks(loc, { maxRent, beds, near }) {
   if (!loc) return [];
   const rent = maxRent > 0 ? Math.round(maxRent) : null;
   const b = beds > 0 ? beds : null;
@@ -25,7 +25,14 @@ export function buildRentalLinks(loc, { maxRent, beds }) {
   const filterState = { fr: { value: true }, fsba: { value: false }, fsbo: { value: false }, nc: { value: false }, cmsn: { value: false }, auc: { value: false }, fore: { value: false } };
   if (rent) filterState.mp = { max: rent };
   if (b) filterState.beds = { min: b };
-  const zillow = `https://www.zillow.com/homes/for_rent/${zTerm.replace(/ /g, '-').replace(/[^A-Za-z0-9,-]/g, '')}_rb/?searchQueryState=${encodeURIComponent(JSON.stringify({ usersSearchTerm: zTerm, filterState, isListVisible: true }))}`;
+  const zState = { usersSearchTerm: zTerm, filterState, isListVisible: true };
+  if (near) {
+    // About 4 miles each way around the chosen spot, so the map opens right there.
+    const dLat = 0.058, dLon = 0.058 / Math.cos((near.lat * Math.PI) / 180);
+    zState.mapBounds = { north: near.lat + dLat, south: near.lat - dLat, east: near.lon + dLon, west: near.lon - dLon };
+    zState.isMapVisible = true;
+  }
+  const zillow = `https://www.zillow.com/homes/for_rent/${zTerm.replace(/ /g, '-').replace(/[^A-Za-z0-9,-]/g, '')}_rb/?searchQueryState=${encodeURIComponent(JSON.stringify(zState))}`;
 
   // Apartments.com: /austin-tx/2-bedrooms-under-2000/
   const aLoc = loc.zip || slug(`${loc.city} ${loc.state || ''}`);
@@ -37,10 +44,17 @@ export function buildRentalLinks(loc, { maxRent, beds }) {
   const rParts = [b ? `beds-${b}` : '', rent ? `price-na-${rent}` : ''].filter(Boolean).join('/');
   const realtor = `https://www.realtor.com/apartments/${encodeURIComponent(rLoc)}${rParts ? '/' + rParts : ''}`;
 
+  // Google Maps: apartment buildings near the spot, with photos and reviews.
+  const gq = `apartments for rent${near ? '' : ' in ' + (loc.zip || loc.label)}`;
+  const gmaps = near
+    ? `https://www.google.com/maps/search/${encodeURIComponent(gq)}/@${near.lat.toFixed(5)},${near.lon.toFixed(5)},14z`
+    : `https://www.google.com/maps/search/${encodeURIComponent(gq)}`;
+
   return [
     { id: 'zillow', name: 'Zillow', url: zillow, color: '#006AFF' },
     { id: 'apartments', name: 'Apartments.com', url: apartments, color: '#5FB320' },
     { id: 'realtor', name: 'Realtor.com', url: realtor, color: '#D92228' },
+    { id: 'gmaps', name: 'Google Maps', url: gmaps, color: '#34A853' },
   ];
 }
 
