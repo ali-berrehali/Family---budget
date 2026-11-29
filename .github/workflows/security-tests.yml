@@ -48,6 +48,7 @@ jobs:
           run smoke-routes node app/tests/smoke-routes.cjs
           run router-redirect node app/tests/router-redirect.cjs
           run encryption-web node app/tests/encryption-web.cjs
+          run designs node app/tests/designs.cjs
           run sync-multiphone-mock node app/tests/sync-multiphone.cjs
           run sync-multiphone-live env LIVE=1 node app/tests/sync-multiphone.cjs
           run security-live node app/tests/security-live.mjs

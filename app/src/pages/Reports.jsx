@@ -46,7 +46,7 @@ function DailyBars({ byDay, avg }) {
       {[0.5, 1].map((f) => <line key={f} x1="0" x2={W} y1={y(max * f)} y2={y(max * f)} stroke="rgb(var(--c-line))" strokeWidth="1" />)}
       <line x1="0" x2={W} y1={H - padB} y2={H - padB} stroke="rgb(var(--c-line))" />
       {byDay.map((v, i) => (
-        <rect key={i} x={i * bw + bw * 0.18} width={bw * 0.64} y={y(v)} height={Math.max(0, H - padB - y(v))} rx="1.5" fill={v > avg * 1.5 && v > 0 ? '#f59e0b' : '#14b8a6'} opacity={v ? 1 : 0} />
+        <rect key={i} x={i * bw + bw * 0.18} width={bw * 0.64} y={y(v)} height={Math.max(0, H - padB - y(v))} rx="1.5" style={{ fill: v > avg * 1.5 && v > 0 ? '#f59e0b' : 'rgb(var(--t-500))' }} opacity={v ? 1 : 0} />
       ))}
       {avg > 0 && <>
         <line x1="0" x2={W} y1={y(avg)} y2={y(avg)} stroke="#e5e7eb" strokeDasharray="3 3" strokeWidth="1" opacity=".5" />
@@ -75,7 +75,7 @@ function TrendBars({ data, selected }) {
         const on = d.key === selected;
         return (
           <g key={d.key} opacity={on ? 1 : 0.55}>
-            <rect x={x} y={y(d.income)} width={bw} height={H - padB - y(d.income)} rx="2" fill="#14b8a6" />
+            <rect x={x} y={y(d.income)} width={bw} height={H - padB - y(d.income)} rx="2" style={{ fill: 'rgb(var(--t-500))' }} />
             <rect x={x + bw + 2} y={y(d.spent)} width={bw} height={H - padB - y(d.spent)} rx="2" fill="#f43f5e" />
             <text x={i * gw + gw / 2} y={H - 5} textAnchor="middle" fill={on ? '#fff' : '#6b7280'} fontSize="10" fontWeight={on ? 700 : 400}>{monthLabel(d.key, { month: 'short' })}</text>
           </g>

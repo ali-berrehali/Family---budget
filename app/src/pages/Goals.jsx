@@ -84,7 +84,7 @@ export default function Goals() {
                       <span className="font-medium flex items-center gap-1.5"><Target className="w-4 h-4 text-teal-400" /> {g.name} {pct >= 1 && '🎉'}</span>
                       <span className="text-gray-300">{formatMoney(toCents(g.current_amount), sym)} / {formatMoney(toCents(g.target_amount), sym)}</span>
                     </div>
-                    <Progress value={pct} color="#14b8a6" />
+                    <Progress value={pct} color="rgb(var(--t-500))" />
                     <div className="flex justify-between items-center mt-2">
                       <span className="text-xs text-gray-400">{pct >= 1 ? 'Reached!' : perWeek ? `Save ${formatMoney(toCents(perWeek), sym)} a week to make it` : `${Math.round(pct * 100)}% saved`}</span>
                       {pct < 1 && <button onClick={() => { setContrib(g); setAmt(''); }} className="text-xs px-3 py-1 rounded-full bg-teal-500/15 text-teal-300">Add money</button>}
@@ -121,7 +121,7 @@ export default function Goals() {
                     </div>
                     <button onClick={() => removeChallenge(c)} aria-label="Remove challenge" className="text-gray-600"><X className="w-4 h-4" /></button>
                   </div>
-                  {['active', 'upcoming'].includes(r.status) && <div className="mt-2"><Progress value={r.progress} color="#14b8a6" /></div>}
+                  {['active', 'upcoming'].includes(r.status) && <div className="mt-2"><Progress value={r.progress} color="rgb(var(--t-500))" /></div>}
                   {r.meta.manual && r.status === 'active' && r.weeks < r.dueWeek && (
                     <Button variant="soft" className="w-full mt-2 py-2 text-sm flex items-center justify-center gap-1.5" onClick={() => checkIn(c)}><Check className="w-4 h-4" /> I saved ${r.nextAmount} this week</Button>
                   )}
