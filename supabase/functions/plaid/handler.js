@@ -62,9 +62,10 @@ export async function handle(req, { env, fetch: fetchImpl = fetch }) {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
   if (req.method !== 'POST') return json(405, { error: { code: 'METHOD', message: 'Use POST.' } }, cors);
 
-  // Browsers always send Origin on cross-site POSTs; reject pages we don't know (stops other sites using it).
+  // The app (web and Android WebView) always sends Origin. Requests from other pages, or with no Origin at all
+  // (scripts, curl), are refused before anything else, so they learn nothing about the setup.
   const allowed = env.ALLOWED_ORIGINS ? env.ALLOWED_ORIGINS.split(',').map((s) => s.trim()) : DEFAULT_ORIGINS;
-  if (origin && !allowed.includes(origin)) return json(403, { error: { code: 'ORIGIN', message: 'Not allowed.' } }, cors);
+  if (!origin || !allowed.includes(origin)) return json(403, { error: { code: 'ORIGIN', message: 'Not allowed.' } }, cors);
 
   let body;
   try {

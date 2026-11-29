@@ -58,7 +58,8 @@ console.log('\n-- 3. Sync API input limits --');
 {
   const now = new Date().toISOString();
   let r = await rpc('fb_push', { p_code: code, p_rows: [{ entity: 'Evil', id: 'x', data: { a: 1 }, deleted: false, updated_at: now }] });
-  check('Unknown record type is rejected', r.status >= 400, msg(r));
+  const evil = await rpc('fb_pull', { p_code: code, p_since: null });
+  check('Unknown record type is not stored (rejected or silently dropped)', (r.status >= 400 || r.body?.saved === 0) && !(evil.body?.rows || []).some((x) => x.entity === 'Evil'), msg(r));
   r = await rpc('fb_push', { p_code: code, p_rows: [{ entity: 'Expense', id: 'big', data: { note: 'x'.repeat(250000) }, deleted: false, updated_at: now }] });
   check('Record over 200 KB is rejected', r.status >= 400, msg(r));
   r = await rpc('fb_push', { p_code: code, p_rows: Array.from({ length: 1001 }, (_, i) => ({ entity: 'Expense', id: `e${i}`, data: { amount: 1 }, deleted: false, updated_at: now })) });
@@ -155,14 +156,19 @@ console.log('\n-- 8. Website --');
 
 console.log('\n-- 9. Network limits cannot be bypassed by faking X-Forwarded-For --');
 {
-  // The per-network limit is 10 new families a day. Send 12 with a different fake IP each time.
-  let blocked = 0, lastMsg = '';
+  // Cloudflare itself refuses a request that tries to set CF-Connecting-IP.
+  const cf = await rpc('fb_pull', { p_code: rnd(16), p_since: null }, { 'CF-Connecting-IP': '1.2.3.4' });
+  check('A forged CF-Connecting-IP header is refused by Cloudflare', cf.status === 403 || cf.status === 400, `${cf.status} ${short(cf.body?.message || cf.body).slice(0, 80)}`);
+  // The per-network limit is 10 new families a day. Send 12 with a different fake X-Forwarded-For / X-Real-IP each.
+  let ok = 0, blocked = 0, lastMsg = '';
   for (let i = 0; i < 12; i++) {
     const fake = `${10 + i}.${i}.${i}.${i}`;
-    const r = await rpc('fb_create_family', { p_code: rnd(16), p_name: 'CI security test', p_owner_key: rnd(32) }, { 'X-Forwarded-For': fake, 'X-Real-IP': fake, 'CF-Connecting-IP': fake });
-    if (r.status >= 400) { blocked++; lastMsg = r.body?.message; }
+    const r = await rpc('fb_create_family', { p_code: rnd(16), p_name: 'CI security test', p_owner_key: rnd(32) }, { 'X-Forwarded-For': fake, 'X-Real-IP': fake });
+    if (r.status === 200) ok++;
+    else if (/Too many new families/.test(r.body?.message || '')) { blocked++; lastMsg = r.body.message; }
+    else lastMsg = `${r.status} ${short(r.body)}`;
   }
-  check('Faked IP headers do not reset the per-network limit (some of 12 attempts blocked)', blocked >= 2, `${blocked} of 12 blocked: ${lastMsg}`);
+  check('Faked X-Forwarded-For / X-Real-IP do not reset the per-network limit', blocked >= 2 && ok + blocked === 12 && ok <= 10, `${ok} created, ${blocked} blocked: ${lastMsg}`);
 }
 
 console.log(failed ? `\n${failed} check(s) FAILED` : '\nAll checks passed');

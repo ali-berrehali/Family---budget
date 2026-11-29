@@ -261,3 +261,6 @@ end $$;
 
 revoke all on function public.fb_create_family(text, text, text), public.fb_change_code(text, text, text) from public;
 grant execute on function public.fb_create_family(text, text, text), public.fb_change_code(text, text, text) to anon, authenticated;
+
+-- Migration hardening_8_revoke_old_change_code: the old two-argument call cannot be used at all.
+revoke execute on function public.fb_change_code(text, text) from anon, authenticated, public;
