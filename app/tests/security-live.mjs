@@ -10,7 +10,15 @@ const check = (name, ok, detail = '') => { if (!ok) failed++; console.log(`${ok 
 const rnd = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => ALPHA[b % 32]).join('');
 const short = (b) => (typeof b === 'string' ? b : JSON.stringify(b)).slice(0, 140);
 
-async function call(path, { method = 'POST', body, headers = {}, raw = false } = {}) {
+async function call(path, opts = {}) {
+  // The edge runtime can answer 503 with an empty body while a worker restarts: try again (max 3 times).
+  for (let i = 0; ; i++) {
+    const r = await call1(path, opts);
+    if (!(r.status >= 500 && r.body === '') || i === 2) return r;
+    await new Promise((res) => setTimeout(res, 1500));
+  }
+}
+async function call1(path, { method = 'POST', body, headers = {}, raw = false } = {}) {
   const r = await fetch(URL_ + path, { method, headers: { apikey: KEY, ...(raw ? {} : { 'Content-Type': 'application/json' }), ...headers }, body: raw ? body : body === undefined ? undefined : JSON.stringify(body) });
   const text = await r.text();
   let json; try { json = JSON.parse(text); } catch { json = text; }

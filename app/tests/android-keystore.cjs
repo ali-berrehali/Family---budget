@@ -14,21 +14,67 @@ const step = (m) => console.log(`   [${new Date().toISOString().slice(11, 19)}] 
 setTimeout(() => { console.log('TEST CRASHED: watchdog, no finish after 15 minutes'); process.exit(1); }, 15 * 60000).unref();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// Playwright's Android driver attaches to the app's WebView over adb.
-let device;
+// Talks to the app's WebView over the Chrome DevTools Protocol (adb-forwarded socket), using Node's WebSocket.
 async function connect() {
-  const { _android } = require('playwright');
-  if (!device) [device] = await _android.devices();
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 15; i++) {
     try {
-      step(`attaching to the app WebView (try ${i + 1})`);
-      const webview = await device.webView({ pkg: PKG }, { timeout: 20000 });
-      const page = await webview.page();
-      await page.waitForSelector('#root *', { timeout: 20000 });
-      return { b: { close: async () => {} }, page };
-    } catch (e) { step(`not ready: ${e.message.split('\n')[0].slice(0, 120)}`); if (i === 9) throw e; }
+      const pid = sh(`adb shell pidof ${PKG}`).split(/\s+/)[0];
+      sh('adb forward --remove-all');
+      sh(`adb forward tcp:9222 localabstract:webview_devtools_remote_${pid}`);
+      step(`connecting to WebView of pid ${pid} (try ${i + 1})`);
+      const targets = await (await fetch('http://127.0.0.1:9222/json')).json();
+      const t = targets.find((x) => x.type === 'page' && /localhost/.test(x.url));
+      if (!t) throw new Error('no app page yet');
+      const page = await cdp(t.webSocketDebuggerUrl);
+      await page.waitFor('document.querySelector("#root *") !== null');
+      return { b: { close: async () => page.close() }, page };
+    } catch (e) { step(`not ready: ${String(e.message).split('\n')[0].slice(0, 120)}`); if (i === 14) throw e; }
     await sleep(2000);
   }
+}
+function cdp(url) {
+  return new Promise((resolve, reject) => {
+    const ws = new WebSocket(url);
+    let id = 0;
+    const waiting = new Map();
+    ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id && waiting.has(d.id)) { waiting.get(d.id)(d); waiting.delete(d.id); } };
+    ws.onerror = () => reject(new Error('websocket error'));
+    const send = (method, params = {}) => new Promise((res) => { const n = ++id; waiting.set(n, res); ws.send(JSON.stringify({ id: n, method, params })); });
+    const evaluate = async (fn, arg) => {
+      const expr = `(${fn.toString()})(${JSON.stringify(arg ?? null)})`;
+      const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true });
+      if (r.result?.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description || 'evaluate failed');
+      return r.result?.result?.value;
+    };
+    const page = {
+      evaluate,
+      async waitFor(expr, ms = 30000) {
+        const end = Date.now() + ms;
+        while (Date.now() < end) {
+          const r = await send('Runtime.evaluate', { expression: `!!(${expr})`, returnByValue: true });
+          if (r.result?.result?.value) return;
+          await sleep(300);
+        }
+        throw new Error(`timed out waiting for ${expr}`);
+      },
+      // Types into an input the way React notices.
+      fill: (sel, value) => evaluate(({ sel, value }) => {
+        const el = document.querySelector(sel);
+        if (!el) throw new Error('no element ' + sel);
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, value);
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+      }, { sel, value }),
+      click: async (re) => {
+        await page.waitFor(`[...document.querySelectorAll('button')].some((b) => ${re}.test(b.textContent.trim()))`);
+        await evaluate((src) => { const re = new RegExp(src.slice(1, src.lastIndexOf('/'))); [...document.querySelectorAll('button')].find((b) => re.test(b.textContent.trim())).click(); }, String(re));
+        await sleep(500);
+      },
+      text: (sel) => evaluate((sel) => document.querySelector(sel)?.innerText || '', sel),
+      screenshot: async (file) => { const r = await send('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(file, Buffer.from(r.result.data, 'base64')); },
+      close: () => ws.close(),
+    };
+    ws.onopen = () => resolve(page);
+  });
 }
 const go = (page, hash) => page.evaluate((h) => { location.hash = h; }, hash).then(() => sleep(800));
 
@@ -53,18 +99,19 @@ const go = (page, hash) => page.evaluate((h) => { location.hash = h; }, hash).th
   console.log(`   Key protection level on this device: ${info.level} (emulators have no secure chip; real phones report "tee" or "strongbox")`);
 
   step('using the app');
-  page.setDefaultTimeout(30000);
   // Use the app: set up and add an expense with a recognisable name.
-  await page.getByPlaceholder('Your name').fill('Sam');
-  await page.getByRole('button', { name: 'Get started' }).click();
-  await page.getByRole('button', { name: /Skip for now|Next/ }).click();
-  await page.getByRole('button', { name: /Skip for now|Next/ }).click();
-  await page.getByRole('button', { name: 'Go to my budget' }).click();
+  await page.waitFor("document.querySelector('input[placeholder=\"Your name\"]')");
+  await page.fill('input[placeholder="Your name"]', 'Sam');
+  await page.click(/^Get started$/);
+  await page.click(/^(Skip for now|Next)$/);
+  await page.click(/^(Skip for now|Next)$/);
+  await page.click(/^Go to my budget$/);
   await sleep(800);
   await go(page, '#/addexpense');
-  await page.getByLabel('Amount').fill('42.50');
-  await page.getByPlaceholder('Costco, Shell…').fill(MARK);
-  await page.getByRole('button', { name: 'Add expense' }).click();
+  await page.waitFor("document.querySelector('input[aria-label=Amount]')");
+  await page.fill('input[aria-label=Amount]', '42.50');
+  await page.fill('input[placeholder="Costco, Shell…"]', MARK);
+  await page.click(/^Add expense$/);
   await sleep(1500);
 
   const raw = await page.evaluate(() => localStorage.getItem('family_budget_db_v1'));
@@ -75,10 +122,11 @@ const go = (page, hash) => page.evaluate((h) => { location.hash = h; }, hash).th
   const webKey = await page.evaluate(() => new Promise((res) => { const r = indexedDB.open('family-budget-secure', 1); r.onupgradeneeded = () => res('none'); r.onsuccess = () => { try { r.result.transaction('keys').objectStore('keys').get('data-key').onsuccess = (e) => res(e.target.result ? 'present' : 'none'); } catch { res('none'); } }; }));
   check('No browser key is used on Android (Keystore engine is active)', webKey === 'none', webKey);
   await go(page, '#/accountsettings');
-  const status = await page.getByTestId('encryption-status').innerText();
+  await page.waitFor("document.querySelector('[data-testid=encryption-status]')");
+  const status = await page.text('[data-testid=encryption-status]');
   console.log('   Settings shows:', status.replace(/\n/g, ' | '));
   check('Settings says the data is encrypted with the Android Keystore', /Android Keystore/.test(status));
-  await page.screenshot({ path: path.join(OUT, 'android-settings-encryption.png') });
+  await page.screenshot(path.join(OUT, 'android-settings-encryption.png'));
   await b.close();
 
   // Raw files on the phone (what a backup or file copy would get).
@@ -93,12 +141,12 @@ const go = (page, hash) => page.evaluate((h) => { location.hash = h; }, hash).th
   sh(`adb shell am start -W -n ${PKG}/.MainActivity`);
   ({ b, page } = await connect());
   await go(page, '#/transactions');
-  const text = await page.locator('#root').innerText();
+  await sleep(1000);
+  const text = await page.text('#root');
   check('After a restart the expense is still there', text.includes(MARK));
-  await page.screenshot({ path: path.join(OUT, 'android-after-restart.png') });
+  await page.screenshot(path.join(OUT, 'android-after-restart.png'));
   await b.close();
 
-  try { await device.close(); } catch {}
   console.log(failed ? `\n${failed} check(s) FAILED` : '\nAll checks passed');
   process.exitCode = failed ? 1 : 0;
 })().catch((e) => { console.error('TEST CRASHED', e); process.exitCode = 1; });
