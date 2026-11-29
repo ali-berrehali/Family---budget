@@ -50,12 +50,53 @@ export function buildRentalLinks(loc, { maxRent, beds, near }) {
     ? `https://www.google.com/maps/search/${encodeURIComponent(gq)}/@${near.lat.toFixed(5)},${near.lon.toFixed(5)},14z`
     : `https://www.google.com/maps/search/${encodeURIComponent(gq)}`;
 
+  // Trulia: /for_rent/Austin,TX/2p_beds/0-2000_price/ (ZIP: /for_rent/78701_zip/...)
+  const tLoc = loc.zip ? `${loc.zip}_zip` : `${loc.city.replace(/ /g, '_')}${loc.state ? ',' + loc.state : ''}`;
+  const tParts = [b ? `${b}p_beds` : '', rent ? `0-${rent}_price` : ''].filter(Boolean).join('/');
+  const trulia = `https://www.trulia.com/for_rent/${tLoc}/${tParts ? tParts + '/' : ''}`;
+
+  // Craigslist: each metro area has its own site; known areas open with filters, others pick a city first.
+  const cl = craigslistSite(loc);
+  const clQuery = new URLSearchParams();
+  if (rent) clQuery.set('max_price', String(rent));
+  if (b) clQuery.set('min_bedrooms', String(b));
+  if (loc.zip) { clQuery.set('postal', loc.zip); clQuery.set('search_distance', '10'); }
+  const craigslist = cl ? `https://${cl}.craigslist.org/search/apa?${clQuery}` : 'https://geo.craigslist.org/iso/us';
+
+  // Facebook Marketplace rentals near the person's Marketplace location.
+  const fbQuery = new URLSearchParams({ exact: 'false' });
+  if (rent) fbQuery.set('maxPrice', String(rent));
+  if (b) fbQuery.set('minBedrooms', String(b));
+  const facebook = `https://www.facebook.com/marketplace/category/propertyrentals?${fbQuery}`;
+
   return [
-    { id: 'zillow', name: 'Zillow', url: zillow, color: '#006AFF' },
-    { id: 'apartments', name: 'Apartments.com', url: apartments, color: '#5FB320' },
-    { id: 'realtor', name: 'Realtor.com', url: realtor, color: '#D92228' },
-    { id: 'gmaps', name: 'Google Maps', url: gmaps, color: '#34A853' },
+    { id: 'zillow', name: 'Zillow', url: zillow, color: '#006AFF', note: 'The most rentals, with photos, prices and a map' },
+    { id: 'apartments', name: 'Apartments.com', url: apartments, color: '#5FB320', note: 'Apartment buildings with photos, floor plans and tours' },
+    { id: 'realtor', name: 'Realtor.com', url: realtor, color: '#D92228', note: 'Homes and apartments, updated often' },
+    { id: 'trulia', name: 'Trulia', url: trulia, color: '#3B6FE0', note: 'Rentals with neighborhood info and commute times' },
+    { id: 'craigslist', name: 'Craigslist', url: craigslist, color: '#5A2E8C', note: cl ? 'Rooms and rentals from local owners' : 'Pick your city, then Apartments / housing' },
+    { id: 'facebook', name: 'Facebook Marketplace', url: facebook, color: '#1877F2', note: 'Rentals posted near you (needs a Facebook login)' },
+    { id: 'gmaps', name: 'Google Maps', url: gmaps, color: '#34A853', note: 'Apartment buildings nearby, with photos and reviews' },
   ];
+}
+
+// Craigslist metro sites for common cities (lowercase city -> subdomain).
+const CL = {
+  austin: 'austin', houston: 'houston', dallas: 'dallas', 'fort worth': 'dallas', 'san antonio': 'sanantonio', 'el paso': 'elpaso',
+  'new york': 'newyork', brooklyn: 'newyork', bronx: 'newyork', queens: 'newyork', manhattan: 'newyork',
+  'los angeles': 'losangeles', 'long beach': 'losangeles', 'san diego': 'sandiego', 'san francisco': 'sfbay', oakland: 'sfbay', 'san jose': 'sfbay',
+  sacramento: 'sacramento', fresno: 'fresno', chicago: 'chicago', seattle: 'seattle', tacoma: 'seattle', portland: 'portland',
+  phoenix: 'phoenix', tucson: 'tucson', 'las vegas': 'lasvegas', denver: 'denver', 'salt lake city': 'saltlakecity', albuquerque: 'albuquerque',
+  atlanta: 'atlanta', miami: 'miami', orlando: 'orlando', tampa: 'tampa', jacksonville: 'jacksonville', boston: 'boston',
+  philadelphia: 'philadelphia', pittsburgh: 'pittsburgh', washington: 'washingtondc', baltimore: 'baltimore', charlotte: 'charlotte',
+  raleigh: 'raleigh', nashville: 'nashville', memphis: 'memphis', louisville: 'louisville', detroit: 'detroit', cleveland: 'cleveland',
+  columbus: 'columbus', cincinnati: 'cincinnati', indianapolis: 'indianapolis', milwaukee: 'milwaukee', minneapolis: 'minneapolis',
+  'st paul': 'minneapolis', 'kansas city': 'kansascity', 'st louis': 'stlouis', omaha: 'omaha', 'oklahoma city': 'oklahomacity',
+  'new orleans': 'neworleans', richmond: 'richmond', honolulu: 'honolulu', anchorage: 'anchorage', boise: 'boise', spokane: 'spokane',
+};
+export function craigslistSite(loc) {
+  if (!loc?.city) return null;
+  return CL[loc.city.toLowerCase().replace(/\./g, '').trim()] || null;
 }
 
 // Average monthly income: recurring incomes use their frequency, one-offs are averaged over 90 days.

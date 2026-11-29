@@ -83,15 +83,23 @@ The app is an installable PWA (manifest + service worker). After the first visit
 budget data work offline; requests to other sites always go to the network.
 
 
-## Community rentals (free, inside the app)
-Owners and renters can post a rental with up to 8 photos from the Find a rental tab; anyone can browse listings near a city, ZIP, their location or their saved places, sorted by best match (price vs. the 30% budget plus distance), lowest rent, closest or newest. Data and photos live in the free Supabase project (`supabase/rental_listings.sql`): tables are closed, access is only through `rl_*` functions, a poster manages a listing with a secret code kept on their phone, 3 posts per network per day, listings hide after 3 reports and expire after 30 days unless renewed. Photos are resized on the phone to 1280px JPEG before upload.
+## Find a home (free, inside the app)
+Enter a city and state or ZIP (or use your location / closest to your saved places), a max rent and bedrooms. The app checks
+the rent against the 30% rule and opens already-filtered results with photos and prices on Zillow, Apartments.com,
+Realtor.com, Trulia, Craigslist (common metro areas), Facebook Marketplace and Google Maps, inside the app
+(Capacitor in-app browser on Android, a new tab on the web). Places and Compare apartments rank options by cost and distance.
+
+Why links and not listings inside the app: none of these sites offers a free API or widget that lets a public app show their
+listings and photos. The only feeds available are paid (RentCast and similar) or scrapers that break the sites' terms, which
+could get the app removed. The old "post a rental" board was removed from the app (its Supabase tables were left untouched).
 
 ## More features (all free, on-device)
 - **Scan receipt** (Home, Quick Add): on-device OCR (Tesseract, files self-hosted in `ocr/`) reads total, store, date and guesses the category.
 - **Subscriptions**: finds subscriptions from bills and repeating charges; flags "still using it?", price increases and duplicate services.
 - **Goals & challenges**: family savings goals, auto-checked challenges (coffee, takeout, no-spend weekend, grocery budget, 52-week), kid badges (also on each kid's page).
 - **Split**: shared expenses between people, balances and the fewest settle-up payments.
-- **Look & security** (Settings): light/dark/auto theme, Face ID / fingerprint lock via WebAuthn (per phone, a privacy screen).
+- **Designs** (palette button on Home, or Settings): Classic, Fresh Mint, Graphite & Gold, Playful Family, Classic Trust; same layout, each with light/dark/auto.
+- **Look & security** (Settings): Face ID / fingerprint lock via WebAuthn (per phone, a privacy screen).
 - **Advisor**: rule-based weekly tips (spending spikes, budget pace, habits, bills, subscriptions, goal pace); top tip on Home.
 
 ## Bank linking (Plaid)
