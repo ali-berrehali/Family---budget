@@ -209,7 +209,7 @@ export default function Family() {
                     <span className="font-semibold">{formatMoney(toCents(g.current_amount), sym)}</span>
                     <span className="text-gray-400">of {formatMoney(toCents(g.target_amount), sym)}</span>
                   </div>
-                  <Progress value={pct} color="#14b8a6" />
+                  <Progress value={pct} color="rgb(var(--t-500))" />
                   <div className="flex justify-between items-center mt-3">
                     <p className="text-xs text-gray-400">
                       {pct >= 1 ? 'Goal reached 🎉' : daysLeft !== null ? (daysLeft >= 0 ? `${daysLeft} days left${perWeek ? ` · save ${formatMoney(toCents(perWeek), sym)}/week` : ''}` : 'Target date passed') : `${Math.round(pct * 100)}% saved`}

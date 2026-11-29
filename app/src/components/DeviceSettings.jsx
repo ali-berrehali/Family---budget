@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Fingerprint, Moon, Sun, MonitorSmartphone, ShieldCheck, ShieldAlert } from 'lucide-react';
-import { disableLock, enableLock, lockSupported, setPrefs, usePrefs } from '@/device/prefs';
+import { Fingerprint, ShieldCheck, ShieldAlert } from 'lucide-react';
+import { disableLock, enableLock, lockSupported, usePrefs } from '@/device/prefs';
+import DesignPicker from './DesignPicker';
 import { secureStatus } from '@/device/secureStore';
-import { Card, Chip, Toggle } from './ui';
+import { Card, Toggle } from './ui';
 
 export default function DeviceSettings() {
   const prefs = usePrefs();
@@ -26,12 +27,8 @@ export default function DeviceSettings() {
     <Card className="space-y-3" data-testid="device-settings">
       <h2 className="font-semibold">Look &amp; security</h2>
       <div>
-        <p className="text-sm text-gray-400 mb-1.5">Theme</p>
-        <div className="flex gap-2">
-          <Chip active={prefs.theme === 'dark'} onClick={() => setPrefs({ theme: 'dark' })}><span className="flex items-center gap-1.5"><Moon className="w-3.5 h-3.5" /> Dark</span></Chip>
-          <Chip active={prefs.theme === 'light'} onClick={() => setPrefs({ theme: 'light' })}><span className="flex items-center gap-1.5"><Sun className="w-3.5 h-3.5" /> Light</span></Chip>
-          <Chip active={prefs.theme === 'system'} onClick={() => setPrefs({ theme: 'system' })}><span className="flex items-center gap-1.5"><MonitorSmartphone className="w-3.5 h-3.5" /> Auto</span></Chip>
-        </div>
+        <p className="text-sm text-gray-400 mb-1.5">Design</p>
+        <DesignPicker />
       </div>
       <div className="border-t border-line pt-2">
         {supported === false ? (

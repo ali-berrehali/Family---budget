@@ -51,7 +51,7 @@ export default function App() {
     const mq = window.matchMedia('(prefers-color-scheme: light)');
     mq.addEventListener?.('change', applyTheme);
     return () => mq.removeEventListener?.('change', applyTheme);
-  }, [prefs.theme]);
+  }, [prefs.theme, prefs.design]);
   useEffect(() => {
     startSync();
     // When sharing, get the family's latest data before paying allowances so two phones don't both pay.

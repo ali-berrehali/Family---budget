@@ -103,7 +103,7 @@ export function Toggle({ checked, onChange, label }) {
 
 export function Progress({ value = 0, color }) {
   const pct = Math.max(0, Math.min(1, value)) * 100;
-  const c = color || (value >= 1 ? '#f43f5e' : value >= 0.8 ? '#f59e0b' : '#14b8a6');
+  const c = color || (value >= 1 ? '#f43f5e' : value >= 0.8 ? '#f59e0b' : 'rgb(var(--t-500))');
   return (
     <div className="h-2 rounded-full bg-line overflow-hidden">
       <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, background: c }} />

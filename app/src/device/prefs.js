@@ -1,12 +1,13 @@
 // Per-phone preferences (not shared with the family): theme and app lock.
 import { useSyncExternalStore } from 'react';
+import { designById } from './designs';
 
 const KEY = 'family_budget_device_v1';
 const listeners = new Set();
 let prefs = load();
 
 function load() {
-  try { return { theme: 'dark', lock: null, ...(JSON.parse(localStorage.getItem(KEY)) || {}) }; } catch { return { theme: 'dark', lock: null }; }
+  try { return { theme: 'dark', design: 'classic', lock: null, ...(JSON.parse(localStorage.getItem(KEY)) || {}) }; } catch { return { theme: 'dark', design: 'classic', lock: null }; }
 }
 export function getPrefs() { return prefs; }
 export function setPrefs(patch) {
@@ -26,8 +27,15 @@ export function resolvedTheme(theme = prefs.theme) {
 }
 export function applyTheme() {
   const t = resolvedTheme();
+  const d = designById(prefs.design);
   document.documentElement.classList.toggle('light', t === 'light');
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'light' ? '#f4f6fb' : '#0a0e27');
+  document.documentElement.setAttribute('data-design', d.id);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', d.meta[t]);
+}
+/** Pick a design; it opens in its natural light or dark mode (the user can still switch). */
+export function setDesign(id) {
+  const d = designById(id);
+  setPrefs({ design: d.id, theme: d.theme });
 }
 
 /* ---------------- App lock (Face ID / Touch ID / fingerprint via WebAuthn) ---------------- */

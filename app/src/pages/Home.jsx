@@ -1,14 +1,15 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BellRing, BarChart3, Cloud, CloudOff, Settings as SettingsIcon, ArrowUpRight, ArrowDownRight, CalendarClock, ShieldCheck, AlertTriangle, PiggyBank, Landmark, Receipt, ChevronRight, Building2, Camera, ScanLine, Repeat, Trophy, Split, Sun, Moon, Lightbulb, HelpCircle, MinusCircle, PlusCircle, History, Users } from 'lucide-react';
+import { BellRing, BarChart3, Cloud, CloudOff, Settings as SettingsIcon, ArrowUpRight, ArrowDownRight, CalendarClock, ShieldCheck, AlertTriangle, PiggyBank, Landmark, Receipt, ChevronRight, Building2, Camera, ScanLine, Repeat, Trophy, Split, Palette, Lightbulb, HelpCircle, MinusCircle, PlusCircle, History, Users } from 'lucide-react';
 import { useDB } from '@/api/store';
 import { getAvailableBalanceCents, getBills, getCategories, getTransactions, CATEGORY_META } from '@/api/selectors';
 import { buildHomeViewModel } from '@/components/domain/homeViewModel';
 import { getDueReminders, dueLabel } from '@/components/domain/reminders';
 import { formatMoney } from '@/components/domain/money';
-import { Card, Progress, SectionTitle } from '@/components/ui';
+import { Card, Progress, SectionTitle, Sheet } from '@/components/ui';
+import DesignPicker from '@/components/DesignPicker';
 import { findSubscriptions } from '@/components/domain/subscriptions';
-import { resolvedTheme, setPrefs, usePrefs } from '@/device/prefs';
+import { usePrefs } from '@/device/prefs';
 import { getInsights } from '@/components/domain/advisor';
 import { InsightCard } from './Advisor';
 import { createPageUrl, todayISO } from '@/utils';
@@ -27,6 +28,7 @@ export default function Home() {
     return { steps, done: steps.every((x) => x.done) };
   }, [db, hasIncome]);
   const sync = useSyncStatus();
+  const [lookOpen, setLookOpen] = useState(false);
   const vm = useMemo(() => {
     const settings = db.settings;
     return buildHomeViewModel({
@@ -86,8 +88,8 @@ export default function Home() {
         <Link to="/guide" className="w-10 h-10 rounded-full bg-card border border-line flex items-center justify-center" aria-label="Visual guide">
           <HelpCircle className="w-5 h-5 text-gray-300" />
         </Link>
-        <button onClick={() => setPrefs({ theme: resolvedTheme() === 'light' ? 'dark' : 'light' })} className="w-10 h-10 rounded-full bg-card border border-line flex items-center justify-center" aria-label="Switch light or dark mode">
-          {resolvedTheme(prefs.theme) === 'light' ? <Moon className="w-5 h-5 text-gray-300" /> : <Sun className="w-5 h-5 text-gray-300" />}
+        <button onClick={() => setLookOpen(true)} className="w-10 h-10 rounded-full bg-card border border-line flex items-center justify-center" aria-label="Change design" data-testid="design-button">
+          <Palette className="w-5 h-5 text-gray-300" />
         </button>
         <Link to={createPageUrl('AccountSettings')} className="w-10 h-10 rounded-full bg-card border border-line flex items-center justify-center" aria-label="Settings">
           <SettingsIcon className="w-5 h-5 text-gray-300" />
@@ -96,7 +98,7 @@ export default function Home() {
       </header>
 
       {/* Weekly balance */}
-      <div className="rounded-3xl p-5 bg-gradient-to-br from-teal-500 to-teal-700 shadow-lg shadow-teal-900/40">
+      <div className="hero-card rounded-3xl p-5 bg-gradient-to-br from-teal-500 to-teal-700 shadow-lg shadow-teal-900/40">
         <p className="text-sm text-teal-50/90">{vm.weeklyBalance.label}</p>
         <p data-testid="balance" className="text-4xl font-bold mt-1 tracking-tight">{vm.weeklyBalance.balanceText}</p>
         <div className="grid grid-cols-2 gap-3 mt-4">
@@ -262,6 +264,10 @@ export default function Home() {
           </div>
         )}
       </Card>
+      <Sheet open={lookOpen} onClose={() => setLookOpen(false)} title="App design">
+        <DesignPicker />
+        <p className="text-xs text-gray-500 mt-3">Saved on this phone only. Every design has the same features.</p>
+      </Sheet>
     </div>
   );
 }

@@ -1,0 +1,71 @@
+/* App designs. Same layout everywhere; each design swaps colors (the "teal" scale is the
+   design's accent), surfaces, font and corner shapes. Fonts are bundled so they work offline. */
+@font-face { font-family: 'Plus Jakarta Sans Variable'; font-style: normal; font-display: swap; font-weight: 200 800; src: url(@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2) format('woff2-variations'); }
+@font-face { font-family: 'Manrope Variable'; font-style: normal; font-display: swap; font-weight: 200 800; src: url(@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2) format('woff2-variations'); }
+@font-face { font-family: 'Nunito Variable'; font-style: normal; font-display: swap; font-weight: 200 1000; src: url(@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2) format('woff2-variations'); }
+@font-face { font-family: 'Public Sans Variable'; font-style: normal; font-display: swap; font-weight: 100 900; src: url(@fontsource-variable/public-sans/files/public-sans-latin-wght-normal.woff2) format('woff2-variations'); }
+
+/* Accent scale (defaults = Tailwind teal, used by Classic and Fresh Mint). */
+:root {
+  --t-50: 240 253 250; --t-100: 204 251 241; --t-200: 153 246 228; --t-300: 94 234 212; --t-400: 45 212 191;
+  --t-500: 20 184 166; --t-600: 13 148 136; --t-700: 15 118 110; --t-800: 17 94 89; --t-900: 19 78 74;
+  --on-accent: 255 255 255;
+}
+
+/* ---------- Fresh Mint ---------- */
+html[data-design="mint"] { --c-primary: 8 20 18; --c-card: 16 33 30; --c-line: 30 52 47; }
+html[data-design="mint"].light { --c-primary: 244 248 247; --c-card: 255 255 255; --c-line: 227 236 234; }
+html[data-design="mint"] body { font-family: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif; }
+html[data-design="mint"].light .bg-card { box-shadow: 0 1px 2px rgb(14 30 27 / .04), 0 6px 18px rgb(14 30 27 / .05); border-color: transparent; }
+html[data-design="mint"] .hero-card { background: radial-gradient(120% 140% at 100% 0%, #5eead4 0%, #14b8a6 38%, #0f766e 100%) !important; box-shadow: 0 14px 30px rgb(15 118 110 / .3); }
+
+/* ---------- Graphite & Gold ---------- */
+html[data-design="gold"] {
+  --t-50: 253 248 235; --t-100: 250 238 204; --t-200: 245 222 160; --t-300: 240 207 122; --t-400: 232 192 98;
+  --t-500: 226 182 90; --t-600: 201 150 47; --t-700: 150 108 26; --t-800: 112 80 20; --t-900: 80 57 15;
+  --on-accent: 26 20 6;
+  --c-primary: 13 13 15; --c-card: 22 22 26; --c-line: 40 40 46;
+}
+html[data-design="gold"].light { --c-primary: 248 246 241; --c-card: 255 255 255; --c-line: 232 226 214; }
+html[data-design="gold"] body { font-family: 'Manrope Variable', ui-sans-serif, system-ui, sans-serif; }
+html[data-design="gold"] .hero-card { background: linear-gradient(150deg, #24211a 0%, #141417 70%) !important; border: 1px solid rgb(226 182 90 / .35); box-shadow: 0 14px 30px rgb(0 0 0 / .35); }
+html[data-design="gold"] .hero-card [data-testid="balance"] { color: #f0cf7a !important; }
+/* Dark text on gold buttons for contrast. */
+html[data-design="gold"] .bg-teal-500, html[data-design="gold"] .bg-teal-500 *,
+html[data-design="gold"] .bg-accent, html[data-design="gold"] .bg-accent *,
+html[data-design="gold"] .bg-accentdark, html[data-design="gold"] .bg-accentdark *,
+html[data-design="gold"] .bg-teal-400, html[data-design="gold"] .bg-teal-400 * { color: rgb(var(--on-accent)) !important; }
+
+/* ---------- Playful Family ---------- */
+html[data-design="family"] {
+  --t-50: 240 238 255; --t-100: 226 222 255; --t-200: 197 189 252; --t-300: 180 170 252; --t-400: 150 138 250;
+  --t-500: 79 63 224; --t-600: 64 48 196; --t-700: 64 48 196; --t-800: 40 30 125; --t-900: 30 23 92;
+  --c-primary: 22 19 43; --c-card: 34 30 63; --c-line: 52 47 88;
+}
+html[data-design="family"].light { --t-300: 120 104 240; --t-400: 79 63 224; --c-primary: 243 241 251; --c-card: 255 255 255; --c-line: 230 226 245; }
+html[data-design="family"] body { font-family: 'Nunito Variable', ui-rounded, ui-sans-serif, system-ui, sans-serif; font-weight: 600; }
+html[data-design="family"] .font-semibold { font-weight: 800; }
+html[data-design="family"] .font-bold { font-weight: 900; }
+html[data-design="family"] .rounded-xl { border-radius: 1rem; }
+html[data-design="family"] .rounded-2xl { border-radius: 1.4rem; }
+html[data-design="family"] .rounded-3xl { border-radius: 1.9rem; }
+html[data-design="family"].light .bg-card { border-color: transparent; box-shadow: 0 6px 20px rgb(60 40 160 / .06); }
+html[data-design="family"] .hero-card { background: #4f3fe0 !important; position: relative; overflow: hidden; box-shadow: 0 14px 30px rgb(79 63 224 / .35); }
+html[data-design="family"] .hero-card::before { content: ""; position: absolute; width: 150px; height: 150px; border-radius: 50%; background: #7b6cf0; right: -46px; top: -56px; }
+html[data-design="family"] .hero-card::after { content: ""; position: absolute; width: 54px; height: 54px; border-radius: 50%; background: #ffd66b; right: 46%; top: -30px; opacity: .9; }
+html[data-design="family"] .hero-card > * { position: relative; z-index: 1; }
+
+/* ---------- Classic Trust ---------- */
+html[data-design="trust"] {
+  --t-50: 239 244 255; --t-100: 219 230 255; --t-200: 186 206 255; --t-300: 143 179 255; --t-400: 112 156 255;
+  --t-500: 31 94 255; --t-600: 24 74 214; --t-700: 24 74 214; --t-800: 16 45 130; --t-900: 11 37 69;
+  --c-primary: 8 22 42; --c-card: 14 32 58; --c-line: 30 50 80;
+}
+html[data-design="trust"].light { --t-300: 31 94 255; --t-400: 31 94 255; --c-primary: 244 246 249; --c-card: 255 255 255; --c-line: 228 232 238; }
+html[data-design="trust"] body { font-family: 'Public Sans Variable', ui-sans-serif, system-ui, sans-serif; }
+html[data-design="trust"] .rounded-xl { border-radius: .6rem; }
+html[data-design="trust"] .rounded-2xl { border-radius: .85rem; }
+html[data-design="trust"] .rounded-3xl { border-radius: 1.1rem; }
+html[data-design="trust"] .hero-card { background: #0b2545 !important; box-shadow: 0 12px 26px rgb(11 37 69 / .3); }
+html[data-design="trust"] .hero-card [data-testid="balance"] { font-weight: 700; }
+html[data-design="trust"]:not(.light) .hero-card { background: #163d70 !important; }

@@ -143,7 +143,7 @@ export default function Budget() {
                       <span className={over ? 'text-rose-400' : 'text-gray-300'}>{formatMoney(g.actual, sym)} {g.isIncome ? 'earned' : 'spent'}</span>
                       <span className="text-gray-400">{formatMoney(g.target, sym)}</span>
                     </div>
-                    <Progress value={g.pct} color={g.isIncome ? (g.pct >= 1 ? '#14b8a6' : '#60a5fa') : undefined} />
+                    <Progress value={g.pct} color={g.isIncome ? (g.pct >= 1 ? 'rgb(var(--t-500))' : '#60a5fa') : undefined} />
                     <p className="text-xs mt-1 text-gray-500">
                       {g.isIncome
                         ? g.pct >= 1 ? 'Target reached 🎉' : `${formatMoney(g.target - g.actual, sym)} to go`
