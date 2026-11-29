@@ -58,9 +58,9 @@ jobs:
             echo "::warning::Signing key comes from the Actions cache. Add ANDROID_KEYSTORE_B64 and ANDROID_KEYSTORE_PASSWORD secrets (see SECURITY.md)."
             echo "WARNING: signing key from Actions cache, not secrets." >> $GITHUB_STEP_SUMMARY
             if [ ! -f $D/release.keystore ]; then
-              head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' > $D/pass
-              keytool -genkeypair -keystore $D/release.keystore -alias familybudget -keyalg RSA -keysize 2048 -validity 10000 \
-                -storepass "$(cat $D/pass)" -keypass "$(cat $D/pass)" -dname "CN=Family Budget, O=Family Budget, C=US"
+              # Never make a new key: phones would have to uninstall to update. Restore it from the offline backup.
+              echo "::error::Signing key not found. Add ANDROID_KEYSTORE_B64 and ANDROID_KEYSTORE_PASSWORD from the backup (signing-backup/SIGNING-KEY-SECRETS.txt)."
+              exit 1
             fi
             cp $D/release.keystore $D/use.keystore
             P=$(cat $D/pass)
