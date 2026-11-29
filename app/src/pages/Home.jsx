@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { BellRing, BarChart3, Settings as SettingsIcon, ArrowUpRight, ArrowDownRight, CalendarClock, ShieldCheck, AlertTriangle, PiggyBank, Landmark, CreditCard, Receipt, ChevronRight } from 'lucide-react';
+import { BellRing, BarChart3, Cloud, CloudOff, Settings as SettingsIcon, ArrowUpRight, ArrowDownRight, CalendarClock, ShieldCheck, AlertTriangle, PiggyBank, Landmark, CreditCard, Receipt, ChevronRight } from 'lucide-react';
 import { useDB } from '@/api/store';
 import { getAvailableBalanceCents, getBills, getCategories, getTransactions, CATEGORY_META } from '@/api/selectors';
 import { buildHomeViewModel } from '@/components/domain/homeViewModel';
@@ -8,9 +8,11 @@ import { getDueReminders, dueLabel } from '@/components/domain/reminders';
 import { formatMoney } from '@/components/domain/money';
 import { Card, Progress, SectionTitle } from '@/components/ui';
 import { createPageUrl, todayISO } from '@/utils';
+import { useSyncStatus } from '@/sync/sync';
 
 export default function Home() {
   const db = useDB();
+  const sync = useSyncStatus();
   const vm = useMemo(() => {
     const settings = db.settings;
     return buildHomeViewModel({
@@ -41,9 +43,16 @@ export default function Home() {
           <h1 className="text-2xl font-bold">{vm.headerTitle}</h1>
           <p className="text-sm text-gray-400">{vm.headerDate}</p>
         </div>
+        <div className="flex gap-2">
+        {sync.connected && (
+          <Link to="/familysync" className="w-10 h-10 rounded-full bg-card border border-line flex items-center justify-center" aria-label={`Family sharing: ${sync.phase}`}>
+            {sync.phase === 'offline' || sync.phase === 'error' ? <CloudOff className="w-5 h-5 text-amber-400" /> : <Cloud className={`w-5 h-5 text-teal-400 ${sync.phase === 'syncing' ? 'animate-pulse' : ''}`} />}
+          </Link>
+        )}
         <Link to={createPageUrl('AccountSettings')} className="w-10 h-10 rounded-full bg-card border border-line flex items-center justify-center" aria-label="Settings">
           <SettingsIcon className="w-5 h-5 text-gray-300" />
         </Link>
+        </div>
       </header>
 
       {/* Weekly balance */}

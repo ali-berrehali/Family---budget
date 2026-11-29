@@ -19,10 +19,13 @@ Family budgeting app rebuilt and completed from the code shown in the video
   and "Add bills to my calendar" (.ics with repeat rules and alerts) for reminders even when the app is closed.
 - **Monthly Report**: income, spending, net saved, per-day pace, category donut, daily spending chart,
   budget check, top places, and a 6-month income vs spending trend.
+- **Family sharing** (Settings > Family sharing): start a family or join with a 16-character family code;
+  every phone with the code shares the same data. Offline-first: changes are saved locally and synced
+  in the background (Supabase, `app/src/sync/`). Database functions are in `supabase/family_sync.sql`.
 - **All Activity**: searchable, filterable history by month.
 
 ## Data
-Stored in the browser (localStorage) through `src/api/store.js`, which mirrors the Base44 entity API
+Stored in the browser (and, when Family sharing is on, synced to Supabase) (localStorage) through `src/api/store.js`, which mirrors the Base44 entity API
 (`list / filter / get / create / update / delete`), so it can be swapped for Base44 or a real backend.
 
 ## Layout

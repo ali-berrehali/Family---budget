@@ -6,6 +6,8 @@ import { runAllowanceCatchUp, getDB } from './api/store';
 import { getBills } from './api/selectors';
 import { getDueReminders, notifyDueBills } from './components/domain/reminders';
 import Reports from './pages/Reports';
+import FamilySync from './pages/FamilySync';
+import { startSync, syncNow, getSyncState } from './sync/sync';
 import Home from './pages/Home';
 import Bills from './pages/Bills';
 import AddExpense from './pages/AddExpense';
@@ -34,8 +36,10 @@ function checkReminders() {
 
 export default function App() {
   useEffect(() => {
-    runAllowanceCatchUp();
-    checkReminders();
+    startSync();
+    // When sharing, get the family's latest data before paying allowances so two phones don't both pay.
+    if (getSyncState().connected) syncNow().finally(() => { runAllowanceCatchUp(); checkReminders(); });
+    else { runAllowanceCatchUp(); checkReminders(); }
     const onVis = () => document.visibilityState === 'visible' && checkReminders();
     document.addEventListener('visibilitychange', onVis);
     return () => document.removeEventListener('visibilitychange', onVis);
@@ -60,6 +64,7 @@ export default function App() {
           <Route path="/kiddetail" element={<KidDetail />} />
           <Route path="/transactions" element={<Transactions />} />
           <Route path="/reports" element={<Reports />} />
+          <Route path="/familysync" element={<FamilySync />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Layout>

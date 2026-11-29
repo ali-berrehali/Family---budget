@@ -1,6 +1,10 @@
 import React, { useRef, useState } from 'react';
 import { Download, Upload, RotateCcw, Trash2, Smartphone, Share } from 'lucide-react';
 import { useInstallPrompt, isIOS } from '@/pwa';
+import { Link } from 'react-router-dom';
+import { Users, ChevronRight } from 'lucide-react';
+import { useSyncStatus } from '@/sync/sync';
+import { SyncBadge } from './FamilySync';
 import { Settings, User, useDB, exportData, importData, resetToDemo, clearAllData } from '@/api/store';
 import { Button, Card, Field, Input, PageHeader, Select, Toast, useToast, confirmDialog } from '@/components/ui';
 
@@ -11,6 +15,7 @@ export default function AccountSettings() {
   const [toast, showToast] = useToast();
   const fileRef = useRef(null);
   const install = useInstallPrompt();
+  const sync = useSyncStatus();
   const [form, setForm] = useState({
     full_name: me.full_name || '',
     familyName: s.familyName || '',
@@ -58,6 +63,16 @@ export default function AccountSettings() {
     <div>
       <Toast text={toast} />
       <PageHeader title="Settings" subtitle="Account, budget rules and data" />
+      <div className="px-4 mb-4">
+        <Link to="/familysync" className="flex items-center gap-3 bg-card border border-line rounded-2xl p-4">
+          <div className="w-11 h-11 rounded-xl bg-teal-500/15 flex items-center justify-center"><Users className="w-5 h-5 text-teal-400" /></div>
+          <div className="flex-1 min-w-0">
+            <p className="font-semibold">Family sharing</p>
+            {sync.connected ? <SyncBadge sync={sync} /> : <p className="text-sm text-gray-400">Use the same budget on every phone</p>}
+          </div>
+          <ChevronRight className="w-5 h-5 text-gray-500" />
+        </Link>
+      </div>
       <form onSubmit={save} className="px-4 space-y-4">
         <Card className="space-y-4">
           <h2 className="font-semibold">Profile</h2>

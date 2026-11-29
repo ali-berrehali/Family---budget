@@ -132,6 +132,16 @@ function persist() {
   listeners.forEach((l) => l());
 }
 
+// ---------- Change tracking for family sync ----------
+const changeListeners = new Set();
+export function onLocalChange(fn) {
+  changeListeners.add(fn);
+  return () => changeListeners.delete(fn);
+}
+function touched(changes) {
+  changeListeners.forEach((l) => { try { l(changes); } catch {} });
+}
+
 export function subscribe(fn) {
   listeners.add(fn);
   return () => listeners.delete(fn);
@@ -167,16 +177,19 @@ function entity(name) {
       const row = { id: rid(), created_date: new Date().toISOString(), ...data };
       db = { ...db, [name]: [...(db[name] || []), row] };
       persist();
+      touched([{ entity: name, id: row.id }]);
       return row;
     },
     update(id, patch) {
       db = { ...db, [name]: (db[name] || []).map((r) => (r.id === id ? { ...r, ...patch, updated_date: new Date().toISOString() } : r)) };
       persist();
+      touched([{ entity: name, id }]);
       return entity(name).get(id);
     },
     delete(id) {
       db = { ...db, [name]: (db[name] || []).filter((r) => r.id !== id) };
       persist();
+      touched([{ entity: name, id }]);
     },
   };
 }
@@ -194,8 +207,9 @@ export const FamilyGoal = entity('FamilyGoal');
 export const User = {
   me: () => (db.User || [])[0],
   updateMyUserData(patch) {
-    db = { ...db, User: [{ ...(db.User || [])[0], ...patch }] };
+    db = { ...db, User: [{ id: 'me', ...(db.User || [])[0], ...patch }] };
     persist();
+    touched([{ entity: 'User', id: (db.User[0] || {}).id || 'me' }]);
   },
 };
 
@@ -204,12 +218,58 @@ export const Settings = {
   update(patch) {
     db = { ...db, settings: { ...db.settings, ...patch } };
     persist();
+    if (Object.keys(patch).some((k) => !LOCAL_ONLY_SETTINGS.includes(k))) touched([{ entity: 'settings', id: 'main' }]);
   },
 };
+
+// ---------- Snapshot / remote apply (used by family sync) ----------
+export const SYNCED_ENTITIES = ['Expense', 'Income', 'BankAccount', 'Kid', 'KidTransaction', 'KidGoal', 'Chore', 'PaymentMethod', 'BudgetGoal', 'FamilyGoal', 'User'];
+const LOCAL_ONLY_SETTINGS = ['notificationsEnabled'];
+
+function sharedSettings(settings) {
+  const out = { ...settings };
+  LOCAL_ONLY_SETTINGS.forEach((k) => delete out[k]);
+  return out;
+}
+
+export function getLocalRecord(entityName, id) {
+  if (entityName === 'settings') return sharedSettings(db.settings);
+  return (db[entityName] || []).find((r) => r.id === id) || null;
+}
+
+export function snapshotKeys() {
+  const keys = [{ entity: 'settings', id: 'main' }];
+  for (const e of SYNCED_ENTITIES) for (const r of db[e] || []) keys.push({ entity: e, id: r.id });
+  return keys;
+}
+
+// Apply rows from the server without marking them as local changes.
+export function applyRemote(rows, { replace = false } = {}) {
+  if (!rows.length && !replace) return;
+  const next = { ...db };
+  if (replace) SYNCED_ENTITIES.forEach((e) => { next[e] = []; });
+  const maps = {};
+  const mapFor = (e) => (maps[e] ||= new Map((next[e] || []).map((r) => [r.id, r])));
+  for (const row of rows) {
+    if (row.entity === 'settings') {
+      if (!row.deleted && row.data) next.settings = { ...DEFAULT_SETTINGS, ...row.data, currencySymbol: '$', notificationsEnabled: db.settings.notificationsEnabled };
+      continue;
+    }
+    if (!SYNCED_ENTITIES.includes(row.entity)) continue;
+    const m = mapFor(row.entity);
+    if (row.deleted || !row.data) m.delete(row.id);
+    else m.set(row.id, { ...row.data, id: row.id });
+  }
+  for (const [e, m] of Object.entries(maps)) next[e] = [...m.values()];
+  if (replace && !(next.User || []).length) next.User = [{ id: 'me', full_name: 'Parent', role: 'admin', current_balance: 0 }];
+  db = next;
+  persist();
+}
 
 export function resetToDemo() {
   db = seed();
   persist();
+  touched('all');
 }
 
 export function clearAllData() {
@@ -222,6 +282,7 @@ export function clearAllData() {
   };
   void fresh;
   persist();
+  touched('all');
 }
 
 export function exportData() {
@@ -234,6 +295,7 @@ export function importData(json) {
   parsed.settings = { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) };
   db = parsed;
   persist();
+  touched('all');
 }
 
 // ---------- Kid money helpers ----------
