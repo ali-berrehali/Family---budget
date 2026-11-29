@@ -1,5 +1,5 @@
 // Family Budget service worker: app shell + runtime cache so the app works offline.
-const VERSION = 'mx21qn0a';
+const VERSION = 'mx2g5i8k';
 const CACHE = `family-budget-${VERSION}`;
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
