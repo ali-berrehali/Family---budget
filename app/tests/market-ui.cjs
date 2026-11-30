@@ -49,6 +49,74 @@ const CATS = ['deals', 'discounts', 'coupons', 'flash', 'amazon', 'affiliate', '
 
   check('budget data unchanged by the market', JSON.stringify(await L.readStore(P, 'family_budget_db_v1')) === dbBefore);
   check('market adds no saved keys on the phone', (await P.evaluate(() => Object.keys(localStorage).sort().join())) === keysBefore);
+
+  // ---- Phase 2: new screens, language + RTL, location, preview gating, favorites ----
+  const demoOn = process.env.MARKET_DEMO === '1';
+
+  await P.goto(L.BASE + '#/market/categories'); await P.waitForTimeout(350);
+  check('categories page lists all 10 product categories', (await P.locator('[data-testid=market-product-categories] a').count()) === 10);
+  check('categories page shows no prices', !/\$\s?\d/.test(await P.locator('#root').innerText()));
+  await P.locator('[data-testid=market-product-categories] a').first().click(); await P.waitForTimeout(350);
+  check('category tile opens filtered search', /#\/market\/search\?pc=electronics/.test(P.url()));
+  check('filtered search with no sources shows an honest empty state', await P.locator('[data-testid=search-empty]').isVisible());
+
+  for (const [path, testid] of [['#/market/coupons', 'market-empty'], ['#/market/rewards', 'rewards-balance'], ['#/market/favorites', 'favorites-empty']]) {
+    await P.goto(L.BASE + path); await P.waitForTimeout(350);
+    check(`${path} renders with an honest empty state`, await P.locator(`[data-testid=${testid}]`).isVisible());
+    check(`${path} shows no offers`, (await P.locator('[data-testid=offer]').count()) === 0);
+  }
+  await P.goto(L.BASE + '#/market/rewards'); await P.waitForTimeout(300);
+  check('rewards history is empty', await P.locator('[data-testid=rewards-history]').isVisible());
+
+  await P.goto(L.BASE + '#/market/search'); await P.waitForTimeout(350);
+  check('search page shows the filters toggle', await P.locator('[data-testid=search-filters-toggle]').isVisible());
+  await P.locator('[data-testid=search-filters-toggle]').click(); await P.waitForTimeout(200);
+  check('filters open', await P.locator('[data-testid=search-filters]').isVisible());
+  check('search with no sources shows an honest empty state', await P.locator('[data-testid=search-empty]').isVisible());
+
+  await P.goto(L.BASE + '#/market/deal/nope'); await P.waitForTimeout(350);
+  check('unknown deal id shows "not available", not a made-up deal', await P.locator('[data-testid=market-deal-missing]').isVisible());
+
+  // Language toggle switches the Market UI and the document direction.
+  await P.goto(L.BASE + '#/market'); await P.waitForTimeout(300);
+  await P.locator('[data-testid=market-lang-toggle]').click(); await P.waitForTimeout(300);
+  check('language toggle switches to Arabic RTL', (await P.evaluate(() => `${document.documentElement.dir}|${document.documentElement.lang}`)) === 'rtl|ar');
+  check('market title is Arabic after toggle', /سوق العائلة/.test(await P.locator('h1').first().innerText()));
+  await P.locator('[data-testid=market-lang-toggle]').click(); await P.waitForTimeout(300);
+  check('language toggle switches back to English LTR', (await P.evaluate(() => `${document.documentElement.dir}|${document.documentElement.lang}`)) === 'ltr|en');
+
+  // Location selector stores the choice in the existing per-phone prefs key.
+  await P.locator('[data-testid=market-location-button]').click(); await P.waitForTimeout(200);
+  check('location sheet opens', await P.locator('[data-testid=market-location-sheet]').isVisible());
+  await P.getByRole('button', { name: /United Arab Emirates/ }).click(); await P.waitForTimeout(300);
+  check('location button shows the chosen country', /AE/.test(await P.locator('[data-testid=market-location-button]').innerText()));
+  check('location choice is stored as a per-phone pref', (await P.evaluate(() => JSON.parse(localStorage.getItem('family_budget_device_v1') || '{}').marketLocation?.country)) === 'AE');
+
+  // Preview route: demo content only when the flag is on, never on real routes.
+  await P.goto(L.BASE + '#/market/preview'); await P.waitForTimeout(350);
+  if (demoOn) {
+    check('preview route shows demo content when the flag is on', await P.locator('[data-testid=market-preview]').isVisible());
+    check('every demo card carries the demo badge', (await P.locator('[data-testid=demo-badge]').count()) >= 1 && (await P.locator('[data-testid=demo-badge]').count()) === (await P.locator('[data-testid=market-preview] [data-testid=offer]').count()));
+    await P.locator('[data-testid=demo-offer-link]').first().click(); await P.waitForTimeout(300);
+    check('demo deal details open under the preview route', await P.locator('[data-testid=market-deal]').isVisible() && await P.locator('[data-testid=demo-badge]').first().isVisible());
+    await P.goto(L.BASE + '#/market/deal/demo-1'); await P.waitForTimeout(350);
+    check('demo deals never appear on the real deal route', await P.locator('[data-testid=market-deal-missing]').isVisible());
+    await P.goto(L.BASE + '#/market/preview'); await P.waitForTimeout(300);
+    await P.locator('[data-testid="market-preview"] [data-testid="offer"] button[aria-label="Save"]').first().click(); await P.waitForTimeout(200);
+    check('saving a demo deal toggles its saved state on the preview card', (await P.locator('[data-testid="market-preview"] [data-testid="offer"] button[aria-label="Saved"]').count()) === 1);
+    await P.goto(L.BASE + '#/market/favorites'); await P.waitForTimeout(300);
+    check('a saved demo deal never leaks to the real Favorites route', (await P.locator('[data-testid=favorites-list] [data-testid=offer]').count()) === 0 && (await P.locator('[data-testid=favorites-empty]').count()) === 1);
+  } else {
+    check('preview route is off by default (no sample content)', await P.locator('[data-testid=market-preview-off]').isVisible());
+    check('preview route shows no offers when off', (await P.locator('[data-testid=offer]').count()) === 0);
+  }
+
+  check('budget data still unchanged after phase 2 screens', JSON.stringify(await L.readStore(P, 'family_budget_db_v1')) === dbBefore);
+  const keysAfter = await P.evaluate(() => Object.keys(localStorage).sort());
+  const beforeKeys = keysBefore ? keysBefore.split(',') : [];
+  const extraKeys = keysAfter.filter((k) => !beforeKeys.includes(k));
+  check('market adds no new saved keys (only the existing prefs key may gain fields)', extraKeys.every((k) => k === 'family_budget_device_v1'), extraKeys.join(','));
+  check('no outside requests on phase 2 screens either', outside.length === 0, outside.slice(0, 3).join(' '));
   check('no JavaScript errors', errs.length === 0, errs.join(' | '));
   await L.browser.close();
   L.done();

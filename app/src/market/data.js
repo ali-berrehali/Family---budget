@@ -2,8 +2,8 @@
 // offers.js still apply (no invented prices, stale >24h hidden, expired hidden). This module
 // never imports demo.js — demo content can only enter through the preview route (see demo.js).
 import { useEffect, useState } from 'react';
-import { loadOffers } from './sources';
-import { visibleOffers } from './offers';
+import { loadOffers } from './sources.js';
+import { visibleOffers } from './offers.js';
 
 // Loads real offers for one section (or all). Returns { loading, offers, configured, failed }.
 // `reload` is an opaque counter: bump it to fetch again (used by the "Try again" button).

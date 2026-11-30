@@ -20,9 +20,9 @@ export const SECTION_ICONS = { deals: Flame, discounts: Percent, coupons: Ticket
 
 function PropertyDeals({ t }) {
   const links = [
-    { label: t('home.property'), text: 'Browse homes for rent posted by owners, with photos.', icon: Building2, to: '/locationinsights?tab=rentals', tint: 'indigo' },
-    { label: 'Post a rental', text: 'List your place for free.', icon: Camera, to: '/locationinsights?tab=rentals&post=1', tint: 'pink' },
-    { label: 'What can we afford?', text: 'See which rent fits your budget.', icon: Scale, to: '/locationinsights?tab=rentals', tint: 'emerald' },
+    { label: t('property.findHome'), text: t('property.findHomeText'), icon: Building2, to: '/locationinsights?tab=rentals', tint: 'indigo' },
+    { label: t('property.postRental'), text: t('property.postRentalText'), icon: Camera, to: '/locationinsights?tab=rentals&post=1', tint: 'pink' },
+    { label: t('property.afford'), text: t('property.affordText'), icon: Scale, to: '/locationinsights?tab=rentals', tint: 'emerald' },
   ];
   return (
     <div className="space-y-2" data-testid="property-links">

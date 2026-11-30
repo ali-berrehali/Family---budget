@@ -2,7 +2,7 @@
 // Never imported by data.js or any real route. Every offer carries demo: true and is badged
 // "Demo preview — sample content, not a real deal" wherever it is shown. Gated by MARKET_DEMO
 // (config.js, default off; build with VITE_MARKET_DEMO=1 to switch it on).
-import { visibleOffers } from './offers';
+import { visibleOffers } from './offers.js';
 
 // Times are relative to now so the demo always passes the same freshness rules as real offers.
 const iso = (hours) => new Date(Date.now() + hours * 3600e3).toISOString();

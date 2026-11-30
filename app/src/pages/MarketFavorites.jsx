@@ -14,6 +14,8 @@ export default function MarketFavorites() {
   const { lang, t, setLang, location, setLocation } = useMarketScreen();
   const [locOpen, setLocOpen] = useState(false);
   const favIds = useFavorites();
+  // Real offers only. Demo content never enters here: even a deal saved from the
+  // preview stays on the preview — a real route must never show sample content.
   const { loading, offers } = useMarketOffers({});
   const saved = favoriteOffers(offers);
   const expiring = saved.filter((o) => o.expiresAt);

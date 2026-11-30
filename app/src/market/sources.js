@@ -1,8 +1,8 @@
 // Where Family Market offers come from. Each source is a separate module entry so it can be added, tested or
 // removed on its own. A source only runs when it is configured; with nothing configured the market is empty and
 // says so. There is no built-in sample data.
-import { AFFILIATE } from './config';
-import { validAmazonTag, visibleOffers } from './offers';
+import { AFFILIATE } from './config.js';
+import { validAmazonTag, visibleOffers } from './offers.js';
 
 // Phase 1 has no live feeds yet. Later phases add, for example:
 //   { id: 'amazon', configured: () => validAmazonTag(AFFILIATE.amazonTag) && <PA-API access>, load: async () => [...] }

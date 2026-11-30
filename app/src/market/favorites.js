@@ -5,8 +5,11 @@
 import { useSyncExternalStore } from 'react';
 
 let favs = new Set();
+let snapshot = [];
 const listeners = new Set();
-const notify = () => listeners.forEach((l) => l());
+// The snapshot must be a cached array: useSyncExternalStore re-renders forever if
+// getSnapshot returns a new reference on every call.
+const notify = () => { snapshot = [...favs]; listeners.forEach((l) => l()); };
 
 export function isFavorite(id) { return favs.has(id); }
 export function toggleFavorite(id) {
@@ -19,7 +22,7 @@ export function toggleFavorite(id) {
 export function useFavorites() {
   return useSyncExternalStore(
     (l) => { listeners.add(l); return () => listeners.delete(l); },
-    () => [...favs],
+    () => snapshot,
   );
 }
 export function favoriteOffers(offers) {
