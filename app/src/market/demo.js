@@ -99,6 +99,21 @@ export const DEMO_OFFERS = [
     source: { name: 'GreenGrocer', kind: 'merchant' }, fetchedAt: iso(-4),
     rewardType: 'cashback', rewardValue: 5, expiresAt: iso(200), productCategory: 'home-kitchen',
   },
+  {
+    id: 'demo-14', demo: true, category: 'property', title: '2-bedroom apartment, Downtown',
+    merchant: 'City Rentals', url: 'https://example.com/property/apt1',
+    source: { name: 'City Rentals', kind: 'merchant' }, fetchedAt: iso(-2),
+    // Rent with a fresh price check, and the area exactly as the source provided it.
+    priceCents: 120000, area: 'Downtown', expiresAt: iso(400), productCategory: 'real-estate',
+  },
+  {
+    id: 'demo-15', demo: true, category: 'property', title: '1-bedroom apartment, Old Town',
+    merchant: 'City Rentals', url: 'https://example.com/property/apt2',
+    source: { name: 'City Rentals', kind: 'merchant' }, fetchedAt: iso(-30),
+    // Price checked 30h ago: stale, so the preview shows the offer with its area and
+    // NO rent — the engine hides the stale price and keeps the offer (Phase 8 rule).
+    priceCents: 90000, area: 'Old Town', expiresAt: iso(400), productCategory: 'real-estate',
+  },
 ];
 
 // Demo offers through the same visibility rules as real ones (fresh, live, valid).
