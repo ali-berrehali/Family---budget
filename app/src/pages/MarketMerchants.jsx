@@ -17,12 +17,12 @@ import { CATEGORIES } from '@/market/config';
 import { useMarketOffers } from '@/market/data';
 import { merchantsFromOffers, filterMerchants, merchantOffers, groupMerchantOffersByCategory } from '@/market/merchants';
 import {
-  useMarketScreen, MarketHeader, LocationSheet, Disclosure,
+  useMarketScreen, MarketHeader, Disclosure,
   OfferCard, OfferSkeletonList, MarketEmpty, MarketStatus, MerchantCard, MerchantVerifiedBadge,
 } from '@/market/ui';
 
 // The directory (rendered by the 'merchants' section, #/market?c=merchants).
-export function MerchantDirectory({ t, lang }) {
+export function MerchantDirectory({ t }) {
   const [q, setQ] = useState('');
   const [category, setCategory] = useState('');
   const { loading, offers, failed, status, lastCheckedAt, refreshing, refresh } = useMarketOffers({});
@@ -34,7 +34,7 @@ export function MerchantDirectory({ t, lang }) {
   return (
     <div className="px-4 space-y-3">
       <Disclosure t={t} compact />
-      <MarketStatus status={status} lastCheckedAt={lastCheckedAt} refreshing={refreshing} onRefresh={refresh} t={t} lang={lang} />
+      <MarketStatus status={status} lastCheckedAt={lastCheckedAt} refreshing={refreshing} onRefresh={refresh} t={t} />
       <div className="flex gap-2">
         <div className="flex flex-1 items-center gap-2 rounded-xl bg-card border border-line px-3 py-2.5">
           <Search className="w-5 h-5 text-gray-400 shrink-0" aria-hidden="true" />
@@ -65,7 +65,7 @@ export function MerchantDirectory({ t, lang }) {
       ) : offers.length ? (
         filtered.length ? (
           <div className="space-y-3" data-testid="merchant-list">
-            {filtered.map((m) => <MerchantCard key={m.merchant} m={m} t={t} lang={lang} />)}
+            {filtered.map((m) => <MerchantCard key={m.merchant} m={m} t={t} />)}
           </div>
         ) : (
           <MarketEmpty
@@ -96,8 +96,7 @@ export function MerchantDirectory({ t, lang }) {
 export default function MarketMerchant() {
   const { name } = useParams();
   const merchantName = decodeURIComponent(name || '');
-  const { lang, t, setLang, location, setLocation } = useMarketScreen();
-  const [locOpen, setLocOpen] = useState(false);
+  const { t } = useMarketScreen();
   const { loading, offers, failed, status, lastCheckedAt, refreshing, refresh } = useMarketOffers({});
   const entry = useMemo(
     () => merchantsFromOffers(offers).find((m) => m.merchant === merchantName),
@@ -108,9 +107,9 @@ export default function MarketMerchant() {
 
   return (
     <div className="mk-root">
-      <MarketHeader title={merchantName || t('merchants.title')} subtitle={t('merchants.pageSubtitle')} t={t} lang={lang} setLang={setLang} location={location} onLocation={() => setLocOpen(true)} />
+      <MarketHeader title={merchantName || t('merchants.title')} subtitle={t('merchants.pageSubtitle')} t={t} />
       <div className="px-4">
-        <MarketStatus status={status} lastCheckedAt={lastCheckedAt} refreshing={refreshing} onRefresh={refresh} t={t} lang={lang} />
+        <MarketStatus status={status} lastCheckedAt={lastCheckedAt} refreshing={refreshing} onRefresh={refresh} t={t} />
       </div>
       {loading ? (
         <div className="px-4"><OfferSkeletonList count={3} /></div>
@@ -119,7 +118,7 @@ export default function MarketMerchant() {
           <Card className="mk-card space-y-2">
             <div className="flex items-start justify-between gap-2">
               <h2 className="text-lg font-bold leading-snug">{entry.merchant}</h2>
-              <MerchantVerifiedBadge m={entry} t={t} lang={lang} />
+              <MerchantVerifiedBadge m={entry} t={t} />
             </div>
             <p className="text-sm text-gray-400">
               {t('merchants.offers', { count: entry.offerCount })}
@@ -142,7 +141,7 @@ export default function MarketMerchant() {
             <section key={g.category} aria-label={t(`section.${g.category}`)} data-testid="merchant-category-group">
               <h2 className="text-base font-semibold mb-3">{t(`section.${g.category}`)}</h2>
               <div className="space-y-3">
-                {g.offers.map((o) => <OfferCard key={o.id} o={o} t={t} lang={lang} />)}
+                {g.offers.map((o) => <OfferCard key={o.id} o={o} t={t} />)}
               </div>
             </section>
           ))}
@@ -155,7 +154,6 @@ export default function MarketMerchant() {
           </Card>
         </div>
       )}
-      <LocationSheet open={locOpen} onClose={() => setLocOpen(false)} t={t} location={location} setLocation={setLocation} />
     </div>
   );
 }

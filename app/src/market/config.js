@@ -31,22 +31,9 @@ export const PRODUCT_CATEGORIES = Object.freeze([
   { id: 'real-estate', icon: 'Building2' },
 ]);
 
-// Countries the location selector offers, each with its currency. The choice is a per-phone
-// preference only; no source tags offers by country or currency yet.
-export const LOCATIONS = Object.freeze([
-  { country: 'US', label: 'United States', currency: 'USD' },
-  { country: 'AE', label: 'United Arab Emirates', currency: 'AED' },
-  { country: 'SA', label: 'Saudi Arabia', currency: 'SAR' },
-  { country: 'EG', label: 'Egypt', currency: 'EGP' },
-  { country: 'DZ', label: 'Algeria', currency: 'DZD' },
-  { country: 'GB', label: 'United Kingdom', currency: 'GBP' },
-  { country: 'TR', label: 'Türkiye', currency: 'TRY' },
-  { country: 'FR', label: 'France', currency: 'EUR' },
-  { country: 'DE', label: 'Germany', currency: 'EUR' },
-  { country: 'CA', label: 'Canada', currency: 'CAD' },
-]);
-
-export const locationByCountry = (code) => LOCATIONS.find((l) => l.country === code) || LOCATIONS[0];
+// The Market serves a US audience in USD only (owner decision, 30 Nov 2026).
+export const LOCATIONS = Object.freeze([{ country: 'US', label: 'United States', currency: 'USD' }]);
+export const locationByCountry = () => LOCATIONS[0];
 
 export const AFFILIATE = Object.freeze({
   // Amazon Associates tracking ID, for example "yourname-20". Set ONLY through the

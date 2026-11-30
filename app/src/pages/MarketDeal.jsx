@@ -5,23 +5,22 @@ import { useParams } from 'react-router-dom';
 import { Tag } from 'lucide-react';
 import { Card, Empty } from '@/components/ui';
 import { useMarketDeal } from '@/market/data';
-import { useMarketScreen, MarketHeader, LocationSheet, DealDetails, OfferSkeleton, MarketStatus } from '@/market/ui';
+import { useMarketScreen, MarketHeader, DealDetails, OfferSkeleton, MarketStatus } from '@/market/ui';
 
 export default function MarketDeal() {
   const { id } = useParams();
-  const { lang, t, setLang, location, setLocation } = useMarketScreen();
-  const [locOpen, setLocOpen] = useState(false);
+  const { t } = useMarketScreen();
   const { loading, offer, failed, status, lastCheckedAt, refreshing, refresh } = useMarketDeal(id);
   return (
     <div className="mk-root">
-      <MarketHeader title={t('market.title')} subtitle={t('market.subtitle')} t={t} lang={lang} setLang={setLang} location={location} onLocation={() => setLocOpen(true)} />
+      <MarketHeader title={t('market.title')} subtitle={t('market.subtitle')} t={t} />
       <div className="px-4">
-        <MarketStatus status={status} lastCheckedAt={lastCheckedAt} refreshing={refreshing} onRefresh={refresh} t={t} lang={lang} />
+        <MarketStatus status={status} lastCheckedAt={lastCheckedAt} refreshing={refreshing} onRefresh={refresh} t={t} />
       </div>
       {loading ? (
         <div className="px-4"><OfferSkeleton /></div>
       ) : offer ? (
-        <DealDetails o={offer} t={t} lang={lang} />
+        <DealDetails o={offer} t={t} />
       ) : (
         <div className="px-4">
           <Card data-testid="market-deal-missing">
@@ -29,7 +28,6 @@ export default function MarketDeal() {
           </Card>
         </div>
       )}
-      <LocationSheet open={locOpen} onClose={() => setLocOpen(false)} t={t} location={location} setLocation={setLocation} />
     </div>
   );
 }

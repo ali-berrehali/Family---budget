@@ -1,5 +1,5 @@
 // Family Market — Search: by product, with category, discount, price-range and merchant
-// filters, plus country/currency as the location preference. Filters only use real offer
+// filters (US, USD). Filters only use real offer
 // fields; a chosen product category honestly matches nothing yet (offers carry no
 // product-category tag — see src/market/data.js). No sources configured means an honest
 // empty state, never invented results.
@@ -7,17 +7,16 @@ import React, { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search as SearchIcon, SlidersHorizontal } from 'lucide-react';
 import { Card, Empty, Chip, Field, Input, Select } from '@/components/ui';
-import { CATEGORIES, PRODUCT_CATEGORIES, LOCATIONS, locationByCountry } from '@/market/config';
+import { CATEGORIES, PRODUCT_CATEGORIES } from '@/market/config';
 import { useMarketOffers, filterOffers, merchantsOf } from '@/market/data';
 import {
-  useMarketScreen, MarketHeader, MarketSearchBar, LocationSheet, Disclosure,
+  useMarketScreen, MarketHeader, MarketSearchBar, Disclosure,
   OfferCard, OfferSkeletonList, MarketStatus,
 } from '@/market/ui';
 
 export default function MarketSearch() {
-  const { lang, t, setLang, location, setLocation } = useMarketScreen();
+  const { t } = useMarketScreen();
   const [params, setParams] = useSearchParams();
-  const [locOpen, setLocOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [section, setSection] = useState('');
   const [productCategory, setProductCategory] = useState(params.get('pc') || '');
@@ -47,7 +46,7 @@ export default function MarketSearch() {
 
   return (
     <div className="mk-root">
-      <MarketHeader title={t('search.title')} subtitle={t('search.subtitle')} t={t} lang={lang} setLang={setLang} location={location} onLocation={() => setLocOpen(true)} />
+      <MarketHeader title={t('search.title')} subtitle={t('search.subtitle')} t={t} />
       <div className="px-4 space-y-3">
         <MarketSearchBar t={t} initial={q} onSubmit={(v) => setParams(v.trim() ? { q: v.trim() } : {})} />
         <div className="flex items-center gap-2">
@@ -104,23 +103,10 @@ export default function MarketSearch() {
                 {merchants.map((m) => <option key={m} value={m}>{m}</option>)}
               </Select>
             </Field>
-            <Field label={`${t('market.country')} / ${t('market.currency')}`}>
-              <Select
-                value={location.country}
-                onChange={(e) => {
-                  const found = locationByCountry(e.target.value);
-                  setLocation({ country: found.country, currency: found.currency });
-                }}
-                aria-label={t('market.country')}
-              >
-                {LOCATIONS.map((l) => <option key={l.country} value={l.country}>{l.country} — {l.currency}</option>)}
-              </Select>
-            </Field>
-            <p className="text-xs text-gray-500">{t('search.locationNote')}</p>
           </Card>
         )}
 
-        <MarketStatus status={status} lastCheckedAt={lastCheckedAt} refreshing={refreshing} onRefresh={refresh} t={t} lang={lang} />
+        <MarketStatus status={status} lastCheckedAt={lastCheckedAt} refreshing={refreshing} onRefresh={refresh} t={t} />
 
         {loading ? (
           <OfferSkeletonList count={3} />
@@ -131,7 +117,7 @@ export default function MarketSearch() {
         ) : results.length ? (
           <div className="space-y-3">
             <p className="text-sm text-gray-400 px-1" data-testid="search-count">{results.length} {t('search.results')}</p>
-            {results.map((o) => <OfferCard key={o.id} o={o} t={t} lang={lang} />)}
+            {results.map((o) => <OfferCard key={o.id} o={o} t={t} />)}
           </div>
         ) : (
           <Card data-testid="search-empty">
@@ -140,7 +126,6 @@ export default function MarketSearch() {
         )}
         <Disclosure t={t} compact />
       </div>
-      <LocationSheet open={locOpen} onClose={() => setLocOpen(false)} t={t} location={location} setLocation={setLocation} />
     </div>
   );
 }

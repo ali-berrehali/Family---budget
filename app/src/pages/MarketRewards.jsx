@@ -15,7 +15,7 @@ import { Card, Empty, SectionTitle } from '@/components/ui';
 import { useMarketOffers, merchantsOf, useClaimedRewards } from '@/market/data';
 import { sortRewards, filterRewards, groupRewardsByMerchant, expiringSoonRewards, REWARD_TYPES } from '@/market/rewards';
 import {
-  useMarketScreen, MarketHeader, LocationSheet, Disclosure,
+  useMarketScreen, MarketHeader, Disclosure,
   OfferCard, OfferSkeletonList, MarketEmpty, MarketStatus,
 } from '@/market/ui';
 
@@ -45,8 +45,7 @@ function FilterChips({ filter, setFilter, t }) {
 }
 
 export default function MarketRewards() {
-  const { lang, t, setLang, location, setLocation } = useMarketScreen();
-  const [locOpen, setLocOpen] = useState(false);
+  const { t } = useMarketScreen();
   const [filter, setFilter] = useState('all');
   const [merchant, setMerchant] = useState('');
   const [type, setType] = useState('');
@@ -88,9 +87,9 @@ export default function MarketRewards() {
 
   return (
     <div className="mk-root">
-      <MarketHeader title={t('rewards.title')} subtitle={t('rewards.subtitle')} t={t} lang={lang} setLang={setLang} location={location} onLocation={() => setLocOpen(true)} />
+      <MarketHeader title={t('rewards.title')} subtitle={t('rewards.subtitle')} t={t} />
       <div className="px-4 space-y-5">
-        <MarketStatus status={status} lastCheckedAt={lastCheckedAt} refreshing={refreshing} onRefresh={refresh} t={t} lang={lang} />
+        <MarketStatus status={status} lastCheckedAt={lastCheckedAt} refreshing={refreshing} onRefresh={refresh} t={t} />
         {/* No balance is ever shown here: no points program is connected, so there is no
             balance to display — only this note. A numeric balance would be invented. */}
         <Card className="mk-card text-center py-6" data-testid="rewards-no-balance">
@@ -155,7 +154,7 @@ export default function MarketRewards() {
                       <div className="space-y-3">
                         {soon.map((o) => (
                           <div key={o.id} className="space-y-2">
-                            <OfferCard o={o} t={t} lang={lang} />
+                            <OfferCard o={o} t={t} />
                             <Card className="text-sm text-gray-300 space-y-1">
                               <p className="flex items-center gap-1.5 font-medium text-white">
                                 {o.merchant} · {o.source.name}
@@ -173,7 +172,7 @@ export default function MarketRewards() {
                       <div className="space-y-3">
                         {g.rewards.map((o) => (
                           <div key={o.id} className="space-y-2">
-                            <OfferCard o={o} t={t} lang={lang} />
+                            <OfferCard o={o} t={t} />
                             <Card className="text-sm text-gray-300 space-y-1">
                               <p className="flex items-center gap-1.5 font-medium text-white">
                                 {o.merchant} · {o.source.name}
@@ -227,7 +226,6 @@ export default function MarketRewards() {
 
         <Disclosure t={t} compact />
       </div>
-      <LocationSheet open={locOpen} onClose={() => setLocOpen(false)} t={t} location={location} setLocation={setLocation} />
     </div>
   );
 }

@@ -2,7 +2,7 @@
 // No browser needed. The react-dependent modules (data.js, favorites.js) are loaded
 // dynamically so the pure checks still run without node_modules (run `npm ci` first for full coverage).
 import fs from 'node:fs';
-import { STRINGS, t, marketLang, marketDir } from '../src/market/i18n.js';
+import { STRINGS, t } from '../src/market/i18n.js';
 import { MARKET_ENABLED, MARKET_DEMO, CATEGORIES, PRODUCT_CATEGORIES, LOCATIONS, locationByCountry } from '../src/market/config.js';
 import { validateOffer, visibleOffers } from '../src/market/offers.js';
 import { DEMO_OFFERS, demoOffers, demoDeal } from '../src/market/demo.js';
@@ -17,24 +17,31 @@ try { fav = await import('../src/market/favorites.js'); } catch { console.log('S
 
 console.log('Family Market design (phase 2)\n');
 
-// ---- i18n: both languages complete ----
+// ---- strings: English only (owner decision, 30 Nov 2026: US audience, no Arabic, no RTL) ----
 const enKeys = Object.keys(STRINGS.en).sort();
-const arKeys = Object.keys(STRINGS.ar).sort();
-check('i18n: EN and AR have the same keys', JSON.stringify(enKeys) === JSON.stringify(arKeys), `${enKeys.length} vs ${arKeys.length}`);
-check('i18n: no empty strings', [...enKeys].every((k) => STRINGS.en[k].trim() && STRINGS.ar[k].trim()));
-check('i18n: AR differs from EN (actually translated)', enKeys.filter((k) => STRINGS.ar[k] !== STRINGS.en[k]).length >= enKeys.length - 3, `${enKeys.filter((k) => STRINGS.ar[k] === STRINGS.en[k]).join(',')}`);
-check('t(): falls back to English for unknown language', t('xx', 'market.title') === STRINGS.en['market.title']);
-check('t(): falls back to the key when missing', t('en', 'no.such.key') === 'no.such.key');
-check('t(): interpolates {vars}', t('en', 'coupons.instructions', { merchant: 'Shop' }).includes('Shop'));
-check('marketLang(): ar only for ar, else en', marketLang({ marketLang: 'ar' }) === 'ar' && marketLang({ marketLang: 'en' }) === 'en' && marketLang({}) === 'en' && marketLang() === 'en');
-check('marketDir(): ar -> rtl, en -> ltr', marketDir('ar') === 'rtl' && marketDir('en') === 'ltr');
+check('strings: English is the only language', JSON.stringify(Object.keys(STRINGS)) === '["en"]');
+check('strings: no empty strings', enKeys.every((k) => STRINGS.en[k].trim()));
+check('strings: no Arabic script anywhere', !/[\u0600-\u06FF]/.test(JSON.stringify(STRINGS)));
+check('t(): falls back to the key when missing', t('no.such.key') === 'no.such.key');
+check('t(): interpolates {vars}', t('coupons.instructions', { merchant: 'Shop' }).includes('Shop'));
+check('t(): interpolates a var used twice', t('x {a} y {a}', { a: 'Z' }) === 'x Z y Z');
+check('t(): does not need String.prototype.replaceAll (old Android WebViews)', (() => {
+  const orig = String.prototype.replaceAll;
+  try { delete String.prototype.replaceAll; return t('coupons.instructions', { merchant: 'Shop' }).includes('Shop'); }
+  catch { return false; } finally { String.prototype.replaceAll = orig; }
+})());
+check('no language toggle or RTL handling in Market code', (() => {
+  const pages = new URL('../src/pages/', import.meta.url);
+  const files = [new URL('../src/market/ui.jsx', import.meta.url), ...fs.readdirSync(pages).filter((f) => f.startsWith('Market')).map((f) => new URL(f, pages))];
+  return files.every((f) => { const src = fs.readFileSync(f, 'utf8'); return !/marketLang|marketDir|setLang|'rtl'|setAttribute\('dir'/.test(src) && !/[\u0600-\u06FF]/.test(src); });
+})());
 
 // ---- config: sections untouched, taxonomy + locations present ----
 check('MARKET_ENABLED is true', MARKET_ENABLED === true);
 check('MARKET_DEMO is off by default', MARKET_DEMO === false);
 check('the 9 sections are unchanged (ids and order)', JSON.stringify(CATEGORIES.map((c) => c.id)) === JSON.stringify(['deals', 'discounts', 'coupons', 'flash', 'amazon', 'affiliate', 'rewards', 'property', 'merchants']));
 check('product taxonomy has exactly the 10 prompt categories', JSON.stringify(PRODUCT_CATEGORIES.map((c) => c.id)) === JSON.stringify(['electronics', 'home-kitchen', 'computers', 'furniture', 'baby-kids', 'beauty', 'fashion', 'sports', 'travel', 'real-estate']));
-check('locations include US/USD default and DZ/DZD', locationByCountry('US').currency === 'USD' && locationByCountry('DZ').currency === 'DZD' && locationByCountry('XX').country === 'US');
+check('location is US/USD only', LOCATIONS.length === 1 && LOCATIONS[0].country === 'US' && LOCATIONS[0].currency === 'USD' && locationByCountry('XX').currency === 'USD');
 
 // ---- demo: sample content, valid, clearly flagged, gated ----
 check('demo: every offer is flagged demo', DEMO_OFFERS.length > 0 && DEMO_OFFERS.every((o) => o.demo === true), `${DEMO_OFFERS.length} offers`);

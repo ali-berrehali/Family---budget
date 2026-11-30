@@ -1,7 +1,7 @@
 // Family Market: deals, coupons, affiliate offers, rewards and property deals in one place.
 // Offers only appear from configured, real sources (see src/market/sources.js). Until then every section shows an
 // honest empty state. Property deals reuse the existing Find a home board instead of keeping a second copy.
-// Phase 2: full home (search, location, section previews), per-section pages, translated UI (EN/AR + RTL).
+// Phase 2: full home (search, section previews), per-section pages. English only (US, USD).
 import React, { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
@@ -13,7 +13,7 @@ import { CATEGORIES, categoryById } from '@/market/config';
 import { useMarketOffers, useOnline, newestCacheTime } from '@/market/data';
 import { MerchantDirectory } from './MarketMerchants';
 import {
-  useMarketScreen, MarketHeader, MarketSearchBar, LocationSheet, Disclosure, AmazonDisclosure,
+  useMarketScreen, MarketHeader, MarketSearchBar, Disclosure, AmazonDisclosure,
   AffiliateDisclosureForOffers, AffiliateGeneralDisclosure,
   OfferCard, OfferSkeletonList, MarketEmpty, MarketStatus, SectionPreview, CouponExpiryAlert,
 } from '@/market/ui';
@@ -64,18 +64,18 @@ function About({ t }) {
 // rent is shown only when the source provided it and it is fresh (< 24h): a stale
 // price is hidden and the offer stays, an expired offer is auto-hidden (engine rules).
 // The area is shown exactly as the source provided it, never invented.
-function PropertySection({ t, lang }) {
+function PropertySection({ t }) {
   const { loading, offers, failed, status, lastCheckedAt, refreshing, refresh } = useMarketOffers({ category: 'property' });
   return (
     <div className="px-4 space-y-5">
       <PropertyDeals t={t} />
       <section aria-label={t('property.offers')}>
-        <MarketStatus status={status} lastCheckedAt={lastCheckedAt} refreshing={refreshing} onRefresh={refresh} t={t} lang={lang} />
+        <MarketStatus status={status} lastCheckedAt={lastCheckedAt} refreshing={refreshing} onRefresh={refresh} t={t} />
         {loading ? (
           <OfferSkeletonList count={2} />
         ) : offers.length ? (
           <div className="space-y-3">
-            {offers.map((o) => <OfferCard key={o.id} o={o} t={t} lang={lang} />)}
+            {offers.map((o) => <OfferCard key={o.id} o={o} t={t} />)}
           </div>
         ) : (
           <p className="text-sm text-gray-400 px-1" data-testid="property-no-offers">{t('property.noOffers')}</p>
@@ -85,25 +85,25 @@ function PropertySection({ t, lang }) {
   );
 }
 
-function CategoryView({ cat, t, lang }) {
-  if (cat.id === 'property') return <PropertySection t={t} lang={lang} />;
-  if (cat.id === 'merchants') return <MerchantDirectory t={t} lang={lang} />;
-  return <StandardCategoryView cat={cat} t={t} lang={lang} />;
+function CategoryView({ cat, t }) {
+  if (cat.id === 'property') return <PropertySection t={t} />;
+  if (cat.id === 'merchants') return <MerchantDirectory t={t} />;
+  return <StandardCategoryView cat={cat} t={t} />;
 }
 
-function StandardCategoryView({ cat, t, lang }) {
+function StandardCategoryView({ cat, t }) {
   const { loading, offers, failed, status, lastCheckedAt, refreshing, refresh } = useMarketOffers({ category: cat.id });
 
   return (
     <div className="px-4 space-y-3">
       <Disclosure t={t} compact />
-      <MarketStatus status={status} lastCheckedAt={lastCheckedAt} refreshing={refreshing} onRefresh={refresh} t={t} lang={lang} />
+      <MarketStatus status={status} lastCheckedAt={lastCheckedAt} refreshing={refreshing} onRefresh={refresh} t={t} />
       {cat.id === 'amazon' && offers.length > 0 && <AmazonDisclosure t={t} />}
       {cat.id === 'affiliate' && offers.length > 0 && <AffiliateDisclosureForOffers offers={offers} t={t} />}
       {loading ? (
         <OfferSkeletonList count={3} />
       ) : offers.length ? (
-        offers.map((o) => <OfferCard key={o.id} o={o} t={t} lang={lang} />)
+        offers.map((o) => <OfferCard key={o.id} o={o} t={t} />)
       ) : (
         <MarketEmpty icon={SECTION_ICONS[cat.id]} t={t} text={cat.blurb + ' ' + t('states.emptySection')} failed={failed > 0} offline={status === 'offline'} onRetry={refresh} />
       )}
@@ -111,7 +111,7 @@ function StandardCategoryView({ cat, t, lang }) {
   );
 }
 
-function MarketHome({ t, lang, setLang, location, onLocation }) {
+function MarketHome({ t }) {
   const [homeTick, setHomeTick] = useState(0);
   const online = useOnline();
   const lastChecked = newestCacheTime();
@@ -120,13 +120,13 @@ function MarketHome({ t, lang, setLang, location, onLocation }) {
   const homeStatus = !online ? (lastChecked ? 'offline' : 'empty') : (lastChecked ? 'ready' : 'empty');
   return (
     <div className="mk-root">
-      <MarketHeader title={t('market.title')} subtitle={t('market.subtitle')} t={t} lang={lang} setLang={setLang} location={location} onLocation={onLocation} />
+      <MarketHeader title={t('market.title')} subtitle={t('market.subtitle')} t={t} />
       <div className="px-4 space-y-5">
         <MarketSearchBar t={t} />
         <Disclosure t={t} compact />
         <AffiliateGeneralDisclosure t={t} />
-        <MarketStatus status={homeStatus} lastCheckedAt={lastChecked} refreshing={false} onRefresh={() => setHomeTick((x) => x + 1)} t={t} lang={lang} />
-        <CouponExpiryAlert t={t} lang={lang} />
+        <MarketStatus status={homeStatus} lastCheckedAt={lastChecked} refreshing={false} onRefresh={() => setHomeTick((x) => x + 1)} t={t} />
+        <CouponExpiryAlert t={t} />
         <div className="grid grid-cols-3 gap-2" data-testid="market-categories">
           {CATEGORIES.map((k) => (
             <Link key={k.id} to={`/market?c=${k.id}`} className="flex flex-col items-start gap-2 rounded-2xl bg-card border border-line p-3 active:scale-[.98] transition">
@@ -136,12 +136,12 @@ function MarketHome({ t, lang, setLang, location, onLocation }) {
           ))}
         </div>
 
-        <SectionPreview categoryId="deals" title={t('home.best')} icon={Flame} t={t} lang={lang} to="/market?c=deals" reloadKey={homeTick} />
-        <SectionPreview categoryId="deals" title={t('home.hot')} icon={Flame} t={t} lang={lang} to="/market?c=deals" sort="hot" reloadKey={homeTick} />
-        <SectionPreview categoryId="flash" title={t('home.flash')} icon={Zap} t={t} lang={lang} to="/market?c=flash" reloadKey={homeTick} />
-        <SectionPreview categoryId="coupons" title={t('home.coupons')} icon={Ticket} t={t} lang={lang} to="/market/coupons" reloadKey={homeTick} />
-        <SectionPreview categoryId="amazon" title={t('home.amazon')} icon={ShoppingCart} t={t} lang={lang} to="/market?c=amazon" reloadKey={homeTick} />
-        <SectionPreview categoryId="rewards" title={t('home.rewards')} icon={Gift} t={t} lang={lang} to="/market/rewards" reloadKey={homeTick} />
+        <SectionPreview categoryId="deals" title={t('home.best')} icon={Flame} t={t} to="/market?c=deals" reloadKey={homeTick} />
+        <SectionPreview categoryId="deals" title={t('home.hot')} icon={Flame} t={t} to="/market?c=deals" sort="hot" reloadKey={homeTick} />
+        <SectionPreview categoryId="flash" title={t('home.flash')} icon={Zap} t={t} to="/market?c=flash" reloadKey={homeTick} />
+        <SectionPreview categoryId="coupons" title={t('home.coupons')} icon={Ticket} t={t} to="/market/coupons" reloadKey={homeTick} />
+        <SectionPreview categoryId="amazon" title={t('home.amazon')} icon={ShoppingCart} t={t} to="/market?c=amazon" reloadKey={homeTick} />
+        <SectionPreview categoryId="rewards" title={t('home.rewards')} icon={Gift} t={t} to="/market/rewards" reloadKey={homeTick} />
         <section aria-label={t('home.property')}>
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-base font-semibold">{t('home.property')}</h2>
@@ -149,7 +149,7 @@ function MarketHome({ t, lang, setLang, location, onLocation }) {
           </div>
           <PropertyDeals t={t} />
         </section>
-        <SectionPreview categoryId="merchants" title={t('home.merchants')} icon={Store} t={t} lang={lang} to="/market?c=merchants" reloadKey={homeTick} />
+        <SectionPreview categoryId="merchants" title={t('home.merchants')} icon={Store} t={t} to="/market?c=merchants" reloadKey={homeTick} />
 
         <div className="grid grid-cols-2 gap-2 pb-2">
           <Link to="/market/categories" className="flex items-center gap-3 rounded-2xl bg-card border border-line p-3">
@@ -172,16 +172,12 @@ function MarketHome({ t, lang, setLang, location, onLocation }) {
 
 export default function Market() {
   const [params] = useSearchParams();
-  const { lang, t, setLang, location, setLocation } = useMarketScreen();
-  const [locOpen, setLocOpen] = useState(false);
-  const openLocation = () => setLocOpen(true);
-  const sheet = <LocationSheet open={locOpen} onClose={() => setLocOpen(false)} t={t} location={location} setLocation={setLocation} />;
+  const { t } = useMarketScreen();
   if (params.get('c') === 'about') {
     return (
       <div className="mk-root">
-        <MarketHeader title={t('about.title')} subtitle={t('market.title')} t={t} lang={lang} setLang={setLang} location={location} onLocation={openLocation} />
+        <MarketHeader title={t('about.title')} subtitle={t('market.title')} t={t} />
         <About t={t} />
-        {sheet}
       </div>
     );
   }
@@ -189,16 +185,14 @@ export default function Market() {
   if (cat) {
     return (
       <div className="mk-root">
-        <MarketHeader title={t(`section.${cat.id}`)} subtitle={t('market.title')} t={t} lang={lang} setLang={setLang} location={location} onLocation={openLocation} />
-        <CategoryView cat={cat} t={t} lang={lang} />
-        {sheet}
+        <MarketHeader title={t(`section.${cat.id}`)} subtitle={t('market.title')} t={t} />
+        <CategoryView cat={cat} t={t} />
       </div>
     );
   }
   return (
     <>
-      <MarketHome t={t} lang={lang} setLang={setLang} location={location} onLocation={openLocation} />
-      {sheet}
+      <MarketHome t={t} />
     </>
   );
 }

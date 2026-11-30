@@ -16,7 +16,7 @@ import { SOURCES } from '@/market/sources';
 import { AFFILIATE_NETWORKS, validTag, tagForNetwork } from '@/market/affiliate';
 import { validAmazonTag } from '@/market/offers';
 import { useMarketOffers, useDisabledSources } from '@/market/data';
-import { useMarketScreen, MarketHeader, MarketStatus, LocationSheet } from '@/market/ui';
+import { useMarketScreen, MarketHeader, MarketStatus } from '@/market/ui';
 import {
   SOURCE_STATUS_FIELD, curatedAdminEnabled, sourceHealth, aggregateStats,
   buildInsertOffer, validateInsertOffer, applyAdminAction, INSERT_CATEGORIES,
@@ -25,11 +25,11 @@ import {
   insertCuratedOffer, listAdminOffers, listReportedOffers, setOfferHidden,
 } from '@/market/curated';
 
-const fmtTime = (iso, lang) => (iso
-  ? new Date(iso).toLocaleString(lang === 'ar' ? 'ar' : 'en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+const fmtTime = (iso) => (iso
+  ? new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
   : '');
 
-function HealthLabel({ health, t, status, lang }) {
+function HealthLabel({ health, t, status }) {
   if (health === 'ok') return <span className="text-emerald-400">{t('admin.sourceEnabled')}</span>;
   if (health === 'disabled') return <span className="text-gray-400">{t('admin.sourceDisabled')}</span>;
   if (health === 'not-configured') return <span className="text-amber-400">{t('admin.sourceNotConfigured')}</span>;
@@ -39,7 +39,7 @@ function HealthLabel({ health, t, status, lang }) {
 }
 
 // Panel 1 — configured sources with status + per-phone enable/disable + manual refresh.
-function SourcesPanel({ t, lang, onRefresh, refreshing }) {
+function SourcesPanel({ t, onRefresh, refreshing }) {
   const { disabled, isDisabled, toggle } = useDisabledSources();
   const prefs = usePrefs();
   const statuses = (prefs[SOURCE_STATUS_FIELD] && typeof prefs[SOURCE_STATUS_FIELD] === 'object')
@@ -58,12 +58,12 @@ function SourcesPanel({ t, lang, onRefresh, refreshing }) {
             <Card key={s.id} className="space-y-1">
               <div className="flex items-center justify-between gap-2">
                 <p className="font-medium capitalize">{s.id}</p>
-                <HealthLabel health={health} t={t} status={status} lang={lang} />
+                <HealthLabel health={health} t={t} status={status} />
               </div>
               {configured ? (
                 <>
                   <p className="text-xs text-gray-400">
-                    {status?.at ? t('admin.sourceLastChecked', { time: fmtTime(status.at, lang) }) : t('admin.sourceNeverChecked')}
+                    {status?.at ? t('admin.sourceLastChecked', { time: fmtTime(status.at) }) : t('admin.sourceNeverChecked')}
                     {status?.ok ? ` · ${t('admin.sourceOffers', { count: status.offers || 0 })}` : ''}
                   </p>
                   {!status?.ok && status?.error ? (
@@ -96,7 +96,7 @@ function SourcesPanel({ t, lang, onRefresh, refreshing }) {
 }
 
 // Panel 5 — live stats from the engine diagnostics + source statuses + cache.
-function StatsPanel({ t, lang, offers, hidden, lastCheckedAt }) {
+function StatsPanel({ t, offers, hidden, lastCheckedAt }) {
   const prefs = usePrefs();
   const statuses = (prefs[SOURCE_STATUS_FIELD] && typeof prefs[SOURCE_STATUS_FIELD] === 'object')
     ? prefs[SOURCE_STATUS_FIELD] : {};
@@ -112,7 +112,7 @@ function StatsPanel({ t, lang, offers, hidden, lastCheckedAt }) {
       <SectionTitle>{t('admin.stats')}</SectionTitle>
       <Card className="space-y-2 text-sm">
         <div className="flex justify-between"><span className="text-gray-400">{t('admin.liveOffers')}</span><strong data-testid="admin-live-count">{stats.live}</strong></div>
-        <div className="flex justify-between"><span className="text-gray-400">{t('admin.lastRefresh')}</span><span>{lastCheckedAt ? fmtTime(lastCheckedAt, lang) : t('admin.never')}</span></div>
+        <div className="flex justify-between"><span className="text-gray-400">{t('admin.lastRefresh')}</span><span>{lastCheckedAt ? fmtTime(lastCheckedAt) : t('admin.never')}</span></div>
         <div className="flex justify-between"><span className="text-gray-400">{t('admin.cacheAge')}</span><span>{ageText}</span></div>
         <p className="font-medium pt-1">{t('admin.hiddenReasons')}</p>
         <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
@@ -194,7 +194,7 @@ function useAdminList(loader) {
 }
 
 // Panel 2 — curated offers (approve / hide) + owner insert form.
-function CuratedPanel({ t, lang }) {
+function CuratedPanel({ t }) {
   const { loading, error, items, reload } = useAdminList(listAdminOffers);
   const [list, setList] = useState(items);
   const [actionError, setActionError] = useState('');
@@ -252,7 +252,7 @@ function CuratedPanel({ t, lang }) {
           <Empty icon={Shield} title={t('admin.curatedEmpty')} text="" />
         </Card>
       )}
-      <InsertForm t={t} lang={lang} onAdded={reload} />
+      <InsertForm t={t} onAdded={reload} />
     </section>
   );
 }
@@ -332,7 +332,7 @@ const EMPTY_FORM = {
   expiresAt: '', code: '', rewardType: 'points', rewardValue: '', area: '', image: '',
 };
 
-function InsertForm({ t, lang, onAdded }) {
+function InsertForm({ t, onAdded }) {
   const [form, setForm] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState([]);
   const [notice, setNotice] = useState('');
@@ -443,21 +443,19 @@ function InsertForm({ t, lang, onAdded }) {
 }
 
 export default function MarketAdmin() {
-  const { lang, t, setLang, location, setLocation } = useMarketScreen();
-  const [locOpen, setLocOpen] = useState(false);
+  const { t } = useMarketScreen();
   const { loading, offers, hidden, status, lastCheckedAt, refreshing, refresh } = useMarketOffers({});
   return (
     <div className="mk-root">
-      <MarketHeader title={t('admin.title')} subtitle={t('admin.subtitle')} t={t} lang={lang} setLang={setLang} location={location} onLocation={() => setLocOpen(true)} />
-      <LocationSheet open={locOpen} onClose={() => setLocOpen(false)} t={t} location={location} setLocation={setLocation} />
+      <MarketHeader title={t('admin.title')} subtitle={t('admin.subtitle')} t={t} />
       <div className="px-4 space-y-5 pb-6" data-testid="market-admin">
         <Card className="text-sm text-gray-300">
           <p>{t('admin.localNote')}</p>
         </Card>
-        <MarketStatus status={status} lastCheckedAt={lastCheckedAt} refreshing={refreshing || loading} onRefresh={refresh} t={t} lang={lang} />
-        <SourcesPanel t={t} lang={lang} onRefresh={refresh} refreshing={refreshing} />
-        <StatsPanel t={t} lang={lang} offers={offers} hidden={hidden} lastCheckedAt={lastCheckedAt} />
-        <CuratedPanel t={t} lang={lang} />
+        <MarketStatus status={status} lastCheckedAt={lastCheckedAt} refreshing={refreshing || loading} onRefresh={refresh} t={t} />
+        <SourcesPanel t={t} onRefresh={refresh} refreshing={refreshing} />
+        <StatsPanel t={t} offers={offers} hidden={hidden} lastCheckedAt={lastCheckedAt} />
+        <CuratedPanel t={t} />
         <ReportsPanel t={t} />
         <SettingsPanel t={t} />
       </div>

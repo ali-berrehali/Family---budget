@@ -1,21 +1,20 @@
-// Shared Family Market UI: header (language toggle + location), search bar, offer cards,
+// Shared Family Market UI: header, search bar, offer cards,
 // skeletons, disclosure and section previews. All Market pages use these so the design stays
 // consistent and every screen gets loading / empty / error states for free.
 // Uses the app's existing primitives (Card, PageHeader, Empty, Button, Chip, Sheet, IconTile)
 // and tokens (bg-card, border-line, text-accent) — Market adapts to the phone's chosen design.
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  Globe, MapPin, Search, Heart, Copy, Clock, ExternalLink, Info, ChevronRight, RefreshCw, WifiOff,
+  MapPin, Search, Heart, Copy, Clock, ExternalLink, Info, ChevronRight, RefreshCw, WifiOff,
   Tv, CookingPot, Laptop, Armchair, Baby, Sparkles, Shirt, Dumbbell, Plane, Building2, Store,
   ShoppingBag, FlaskConical, BadgeCheck, Check, Ticket, Gift, Share2,
 } from 'lucide-react';
 import { PageHeader, Card, Empty, Button, Chip, Sheet, SectionTitle } from '@/components/ui';
 import { IconTile } from '@/components/icons';
 import { formatMoney } from '@/components/domain/money';
-import { getPrefs, setPrefs, usePrefs } from '@/device/prefs';
-import { AFFILIATE, LOCATIONS, locationByCountry } from './config';
-import { marketLang, marketDir, t as translate } from './i18n';
+import { AFFILIATE } from './config';
+import { t } from './i18n';
 import { earnsCommission, outboundUrl } from './offers';
 import { networkById, networkForUrl, tagForNetwork, validTag, validAmazonTag } from './affiliate';
 import { hotDeals, rankOffers } from './engine';
@@ -25,30 +24,10 @@ import { useMarketOffers, useUsedCoupons, useClaimedRewards } from './data';
 import { isFavorite, toggleFavorite, useFavorites } from './favorites';
 import { dealLink, previewDealLink, shareOffer } from './share';
 
-// Per-screen hook: translated strings + document direction while on a Market screen.
-// Restores the previous dir/lang when the screen unmounts (leaving Market).
+// Per-screen hook: the Market's strings. Market is English-only (US audience, USD):
+// no language switch and no text-direction handling.
 export function useMarketScreen() {
-  const prefs = usePrefs();
-  const lang = marketLang(prefs);
-  const t = useCallback((key, vars) => translate(lang, key, vars), [lang]);
-  useEffect(() => {
-    const root = document.documentElement;
-    const prevDir = root.getAttribute('dir') || 'ltr';
-    const prevLang = root.getAttribute('lang') || 'en';
-    root.setAttribute('dir', marketDir(lang));
-    root.setAttribute('lang', lang);
-    return () => {
-      root.setAttribute('dir', prevDir);
-      root.setAttribute('lang', prevLang);
-    };
-  }, [lang]);
-  return {
-    lang,
-    t,
-    setLang: (l) => setPrefs({ marketLang: l }),
-    location: prefs.marketLocation || { country: 'US', currency: 'USD' },
-    setLocation: (loc) => setPrefs({ marketLocation: loc }),
-  };
+  return { t };
 }
 
 export function DemoBadge({ t }) {
@@ -138,14 +117,14 @@ export function ProductArt({ productCategory, className = 'h-24' }) {
   );
 }
 
-const when = (iso, lang) => new Date(iso).toLocaleString(lang === 'ar' ? 'ar' : 'en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const when = (iso) => new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 // ---------- Coupons (Phase 4) ----------
 // Verification badge. "Verified" is shown ONLY when the source confirmed the code works
 // AND that confirmation is fresh (< 24h) — couponStatus() enforces both conditions, so
 // this component never has to decide on its own. An unverified coupon is labelled as such,
 // never badged as verified.
-export function CouponStatusBadge({ o, t, lang }) {
+export function CouponStatusBadge({ o, t }) {
   const status = couponStatus(o);
   const soon = isExpiringSoon(o);
   return (
@@ -165,7 +144,7 @@ export function CouponStatusBadge({ o, t, lang }) {
         </span>
       )}
       {status === 'verified' && o.verifiedAt && (
-        <span className="text-[11px] text-gray-500">{t('coupons.verifiedText', { time: when(o.verifiedAt, lang) })}</span>
+        <span className="text-[11px] text-gray-500">{t('coupons.verifiedText', { time: when(o.verifiedAt) })}</span>
       )}
       {status === 'unverified' && <span className="text-[11px] text-gray-500">{t('coupons.notVerifiedText')}</span>}
     </span>
@@ -175,7 +154,7 @@ export function CouponStatusBadge({ o, t, lang }) {
 // One-tap copy of the coupon code + "used" state + redemption instructions. Used by
 // OfferCard and DealDetails so a coupon behaves the same everywhere. Copy feedback and
 // expiry are announced to screen readers (role="status", aria-live polite).
-export function CouponCodeBlock({ o, t, lang, showInstructions }) {
+export function CouponCodeBlock({ o, t, showInstructions }) {
   const [copied, setCopied] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
   const { isUsed, markUsed } = useUsedCoupons();
@@ -187,7 +166,7 @@ export function CouponCodeBlock({ o, t, lang, showInstructions }) {
   };
   return (
     <div className="space-y-1.5">
-      <CouponStatusBadge o={o} t={t} lang={lang} />
+      <CouponStatusBadge o={o} t={t} />
       <div className="flex items-center gap-2">
         <button
           onClick={onCopy}
@@ -228,7 +207,7 @@ export function CouponCodeBlock({ o, t, lang, showInstructions }) {
 // the market opens. In-app only — no push infrastructure. Favorites are session-only
 // (Phase 2), so this only ever lists coupons saved on this visit. Renders nothing when
 // there is nothing expiring soon.
-export function CouponExpiryAlert({ t, lang }) {
+export function CouponExpiryAlert({ t }) {
   const favIds = useFavorites();
   const { loading, offers } = useMarketOffers({});
   if (loading) return null;
@@ -246,7 +225,7 @@ export function CouponExpiryAlert({ t, lang }) {
               <li key={o.id} className="text-sm flex items-center justify-between gap-2">
                 <Link to={`/market/deal/${o.id}`} className="min-w-0 truncate text-accent">{o.title}</Link>
                 <span className="text-amber-400 whitespace-nowrap text-xs">
-                  {t('deal.expires')} {new Date(o.expiresAt).toLocaleDateString(lang === 'ar' ? 'ar' : 'en-US', { month: 'short', day: 'numeric' })}
+                  {t('deal.expires')} {new Date(o.expiresAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                 </span>
               </li>
             ))}
@@ -308,7 +287,7 @@ export function RewardProgress({ o, t }) {
 // steps). Undo removes the claimed mark. Claim state is announced to screen readers
 // (role="status", aria-live polite). The claim is per-phone only — redeeming happens
 // at the merchant, never in this app.
-export function RewardClaimBlock({ o, t, lang, showInstructions }) {
+export function RewardClaimBlock({ o, t, showInstructions }) {
   const [copied, setCopied] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
   const { isClaimed, markClaimed, unmarkClaimed } = useClaimedRewards();
@@ -383,7 +362,7 @@ export function RewardClaimBlock({ o, t, lang, showInstructions }) {
 // merchant AND that confirmation is fresh (< 24h) — merchants.js enforces both
 // conditions, so this component never has to decide on its own. An unverified merchant
 // is labelled as such, never badged as verified.
-export function MerchantVerifiedBadge({ m, t, lang }) {
+export function MerchantVerifiedBadge({ m, t }) {
   if (!m.verified) {
     return (
       <span className="mk-badge-unverified" data-testid="merchant-unverified">
@@ -397,7 +376,7 @@ export function MerchantVerifiedBadge({ m, t, lang }) {
         <BadgeCheck className="w-3.5 h-3.5" aria-hidden="true" /> {t('merchants.verified')}
       </span>
       {m.verifiedAt && (
-        <span className="text-[11px] text-gray-500">{t('merchants.verifiedText', { time: when(m.verifiedAt, lang) })}</span>
+        <span className="text-[11px] text-gray-500">{t('merchants.verifiedText', { time: when(m.verifiedAt) })}</span>
       )}
     </span>
   );
@@ -407,7 +386,7 @@ export function MerchantVerifiedBadge({ m, t, lang }) {
 // from the merchant's own offer URLs — never invented) and verification badge. The
 // whole card links to the merchant page (or `to`, for the preview route). Demo entries
 // carry the demo badge.
-export function MerchantCard({ m, t, lang, to }) {
+export function MerchantCard({ m, t, to }) {
   return (
     <Card data-testid="merchant" className="mk-card mk-fade-up">
       <Link to={to || `/market/merchant/${encodeURIComponent(m.merchant)}`} className="flex items-start gap-3" aria-label={m.merchant}>
@@ -423,14 +402,14 @@ export function MerchantCard({ m, t, lang, to }) {
         <ChevronRight className="w-5 h-5 text-gray-500 shrink-0" aria-hidden="true" />
       </Link>
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
-        <MerchantVerifiedBadge m={m} t={t} lang={lang} />
+        <MerchantVerifiedBadge m={m} t={t} />
         {m.demo ? <DemoBadge t={t} /> : null}
       </div>
     </Card>
   );
 }
 
-export function OfferCard({ o, t, lang }) {
+export function OfferCard({ o, t }) {
   useFavorites(); // re-render this card when favorites change
   const href = outboundUrl(o, AFFILIATE);
   const paid = earnsCommission(o, AFFILIATE);
@@ -467,19 +446,19 @@ export function OfferCard({ o, t, lang }) {
         <div className="mt-2 flex items-baseline gap-2">
           <span className="text-xl font-bold mk-price">{formatMoney(o.priceCents, '$')}</span>
           {o.listPriceCents != null && <span className="text-sm text-gray-500 line-through">{formatMoney(o.listPriceCents, '$')}</span>}
-          <span className="text-[11px] text-gray-500">{t('deal.checked')} {when(o.priceCheckedAt, lang)}</span>
+          <span className="text-[11px] text-gray-500">{t('deal.checked')} {when(o.priceCheckedAt)}</span>
         </div>
       )}
       {o.category === 'rewards' && (
         <p className="mt-2 text-xl font-bold mk-price" data-testid="reward-value">{rewardValueText(o, t)}</p>
       )}
       {o.category === 'rewards' && (
-        <div className="mt-2"><RewardClaimBlock o={o} t={t} lang={lang} /></div>
+        <div className="mt-2"><RewardClaimBlock o={o} t={t} /></div>
       )}
       {o.category === 'coupons' && o.code && (
-        <div className="mt-2"><CouponCodeBlock o={o} t={t} lang={lang} /></div>
+        <div className="mt-2"><CouponCodeBlock o={o} t={t} /></div>
       )}
-      {o.expiresAt && <p className="mt-2 text-xs text-amber-400 flex items-center gap-1"><Clock className="w-3.5 h-3.5" aria-hidden="true" /> {t('deal.expires')} {when(o.expiresAt, lang)}</p>}
+      {o.expiresAt && <p className="mt-2 text-xs text-amber-400 flex items-center gap-1"><Clock className="w-3.5 h-3.5" aria-hidden="true" /> {t('deal.expires')} {when(o.expiresAt)}</p>}
       {href && (
         <a href={href} target="_blank" rel="sponsored noopener noreferrer" aria-label={t('deal.visitStoreLabel', { merchant: o.merchant })} className="mt-3 flex items-center justify-center gap-1.5 rounded-lg bg-teal-500 py-2 text-sm font-semibold text-white">
           {t('deal.visitStore')} <ExternalLink className="w-4 h-4" aria-hidden="true" />
@@ -525,7 +504,7 @@ export function ShareOfferButton({ o, t }) {
 }
 
 // Full deal details: image area, prices, coupon, expiration, merchant, disclosure, Visit Store.
-export function DealDetails({ o, t, lang }) {
+export function DealDetails({ o, t }) {
   useFavorites();
   const href = outboundUrl(o, AFFILIATE);
   const paid = earnsCommission(o, AFFILIATE);
@@ -564,20 +543,20 @@ export function DealDetails({ o, t, lang }) {
             {o.pctOff ? <span className="mk-badge-gold">{o.pctOff}% {t('deal.off')}</span> : null}
           </div>
         )}
-        {o.priceCheckedAt && <p className="text-xs text-gray-500">{t('deal.checked')} {when(o.priceCheckedAt, lang)}</p>}
+        {o.priceCheckedAt && <p className="text-xs text-gray-500">{t('deal.checked')} {when(o.priceCheckedAt)}</p>}
         {o.category === 'rewards' && (
           <div className="space-y-1.5">
             <p className="text-3xl font-bold mk-price" data-testid="reward-value">{rewardValueText(o, t)}</p>
-            <RewardClaimBlock o={o} t={t} lang={lang} showInstructions />
+            <RewardClaimBlock o={o} t={t} showInstructions />
           </div>
         )}
         {o.category === 'coupons' && o.code && (
           <div className="space-y-1.5">
             <p className="text-sm text-gray-400">{t('deal.couponCode')}</p>
-            <CouponCodeBlock o={o} t={t} lang={lang} showInstructions />
+            <CouponCodeBlock o={o} t={t} showInstructions />
           </div>
         )}
-        {o.expiresAt && <p className="text-sm text-amber-400 flex items-center gap-1.5"><Clock className="w-4 h-4" aria-hidden="true" /> {t('deal.expires')} {when(o.expiresAt, lang)}</p>}
+        {o.expiresAt && <p className="text-sm text-amber-400 flex items-center gap-1.5"><Clock className="w-4 h-4" aria-hidden="true" /> {t('deal.expires')} {when(o.expiresAt)}</p>}
         <Disclosure t={t} />
         {href && (
           <a href={href} target="_blank" rel="sponsored noopener noreferrer" aria-label={t('deal.visitStoreLabel', { merchant: o.merchant })} className="flex items-center justify-center gap-1.5 rounded-xl bg-teal-500 py-3 text-base font-semibold text-white">
@@ -609,8 +588,8 @@ export function OfferSkeletonList({ count = 3 }) {
 // offline / error / stale note. The note lives in a role="status" region (aria-live polite)
 // so screen readers announce updates. One row per screen, never per section; `compact`
 // renders nothing while everything is fine (used inside home sections).
-export function MarketStatus({ status, lastCheckedAt, refreshing, onRefresh, t, lang, compact }) {
-  const when = (iso) => (iso ? new Date(iso).toLocaleString(lang === 'ar' ? 'ar' : 'en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '');
+export function MarketStatus({ status, lastCheckedAt, refreshing, onRefresh, t, compact }) {
+  const when = (iso) => (iso ? new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '');
   const note =
     refreshing ? t('engine.refreshing') :
     status === 'offline' ? (lastCheckedAt ? t('engine.offlineText', { time: when(lastCheckedAt) }) : t('engine.offlineEmpty')) :
@@ -665,19 +644,19 @@ export function MarketEmpty({ icon, title, text, failed, offline, onRetry, t }) 
 // sort: 'ranked' (engine order: biggest discount, freshest check, ending soonest) or 'hot'
 // (verified discounts of at least 20%, same order). reloadKey lets the home refresh all
 // sections at once; the local tick retries just this section.
-export function SectionPreview({ categoryId, title, icon: Icon, t, lang, to, limit = 3, sort = 'ranked', reloadKey = 0 }) {
+export function SectionPreview({ categoryId, title, icon: Icon, t, to, limit = 3, sort = 'ranked', reloadKey = 0 }) {
   const [tick, setTick] = useState(0);
   const { loading, offers, failed, status, lastCheckedAt, refreshing, refresh } = useMarketOffers({ category: categoryId, reload: tick + reloadKey });
   const shown = sort === 'hot' ? hotDeals(offers, limit) : rankOffers(offers).slice(0, limit);
   return (
     <section aria-label={title}>
       <SectionTitle action={<Link to={to} className="text-sm text-accent flex items-center gap-0.5">{t('market.seeAll')} <ChevronRight className="w-4 h-4" aria-hidden="true" /></Link>}>{title}</SectionTitle>
-      <MarketStatus status={status} lastCheckedAt={lastCheckedAt} refreshing={refreshing} onRefresh={refresh} t={t} lang={lang} compact />
+      <MarketStatus status={status} lastCheckedAt={lastCheckedAt} refreshing={refreshing} onRefresh={refresh} t={t} compact />
       {loading ? (
         <OfferSkeletonList count={2} />
       ) : offers.length ? (
         <div className="space-y-3">
-          {shown.map((o) => <OfferCard key={o.id} o={o} t={t} lang={lang} />)}
+          {shown.map((o) => <OfferCard key={o.id} o={o} t={t} />)}
           {categoryId === 'amazon' && <AmazonDisclosure t={t} />}
         </div>
       ) : (
@@ -690,14 +669,12 @@ export function SectionPreview({ categoryId, title, icon: Icon, t, lang, to, lim
 // "Market" section on the app Home (Phase 10): the engine's top live deals,
 // surfaced here only, with a "See all" link to #/market. The honest empty state
 // comes from SectionPreview — with no sources configured it shows no offers, never
-// fake ones. The section follows the Market language the user chose (default
-// English, the same as the rest of Home); useMarketScreen sets the document
-// direction from that preference while Home is shown, exactly as on Market screens.
+// fake ones. English only, like the rest of Home.
 export function HomeMarketSection() {
-  const { lang, t } = useMarketScreen();
+  const { t } = useMarketScreen();
   return (
     <div data-testid="home-market">
-      <SectionPreview categoryId="deals" title={t('integration.homeSection')} icon={ShoppingBag} t={t} lang={lang} to="/market" limit={3} />
+      <SectionPreview categoryId="deals" title={t('integration.homeSection')} icon={ShoppingBag} t={t} to="/market" limit={3} />
     </div>
   );
 }
@@ -729,70 +706,14 @@ export function MarketSearchBar({ t, initial = '', onSubmit }) {
   );
 }
 
-export function LocationSheet({ open, onClose, t, location, setLocation }) {
-  return (
-    <Sheet open={open} onClose={onClose} title={t('market.location')}>
-      <div className="space-y-2" data-testid="market-location-sheet">
-        {LOCATIONS.map((l) => {
-          const active = location.country === l.country;
-          return (
-            <button
-              key={l.country}
-              type="button"
-              onClick={() => { setLocation({ country: l.country, currency: l.currency }); onClose(); }}
-              className={`w-full flex items-center justify-between rounded-xl border px-3 py-3 text-start ${active ? 'border-accent bg-accent/10' : 'border-line bg-primary'}`}
-              aria-pressed={active}
-            >
-              <span>
-                <span className="block font-medium">{l.label} ({l.country})</span>
-                <span className="block text-xs text-gray-400">{t('market.currency')}: {l.currency}</span>
-              </span>
-              {active ? <span className="text-accent text-sm font-bold">✓</span> : null}
-            </button>
-          );
-        })}
-      </div>
-    </Sheet>
-  );
+// Market header: back button + title. English-only, US/USD only — no language
+// toggle and no location picker.
+export function MarketHeader({ title, subtitle }) {
+  return <PageHeader title={title} subtitle={subtitle} />;
 }
 
-// Market header: back button + title + language toggle + location button.
-export function MarketHeader({ title, subtitle, t, lang, setLang, location, onLocation }) {
-  return (
-    <PageHeader
-      title={title}
-      subtitle={subtitle}
-      right={(
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={onLocation}
-            className="h-10 px-2.5 rounded-full bg-card border border-line flex items-center gap-1 text-sm"
-            aria-label={t('market.location')}
-            data-testid="market-location-button"
-          >
-            <MapPin className="w-4 h-4 text-gray-300" aria-hidden="true" />
-            <span className="font-medium">{location.country}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}
-            className="h-10 px-3 rounded-full bg-card border border-line flex items-center gap-1.5 text-sm font-semibold"
-            aria-label={t('market.language')}
-            data-testid="market-lang-toggle"
-          >
-            <Globe className="w-4 h-4 text-gray-300" aria-hidden="true" />
-            {lang === 'ar' ? 'EN' : 'عربي'}
-          </button>
-        </div>
-      )}
-    />
-  );
-}
-
+// The Market serves a US audience in USD only.
+export const MARKET_LOCATION = Object.freeze({ country: 'US', currency: 'USD' });
 export function getMarketLocation() {
-  const p = getPrefs();
-  return p.marketLocation || { country: 'US', currency: 'USD' };
+  return MARKET_LOCATION;
 }
-
-export { locationByCountry };

@@ -8,12 +8,11 @@ import { useMarketOffers } from '@/market/data';
 import { favoriteOffers, useFavorites } from '@/market/favorites';
 import { expiringSoonCoupons } from '@/market/coupons';
 import {
-  useMarketScreen, MarketHeader, LocationSheet, OfferCard, OfferSkeletonList, MarketStatus,
+  useMarketScreen, MarketHeader, OfferCard, OfferSkeletonList, MarketStatus,
 } from '@/market/ui';
 
 export default function MarketFavorites() {
-  const { lang, t, setLang, location, setLocation } = useMarketScreen();
-  const [locOpen, setLocOpen] = useState(false);
+  const { t } = useMarketScreen();
   const favIds = useFavorites();
   // Real offers only. Demo content never enters here: even a deal saved from the
   // preview stays on the preview — a real route must never show sample content.
@@ -24,9 +23,9 @@ export default function MarketFavorites() {
   const expiring = expiringSoonCoupons(saved);
   return (
     <div className="mk-root">
-      <MarketHeader title={t('favorites.title')} subtitle={t('favorites.subtitle')} t={t} lang={lang} setLang={setLang} location={location} onLocation={() => setLocOpen(true)} />
+      <MarketHeader title={t('favorites.title')} subtitle={t('favorites.subtitle')} t={t} />
       <div className="px-4 space-y-5">
-        <MarketStatus status={status} lastCheckedAt={lastCheckedAt} refreshing={refreshing} onRefresh={refresh} t={t} lang={lang} />
+        <MarketStatus status={status} lastCheckedAt={lastCheckedAt} refreshing={refreshing} onRefresh={refresh} t={t} />
         <p className="text-xs text-gray-500">{t('favorites.sessionNote')}</p>
         {loading ? (
           <OfferSkeletonList count={2} />
@@ -34,7 +33,7 @@ export default function MarketFavorites() {
           <>
             <section aria-label={t('favorites.savedDeals')}>
               <div className="space-y-3" data-testid="favorites-list">
-                {saved.map((o) => <OfferCard key={o.id} o={o} t={t} lang={lang} />)}
+                {saved.map((o) => <OfferCard key={o.id} o={o} t={t} />)}
               </div>
             </section>
             {expiring.length > 0 && (
@@ -47,7 +46,7 @@ export default function MarketFavorites() {
                     <Card key={o.id} className="flex items-center justify-between gap-2 text-sm">
                       <span className="min-w-0 truncate">{o.title}</span>
                       <span className="text-amber-400 whitespace-nowrap text-xs">
-                        {t('deal.expires')} {new Date(o.expiresAt).toLocaleDateString(lang === 'ar' ? 'ar' : 'en-US', { month: 'short', day: 'numeric' })}
+                        {t('deal.expires')} {new Date(o.expiresAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                       </span>
                     </Card>
                   ))}
@@ -62,7 +61,6 @@ export default function MarketFavorites() {
         )}
         <span className="hidden" data-testid="favorites-count">{favIds.length}</span>
       </div>
-      <LocationSheet open={locOpen} onClose={() => setLocOpen(false)} t={t} location={location} setLocation={setLocation} />
     </div>
   );
 }
