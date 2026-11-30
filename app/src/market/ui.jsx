@@ -17,7 +17,7 @@ import { getPrefs, setPrefs, usePrefs } from '@/device/prefs';
 import { AFFILIATE, LOCATIONS, locationByCountry } from './config';
 import { marketLang, marketDir, t as translate } from './i18n';
 import { earnsCommission, outboundUrl } from './offers';
-import { isAmazonUrl, validAmazonTag } from './amazon';
+import { networkById, networkForUrl, tagForNetwork, validTag, validAmazonTag } from './affiliate';
 import { hotDeals, rankOffers } from './engine';
 import { couponStatus, isExpiringSoon, copyCouponCode, expiringFavorites } from './coupons';
 import { useMarketOffers, useUsedCoupons } from './data';
@@ -76,6 +76,47 @@ export function AmazonDisclosure({ t }) {
     <div data-testid="amazon-disclosure" className="flex gap-2 rounded-xl border border-line bg-card px-3 py-2.5 text-xs text-gray-400">
       <Info className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
       <p>{tagged ? t('amazon.disclosure') : t('amazon.noTag')}</p>
+    </div>
+  );
+}
+
+// Generic affiliate disclosure (Phase 6): the same promise as AmazonDisclosure, for any
+// registered network, naming the network. Amazon keeps its Phase 5 wording (and
+// data-testid) through AmazonDisclosure above; other networks get the generic text with
+// the network name. A network with no tag configured says plainly that no commission is
+// earned yet. Returns nothing for an unknown network id.
+export function AffiliateDisclosure({ t, networkId }) {
+  const network = networkById(networkId);
+  if (!network) return null;
+  if (network.id === 'amazon') return <AmazonDisclosure t={t} />;
+  const tagged = validTag(tagForNetwork(network, AFFILIATE), network);
+  return (
+    <div data-testid="affiliate-disclosure" className="flex gap-2 rounded-xl border border-line bg-card px-3 py-2.5 text-xs text-gray-400">
+      <Info className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+      <p>{tagged ? t('affiliate.disclosure', { network: network.name }) : t('affiliate.noTag', { network: network.name })}</p>
+    </div>
+  );
+}
+
+// Disclosure for a list of shown offers (Phase 6): the single network they belong to,
+// or the general disclosure when they span several networks. Nothing when no offer
+// links to a registered network — so a screen with no affiliate links shows no
+// affiliate disclosure at all.
+export function AffiliateDisclosureForOffers({ offers, t }) {
+  const networks = [...new Set((offers || []).map((o) => networkForUrl(o.url)?.id).filter(Boolean))];
+  if (!networks.length) return null;
+  if (networks.length === 1) return <AffiliateDisclosure t={t} networkId={networks[0]} />;
+  return <AffiliateGeneralDisclosure t={t} />;
+}
+
+// General affiliate disclosure (Phase 6): shown on the Market home page. It states the
+// affiliate relationship in general terms, without naming a network — the per-network
+// disclosure next to each link names the network itself.
+export function AffiliateGeneralDisclosure({ t }) {
+  return (
+    <div data-testid="affiliate-disclosure-general" className="flex gap-2 rounded-xl border border-line bg-card px-3 py-2.5 text-xs text-gray-400">
+      <Info className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+      <p>{t('affiliate.general')}</p>
     </div>
   );
 }
@@ -219,6 +260,7 @@ export function OfferCard({ o, t, lang }) {
   const href = outboundUrl(o, AFFILIATE);
   const paid = earnsCommission(o, AFFILIATE);
   const fav = isFavorite(o.id);
+  const network = networkForUrl(o.url);
   return (
     <Card data-testid="offer" className="mk-card mk-fade-up">
       <ProductArt productCategory={o.productCategory} />
@@ -257,7 +299,7 @@ export function OfferCard({ o, t, lang }) {
           {t('deal.visitStore')} <ExternalLink className="w-4 h-4" aria-hidden="true" />
         </a>
       )}
-      {isAmazonUrl(o.url) && <div className="mt-2"><AmazonDisclosure t={t} /></div>}
+      {network && <div className="mt-2"><AffiliateDisclosure t={t} networkId={network.id} /></div>}
     </Card>
   );
 }
@@ -268,6 +310,7 @@ export function DealDetails({ o, t, lang }) {
   const href = outboundUrl(o, AFFILIATE);
   const paid = earnsCommission(o, AFFILIATE);
   const fav = isFavorite(o.id);
+  const network = networkForUrl(o.url);
   return (
     <div className="px-4 space-y-3" data-testid="market-deal">
       <ProductArt productCategory={o.productCategory} className="h-44" />
@@ -309,7 +352,7 @@ export function DealDetails({ o, t, lang }) {
             {t('deal.visitStore')} <ExternalLink className="w-4 h-4" aria-hidden="true" />
           </a>
         )}
-        {isAmazonUrl(o.url) && <AmazonDisclosure t={t} />}
+        {network && <AffiliateDisclosure t={t} networkId={network.id} />}
       </Card>
     </div>
   );

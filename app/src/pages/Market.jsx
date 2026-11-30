@@ -13,6 +13,7 @@ import { CATEGORIES, categoryById } from '@/market/config';
 import { useMarketOffers, useOnline, newestCacheTime } from '@/market/data';
 import {
   useMarketScreen, MarketHeader, MarketSearchBar, LocationSheet, Disclosure, AmazonDisclosure,
+  AffiliateDisclosureForOffers, AffiliateGeneralDisclosure,
   OfferCard, OfferSkeletonList, MarketEmpty, MarketStatus, SectionPreview, CouponExpiryAlert,
 } from '@/market/ui';
 
@@ -65,6 +66,7 @@ function CategoryView({ cat, t, lang }) {
       <Disclosure t={t} compact />
       <MarketStatus status={status} lastCheckedAt={lastCheckedAt} refreshing={refreshing} onRefresh={refresh} t={t} lang={lang} />
       {cat.id === 'amazon' && offers.length > 0 && <AmazonDisclosure t={t} />}
+      {cat.id === 'affiliate' && offers.length > 0 && <AffiliateDisclosureForOffers offers={offers} t={t} />}
       {loading ? (
         <OfferSkeletonList count={3} />
       ) : offers.length ? (
@@ -89,6 +91,7 @@ function MarketHome({ t, lang, setLang, location, onLocation }) {
       <div className="px-4 space-y-5">
         <MarketSearchBar t={t} />
         <Disclosure t={t} compact />
+        <AffiliateGeneralDisclosure t={t} />
         <MarketStatus status={homeStatus} lastCheckedAt={lastChecked} refreshing={false} onRefresh={() => setHomeTick((x) => x + 1)} t={t} lang={lang} />
         <CouponExpiryAlert t={t} lang={lang} />
         <div className="grid grid-cols-3 gap-2" data-testid="market-categories">
