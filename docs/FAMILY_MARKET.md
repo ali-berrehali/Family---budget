@@ -388,6 +388,90 @@ key, claimed state survives a reload, deal details show the claimed state and th
 redemption instructions, undo removes the claimed mark). CI runs `market-rewards`
 alongside the other market suites.
 
+## Phase 8 — Merchant & Property (done, not merged)
+
+A merchant directory and a property gateway on top of the Phase 3 Deals Engine —
+real merchants and real property offers from real sources only, no new data anywhere.
+
+**Merchant directory** (`app/src/market/merchants.js`, pure; `MerchantDirectory` in
+`app/src/pages/MarketMerchants.jsx`, route `#/market?c=merchants`, page
+`/market/merchant/:name`): the directory is a VIEW over the engine's output — one
+entry per merchant present in the live offers (`merchantsFromOffers`), alphabetical,
+with search (name, case-insensitive) + filter by category. Each entry: name, its
+categories (in config order), website, live offer count. **A merchant with no live
+offers from a real source never appears** — there is no merchant data anywhere else,
+and no merchant is ever invented. The website is the most common origin of the
+merchant's own offer URLs (real source data, never invented); when no offer URL
+parses, there is no website row instead of a made-up one.
+
+**Merchant page:** all of one merchant's offers across categories (deals, coupons,
+rewards, …) from the engine output — `merchantOffers` + `groupMerchantOffersByCategory`
+— no new data. Affiliate disclosure appears next to affiliate links through
+`OfferCard`, as in Phases 05–06.
+
+**Merchant verification — THE HONESTY RULE:** a "verified" badge means ONLY that a
+configured source confirmed the merchant AND the check is fresh (< 24h, same
+freshness rule as prices, 5-minute clock-skew grace like coupons). The confirmation
+is the offer's `verifiedAt` — the source's confirmation timestamp, already carried
+by the curated adapter; a merchant is verified when at least one of its live offers
+carries a fresh `verifiedAt` (`merchantVerifiedAt` / `isMerchantVerified`). Without
+source confirmation, no badge — the card says "Not verified". No new field, no
+migration change for verification.
+
+**Property gateway — NO SECOND COPY OF RENTAL LISTINGS:** the "Property" section is
+a gateway to the existing "Find a home" board (Find a home / Post rental links to
+`#/locationinsights?tab=rentals`) — **no second copy of rental listings is kept
+inside Market, and the rentals board itself is unchanged**. Below the gateway, live
+property offers from the engine appear when a configured source provides any.
+
+**Property offer rules:** property offers flow through the Phase 3 engine like any
+other offer. Rent/price is shown only when the source provides it and it is fresh
+(< 24h) — a stale price is hidden and the offer stays (`displayOffer` nulls the
+stale price; `propertyPriceIsFresh` states the same rule for the display layer); an
+expired offer is auto-hidden by the engine (`isPropertyLive`). Location/area is
+shown exactly as the source provides it (`offer.area`) — never invented; `offers.js`
+validation rejects a malformed area (non-string / empty / > 120 chars) rather than
+letting the UI invent one, and when the source gives no area, no location is shown
+at all. A new optional `area` column was added to the migration and to the curated
+adapter's `mk_public()` (migration still NOT applied).
+
+**Sources:** merchants and property come only from configured sources via the Phase 3
+engine; the curated Supabase adapter supports the merchants and property categories
+once the migration is applied (it is NOT applied — stays off). No fake merchants, no
+fake property, no new sources.
+
+**States:** loading, honest empty, source error (message + retry), offline — the same
+Phase 3 status row. Status announcements for screen readers (aria-live), clear
+buttons.
+
+**What this phase does NOT do:** no second copy of rental listings, no change to the
+rentals board, no merchant or property data stored anywhere, no new sources, no new
+saved keys.
+
+**Tests:** `app/tests/market-merchants.mjs` (46 checks: verification — freshest
+verifiedAt wins, stale (> 24h) ignored, exactly 24h still fresh, none = not verified;
+website — most common origin, http/unparsable ignored, none = null; directory —
+grouping, alphabetical order, offer counts, categories in config order, verified flag,
+website, merchant with no offers never appears; filtering — name search
+case-insensitive, category filter, combined, empty returns all; merchant page —
+all offers across categories, never another merchant's, unknown merchant empty,
+grouping in config order; property rules — valid property, non-property rejected,
+malformed area rejected, no area valid, expired not live, fresh rent shown, stale
+rent hidden, no rent nothing to hide; engine end-to-end — stale-rent offer stays
+with price nulled and area kept, fresh rent kept, expired hidden; demo end-to-end —
+both demo property offers, stale rent hidden with area kept, City Rentals in the
+directory with 2 property offers, all demo merchants flagged demo, Shoe Store
+verified, City Rentals not verified) and new checks in `app/tests/market-ui.cjs`
+(default run: merchants section honest empty with no merchant cards, unknown
+merchant shows "not found", property section shows the gateway + no invented rent
+prices; demo run: every demo offer AND merchant card carries the demo badge,
+merchant directory lists all 13 demo merchants, verified/unverified badges, live
+offer count, merchant card opens the preview merchant page, fresh rent $1,200 and
+area shown, stale rent $900 hidden with the offer and area kept, demo merchants
+never appear on the real merchant route) plus the two new routes in
+`app/tests/market-design.mjs`. CI runs `market-merchants` alongside the other
+market suites.
+
 ## Files
 | File | Purpose |
 | --- | --- |
@@ -481,7 +565,21 @@ No user data is involved, so nothing to migrate back.
    unclaimed / merchant / type) + search; curated adapter + migration carry the reward
    fields (migration still NOT applied); reward unit tests (48) + UI tests (default +
    demo 105).
-8. Merchant & Property.
+8. Merchant & Property (done, not merged): merchant directory derived from the
+   engine's real offers only (alphabetical, search + category filter; name, categories,
+   website from the merchant's own offer URLs, live offer count — a merchant with no
+   live offers never appears) + merchant page (all of one merchant's offers across
+   categories from the engine output, affiliate disclosure next to affiliate links) +
+   merchant verification (badge ONLY when a configured source confirmed the merchant
+   AND the check is fresh < 24h, same honesty rule as coupons — no new field, no
+   migration change) + property gateway (NO second copy of rental listings — the
+   Property section links to the existing Find a home board, rentals board unchanged;
+   live property offers below the gateway when a source provides any; rent shown
+   only when provided and fresh < 24h, stale rent hidden and the offer stays, expired
+   auto-hidden, area exactly as the source provides it, never invented; `area` column
+   added to the migration + curated adapter, migration still NOT applied); no fake
+   merchants, no fake property, no new sources, no new saved keys; merchant/property
+   unit tests (46) + UI tests (default 68 + demo 119).
 10. App Integration.
 11. Admin Dashboard.
 12. QA & Security.
