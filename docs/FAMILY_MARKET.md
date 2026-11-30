@@ -688,7 +688,31 @@ No user data is involved, so nothing to migrate back.
    app has no global search; Market offers are searchable on #/market/search only);
    no budget-data/sync/encryption change, no new saved keys; integration unit tests
    (41) + UI tests.
-11. Admin Dashboard.
+11. Admin Dashboard (done, not merged): local owner tool inside Market (route
+   #/market/admin, linked from the Market home, gated by MARKET_ENABLED — no new
+   public route outside Market, no user/role management, no budget or family data
+   on the page, ever) + sources panel (every source in the registry with status:
+   last check fresh/stale/error/never, enable/disable per phone in the existing
+   prefs key `marketDisabledSources` — a toggle affects THIS PHONE ONLY — manual
+   refresh; the switch is disabled while a source is not configured) + stats panel
+   (live offer count, engine hidden-reason counters invalid/expired/stalePrice/
+   duplicate, per-source health, cache age, last refresh — all from the engine
+   diagnostics + per-source check status recorded after every load in the existing
+   prefs key `marketSourceStatus`) + curated panel (all curated offers incl. hidden
+   ones, approve/hide, via the new admin RPCs mk_admin_offers / mk_set_hidden) +
+   owner insert form (validated with the same engine rules, fetchedAt = now, source
+   always Curated, client id dropped — the database generates the real id — via
+   mk_insert) + reports panel (reported offers with reasons via mk_reports, hide /
+   show again via mk_set_hidden; auto-hide after 3 reports unchanged) + settings
+   display (MARKET_ENABLED, Amazon tag set-or-not — display only, the tag is an
+   env var and is NOT editable here — registered affiliate networks with tag
+   status). The migration gains the four admin RPCs (mk_insert, mk_admin_offers,
+   mk_reports, mk_set_hidden) — SQL only, migration still NOT applied. Access
+   model, documented: the admin RPCs are granted exactly like mk_report (anon +
+   authenticated) because the app has no Supabase Auth login and the dashboard
+   could not call them otherwise; stronger protection (authenticated-only + owner
+   login) is Phase 12 work. No fake data on any panel; demo stays preview-only.
+   Admin unit tests (new) + UI tests (default + demo).
 12. QA & Security.
 13. Final Release (after owner approval).
 
