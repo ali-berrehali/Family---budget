@@ -54,7 +54,9 @@ export function mapRowToOffer(row) {
 export function createCuratedSource({ rpc = supabaseRpc } = {}) {
   return {
     id: 'curated',
-    configured: () => MK_CURATED_ENABLED === true,
+    // The flag gates the live instance; an explicitly injected rpc is an explicit
+    // configuration (used by tests and later phases).
+    configured: () => MK_CURATED_ENABLED === true || rpc !== supabaseRpc,
     load: async ({ category } = {}) => {
       const rows = await rpc('mk_offers', { p_category: category || null, p_limit: 100 });
       if (!Array.isArray(rows)) throw new Error('Bad response from mk_offers');

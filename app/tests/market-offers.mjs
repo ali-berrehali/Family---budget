@@ -58,13 +58,18 @@ check('tag format check', validAmazonTag('family-20') && validAmazonTag('my-stor
 // Sources: with nothing configured the market is empty, and one failing source does not break the others.
 const { loadOffers, SOURCES, sourceStatus } = await import('../src/market/sources.js').catch(async () => {
   // sources.js imports './config' without extension (Vite style); load it through a tiny resolver for Node.
+  // Phase 3: sources.js also pulls in engine.js and curated.js, and curated.js pulls in
+  // ../sync/config.js — mirror the src/ layout in the temp dir so the relative imports resolve.
   const fs = await import('fs'); const path = await import('path'); const os = await import('os'); const url = await import('url');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mk-'));
   const src = path.join(path.dirname(url.fileURLToPath(import.meta.url)), '../src/market');
-  for (const f of ['config.js', 'offers.js', 'sources.js']) fs.writeFileSync(path.join(dir, f), fs.readFileSync(path.join(src, f), 'utf8').replace(/from '\.\/(\w+)'/g, "from './$1.js'"));
+  const syncSrc = path.join(path.dirname(url.fileURLToPath(import.meta.url)), '../src/sync');
+  fs.mkdirSync(path.join(dir, 'sync'), { recursive: true });
+  for (const f of ['config.js', 'offers.js', 'engine.js', 'sources.js', 'curated.js']) fs.writeFileSync(path.join(dir, f), fs.readFileSync(path.join(src, f), 'utf8').replace(/from '\.\/(\w+)'/g, "from './$1.js'").replace(/from '\.\.\/sync\/(\w+)'/g, "from '../sync/$1.js'"));
+  fs.writeFileSync(path.join(dir, 'sync', 'config.js'), fs.readFileSync(path.join(syncSrc, 'config.js'), 'utf8'));
   return import(url.pathToFileURL(path.join(dir, 'sources.js')).href);
 });
-check('no live sources are configured in this build', SOURCES.length === 0 && sourceStatus().liveSources.length === 0);
+check('no live sources are configured in this build', SOURCES.every((s) => !s.configured()) && sourceStatus().liveSources.length === 0);
 check('shipped config has no Amazon tag yet (no affiliate links until the owner signs up)', sourceStatus().amazonTagSet === false);
 const empty = await loadOffers({ now: NOW });
 check('nothing configured: empty, not configured', empty.offers.length === 0 && empty.configured === false);

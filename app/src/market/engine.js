@@ -30,9 +30,8 @@ export function normalizeUrl(u) {
     params.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
     url.search = '';
     for (const [k, v] of params) url.searchParams.append(k, v);
-    let s = url.toString().toLowerCase();
-    if (s.endsWith('/')) s = s.slice(0, -1);
-    return s;
+    url.pathname = url.pathname.replace(/\/+$/, '') || '/';
+    return url.toString().toLowerCase();
   } catch {
     return String(u || '').trim().toLowerCase();
   }

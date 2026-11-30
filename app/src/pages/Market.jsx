@@ -79,7 +79,9 @@ function MarketHome({ t, lang, setLang, location, onLocation }) {
   const [homeTick, setHomeTick] = useState(0);
   const online = useOnline();
   const lastChecked = newestCacheTime();
-  const homeStatus = online ? (lastChecked ? 'ready' : 'empty') : 'offline';
+  // Same honesty rule as the engine's deriveStatus: with nothing saved and nothing
+  // configured, offline is shown as "empty" — never a misleading offline banner.
+  const homeStatus = !online ? (lastChecked ? 'offline' : 'empty') : (lastChecked ? 'ready' : 'empty');
   return (
     <div className="mk-root">
       <MarketHeader title={t('market.title')} subtitle={t('market.subtitle')} t={t} lang={lang} setLang={setLang} location={location} onLocation={onLocation} />
