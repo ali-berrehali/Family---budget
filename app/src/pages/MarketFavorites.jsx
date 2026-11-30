@@ -6,6 +6,7 @@ import { Heart, Clock } from 'lucide-react';
 import { Card, Empty } from '@/components/ui';
 import { useMarketOffers } from '@/market/data';
 import { favoriteOffers, useFavorites } from '@/market/favorites';
+import { expiringSoonCoupons } from '@/market/coupons';
 import {
   useMarketScreen, MarketHeader, LocationSheet, OfferCard, OfferSkeletonList, MarketStatus,
 } from '@/market/ui';
@@ -18,7 +19,9 @@ export default function MarketFavorites() {
   // preview stays on the preview — a real route must never show sample content.
   const { loading, offers, status, lastCheckedAt, refreshing, refresh } = useMarketOffers({});
   const saved = favoriteOffers(offers);
-  const expiring = saved.filter((o) => o.expiresAt);
+  // "Expiring soon" means ending within 48h (Phase 4 rule) — not every saved offer
+  // that merely has an end date.
+  const expiring = expiringSoonCoupons(saved);
   return (
     <div className="mk-root">
       <MarketHeader title={t('favorites.title')} subtitle={t('favorites.subtitle')} t={t} lang={lang} setLang={setLang} location={location} onLocation={() => setLocOpen(true)} />

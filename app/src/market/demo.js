@@ -30,12 +30,16 @@ export const DEMO_OFFERS = [
     id: 'demo-4', demo: true, category: 'coupons', title: '20% off all shoes',
     merchant: 'Shoe Store', url: 'https://example.com/coupons/shoes',
     source: { name: 'Shoe Store', kind: 'merchant' }, fetchedAt: iso(-3),
+    // Verified 2h ago by the source, so the preview shows the verified badge.
+    verifiedAt: iso(-2),
     code: 'STEP20', expiresAt: iso(72), productCategory: 'fashion',
   },
   {
     id: 'demo-5', demo: true, category: 'coupons', title: '$15 off orders over $75',
     merchant: 'HomeGoods', url: 'https://example.com/coupons/homegoods',
     source: { name: 'HomeGoods', kind: 'merchant' }, fetchedAt: iso(-4),
+    // No verifiedAt: the preview shows the "not verified" state. Ends in exactly
+    // 48h, so it also shows the "ends soon" badge.
     code: 'HOME15', expiresAt: iso(48), productCategory: 'home-kitchen',
   },
   {

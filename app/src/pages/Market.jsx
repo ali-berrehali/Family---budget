@@ -13,7 +13,7 @@ import { CATEGORIES, categoryById } from '@/market/config';
 import { useMarketOffers, useOnline, newestCacheTime } from '@/market/data';
 import {
   useMarketScreen, MarketHeader, MarketSearchBar, LocationSheet, Disclosure,
-  OfferCard, OfferSkeletonList, MarketEmpty, MarketStatus, SectionPreview,
+  OfferCard, OfferSkeletonList, MarketEmpty, MarketStatus, SectionPreview, CouponExpiryAlert,
 } from '@/market/ui';
 
 export const SECTION_ICONS = { deals: Flame, discounts: Percent, coupons: Ticket, flash: Zap, amazon: ShoppingCart, affiliate: Handshake, rewards: Gift, property: Building2, merchants: Store };
@@ -89,6 +89,7 @@ function MarketHome({ t, lang, setLang, location, onLocation }) {
         <MarketSearchBar t={t} />
         <Disclosure t={t} compact />
         <MarketStatus status={homeStatus} lastCheckedAt={lastChecked} refreshing={false} onRefresh={() => setHomeTick((x) => x + 1)} t={t} lang={lang} />
+        <CouponExpiryAlert t={t} lang={lang} />
         <div className="grid grid-cols-3 gap-2" data-testid="market-categories">
           {CATEGORIES.map((k) => (
             <Link key={k.id} to={`/market?c=${k.id}`} className="flex flex-col items-start gap-2 rounded-2xl bg-card border border-line p-3 active:scale-[.98] transition">
