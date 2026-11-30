@@ -14,6 +14,7 @@ import { getPrefs, setPrefs, usePrefs } from '@/device/prefs';
 import { loadOffers } from './sources.js';
 import { visibleOffers } from './offers.js';
 import { isCouponUsed, markCouponUsed } from './coupons.js';
+import { isRewardClaimed, markRewardClaimed, unmarkRewardClaimed } from './rewards.js';
 import {
   runEngine, isCacheFresh, buildCacheEntry, pruneCache,
   resolveInitialCache, resolveAfterFetch, deriveStatus,
@@ -21,6 +22,7 @@ import {
 
 const CACHE_FIELD = 'marketCache';
 const USED_FIELD = 'marketUsedCoupons';
+const CLAIMED_FIELD = 'marketClaimedRewards';
 const keyFor = (category) => (category ? `c:${category}` : 'all');
 const emptyHidden = () => ({ invalid: 0, expired: 0, stalePrice: 0, duplicate: 0, total: 0 });
 
@@ -198,6 +200,29 @@ export function useUsedCoupons() {
   const used = Array.isArray(prefs[USED_FIELD]) ? prefs[USED_FIELD] : [];
   const markUsed = useCallback((id) => setPrefs({ [USED_FIELD]: markCouponUsed(used, id) }), [used]);
   return { used, isUsed: (id) => isCouponUsed(used, id), markUsed };
+}
+
+// ---------- "Claimed" rewards (Phase 7) ----------
+// Per-phone record of rewards the user claimed, kept in the EXISTING device prefs key
+// (family_budget_device_v1) as the `marketClaimedRewards` field — the market adds NO new
+// localStorage key (checked by market-ui.cjs). This is per-phone state, not budget data:
+// it never touches the family store. Claiming a reward only marks it on this phone; the
+// reward itself is redeemed at the merchant.
+export function readClaimedRewards() {
+  try {
+    const list = getPrefs()[CLAIMED_FIELD];
+    return Array.isArray(list) ? list : [];
+  } catch { return []; }
+}
+
+// Returns { claimed, isClaimed(id), markClaimed(id), unmarkClaimed(id) }. Re-renders
+// when the prefs change.
+export function useClaimedRewards() {
+  const prefs = usePrefs();
+  const claimed = Array.isArray(prefs[CLAIMED_FIELD]) ? prefs[CLAIMED_FIELD] : [];
+  const markClaimed = useCallback((id) => setPrefs({ [CLAIMED_FIELD]: markRewardClaimed(claimed, id) }), [claimed]);
+  const unmarkClaimed = useCallback((id) => setPrefs({ [CLAIMED_FIELD]: unmarkRewardClaimed(claimed, id) }), [claimed]);
+  return { claimed, isClaimed: (id) => isRewardClaimed(claimed, id), markClaimed, unmarkClaimed };
 }
 
 // Pure search/filter over already-visible offers. Only real offer fields are used:

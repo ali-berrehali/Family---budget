@@ -33,6 +33,13 @@ create table public.market_offers (
   -- shown as "verified" when this is set AND fresh (< 24h, see app/src/market/coupons.js).
   -- Null means the code was never confirmed.
   verified_at timestamptz,
+  -- Rewards (Phase 7): type + value + optional progress pair, all provided by the source.
+  -- A missing progress pair means the source gave no progress data — the app then shows
+  -- no progress bar and no percentage, never an invented one (see app/src/market/rewards.js).
+  reward_type text check (reward_type is null or reward_type in ('points', 'cashback', 'bonus')),
+  reward_value numeric check (reward_value is null or reward_value > 0),
+  progress_current integer check (progress_current is null or progress_current >= 0),
+  progress_target integer check (progress_target is null or progress_target > 0),
   source_name text not null default 'Curated' check (length(source_name) between 1 and 80),
   source_kind text not null default 'curated' check (source_kind in ('amazon', 'affiliate-network', 'merchant', 'curated')),
   reports integer not null default 0,
@@ -40,7 +47,8 @@ create table public.market_offers (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   check (list_price_cents is null or price_cents is null or list_price_cents > price_cents),
-  check (category <> 'coupons' or code is not null)
+  check (category <> 'coupons' or code is not null),
+  check (category <> 'rewards' or (reward_type is not null and reward_value is not null))
 );
 
 create index market_offers_category_idx on public.market_offers (category, created_at desc) where not hidden;
@@ -87,6 +95,9 @@ returns json language sql stable set search_path = '' as $$
     'url', o.url, 'image', o.image,
     'fetchedAt', o.fetched_at, 'expiresAt', o.expires_at, 'startsAt', o.starts_at,
     'code', o.code, 'verifiedAt', o.verified_at,
+    'rewardType', o.reward_type, 'rewardValue', o.reward_value,
+    'progress', case when o.progress_current is not null and o.progress_target is not null
+      then json_build_object('current', o.progress_current, 'target', o.progress_target) end,
     'source', json_build_object('name', o.source_name, 'kind', o.source_kind));
 $$;
 
