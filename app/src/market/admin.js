@@ -141,8 +141,9 @@ export function buildInsertOffer(form, now = Date.now()) {
 export const validateInsertOffer = (offer) => validateOffer(offer);
 
 // Offer object → the JSON row mk_insert expects. The client-side placeholder id is
-// dropped (the database generates the real one); undefined fields are dropped so the
-// database defaults apply (currency USD, source Curated/curated, fetched_at now).
+// dropped (the database generates the real one); undefined fields are dropped. The
+// server sets currency (USD), source (Curated), fetched_at (now), verified_at (null)
+// and hidden (true) itself and ignores any caller value, so they are not sent.
 export function mapOfferToInsertRow(offer) {
   const row = {
     title: offer.title,
@@ -150,20 +151,15 @@ export function mapOfferToInsertRow(offer) {
     category: offer.category,
     priceCents: offer.priceCents,
     listPriceCents: offer.listPriceCents,
-    currency: 'USD',
     url: offer.url,
     image: offer.image,
-    fetchedAt: offer.fetchedAt,
     expiresAt: offer.expiresAt,
     startsAt: offer.startsAt,
     code: offer.code,
-    verifiedAt: offer.verifiedAt,
     rewardType: offer.rewardType,
     rewardValue: offer.rewardValue,
     progress: offer.progress,
     area: offer.area,
-    sourceName: offer.source?.name,
-    sourceKind: offer.source?.kind,
   };
   return Object.fromEntries(Object.entries(row).filter(([, v]) => v !== undefined));
 }

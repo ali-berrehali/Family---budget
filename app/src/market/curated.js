@@ -84,27 +84,37 @@ export function createCuratedSource({ rpc = supabaseRpc } = {}) {
 // The dashboard gates every call on curatedAdminEnabled(); the functions themselves
 // take an injected rpc so tests run them with a fake server and no network.
 //
-// Access model (documented, not hidden): the admin RPCs are granted exactly like
-// mk_report (anon + authenticated), because the app has no Supabase Auth login —
-// the dashboard could not call them otherwise. The dashboard is a LOCAL owner tool,
-// not a remote admin panel; stronger protection (authenticated-only + owner login)
-// is Phase 12 (QA & Security) work. See docs/FAMILY_MARKET.md, Phase 11.
+// Access model: every admin RPC needs the OWNER KEY (a long secret the owner sets in
+// the Supabase SQL editor with mk_set_admin_key). The public anon key alone is refused
+// ({error:'not_allowed'}). The dashboard keeps the owner key in memory only, for the
+// current visit: it is never saved on the phone. It is not a login; see
+// docs/MARKET_QA_SECURITY.md (O-3).
 import { mapOfferToInsertRow } from './admin.js';
+
+// The server answers {error:'not_allowed'} when the owner key is missing or wrong.
+export class OwnerKeyError extends Error {
+  constructor() { super('not_allowed'); this.name = 'OwnerKeyError'; }
+}
+const checkAllowed = (res) => {
+  if (res && typeof res === 'object' && !Array.isArray(res) && res.error === 'not_allowed') throw new OwnerKeyError();
+  return res;
+};
 
 // Insert one owner-entered offer. The offer must already pass the engine rules
 // (validateInsertOffer in admin.js); the database CHECK constraints are the second
-// gate. Returns the new offer's id.
-export async function insertCuratedOffer(offer, { rpc = supabaseRpc } = {}) {
+// gate. The server stores it HIDDEN; the owner approves it in the curated panel.
+// Returns the new offer's id.
+export async function insertCuratedOffer(offer, { rpc = supabaseRpc, adminKey = '' } = {}) {
   const row = mapOfferToInsertRow(offer);
-  const res = await rpc('mk_insert', { p_offer: row });
+  const res = checkAllowed(await rpc('mk_insert', { p_admin_key: adminKey, p_offer: row }));
   if (!res || typeof res !== 'object' || !res.id) throw new Error('Bad response from mk_insert');
   return res.id;
 }
 
 // All curated offers, visible AND hidden, for the admin panel (approve / hide).
 // mk_offers only returns visible ones — the admin list needs the hidden ones too.
-export async function listAdminOffers({ rpc = supabaseRpc } = {}) {
-  const rows = await rpc('mk_admin_offers', {});
+export async function listAdminOffers({ rpc = supabaseRpc, adminKey = '' } = {}) {
+  const rows = checkAllowed(await rpc('mk_admin_offers', { p_admin_key: adminKey }));
   if (!Array.isArray(rows)) throw new Error('Bad response from mk_admin_offers');
   return rows.map((r) => ({
     id: r.id,
@@ -118,8 +128,8 @@ export async function listAdminOffers({ rpc = supabaseRpc } = {}) {
 }
 
 // Offers with at least one report, for the reports panel (review + hide / unhide).
-export async function listReportedOffers({ rpc = supabaseRpc } = {}) {
-  const rows = await rpc('mk_reports', {});
+export async function listReportedOffers({ rpc = supabaseRpc, adminKey = '' } = {}) {
+  const rows = checkAllowed(await rpc('mk_reports', { p_admin_key: adminKey }));
   if (!Array.isArray(rows)) throw new Error('Bad response from mk_reports');
   return rows.map((r) => ({
     id: r.id,
@@ -134,8 +144,8 @@ export async function listReportedOffers({ rpc = supabaseRpc } = {}) {
 }
 
 // Hide (hidden = true) or approve / unhide (hidden = false) one curated offer.
-export async function setOfferHidden(id, hidden, { rpc = supabaseRpc } = {}) {
-  const res = await rpc('mk_set_hidden', { p_id: id, p_hidden: hidden === true });
+export async function setOfferHidden(id, hidden, { rpc = supabaseRpc, adminKey = '' } = {}) {
+  const res = checkAllowed(await rpc('mk_set_hidden', { p_admin_key: adminKey, p_id: id, p_hidden: hidden === true }));
   if (!res || typeof res !== 'object' || res.ok !== true) throw new Error('Bad response from mk_set_hidden');
   return res.hidden === true;
 }

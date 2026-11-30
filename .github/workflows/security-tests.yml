@@ -65,36 +65,43 @@ jobs:
           run sync-multiphone-live env LIVE=1 node app/tests/sync-multiphone.cjs
           run security-live node app/tests/security-live.mjs
           exit $status
-      - name: Demo preview tests
+      - name: Demo preview and owner dashboard tests
         env:
           NODE_PATH: /tmp/pw/node_modules
           OUT_DIR: ${{ github.workspace }}/evidence
         run: |
-          cd app
-          VITE_MARKET_DEMO=1 npm run build -- --outDir dist-demo
-          nohup npx vite preview --port 4174 --strictPort --outDir dist-demo > /tmp/preview-demo.log 2>&1 &
-          sleep 3
-          if BASE_URL=http://localhost:4174/ MARKET_DEMO=1 node app/tests/market-ui.cjs > "$OUT_DIR/market-ui-demo.txt" 2>&1; then
-            echo "### market-ui-demo" >> $GITHUB_STEP_SUMMARY; echo '```' >> $GITHUB_STEP_SUMMARY
-            grep -E "PASS|FAIL|CRASH|checks" "$OUT_DIR/market-ui-demo.txt" >> $GITHUB_STEP_SUMMARY || true; echo '```' >> $GITHUB_STEP_SUMMARY
-          else
-            echo "### market-ui-demo" >> $GITHUB_STEP_SUMMARY; echo '```' >> $GITHUB_STEP_SUMMARY
-            cat "$OUT_DIR/market-ui-demo.txt" >> $GITHUB_STEP_SUMMARY; echo '```' >> $GITHUB_STEP_SUMMARY
-            exit 1
-          fi
+          # The builds run inside app/, the tests from the repo root (app/tests/...).
+          # (Before 30 Nov 2026 the tests ran after `cd app` as app/app/tests/... and never ran.)
+          status=0
+          variant() { name=$1; port=$2; shift 2
+            (cd app && env "$@" npm run build -- --outDir "dist-$name" > "$OUT_DIR/build-$name.txt" 2>&1) || { echo "build $name failed"; cat "$OUT_DIR/build-$name.txt"; status=1; return; }
+            (cd app && nohup npx vite preview --port "$port" --strictPort --outDir "dist-$name" > "/tmp/preview-$name.log" 2>&1 &)
+            sleep 3; }
+          report() { name=$1; shift; echo "### $name" >> $GITHUB_STEP_SUMMARY; echo '```' >> $GITHUB_STEP_SUMMARY
+            if "$@" > "$OUT_DIR/$name.txt" 2>&1; then :; else status=1; fi
+            cat "$OUT_DIR/$name.txt"; grep -E "PASS|FAIL|CRASH|checks" "$OUT_DIR/$name.txt" >> $GITHUB_STEP_SUMMARY || true; echo '```' >> $GITHUB_STEP_SUMMARY; }
+          variant demo 4174 VITE_MARKET_DEMO=1
+          report market-ui-demo env BASE_URL=http://localhost:4174/ MARKET_DEMO=1 node app/tests/market-ui.cjs
           # Phase 5: same demo build, but with an Associates tag configured — the Amazon
           # links must then carry tag=teststore-20 (a test tag, not a real account).
-          VITE_MARKET_DEMO=1 VITE_AMAZON_TAG=teststore-20 npm run build -- --outDir dist-demo-tagged
-          nohup npx vite preview --port 4175 --strictPort --outDir dist-demo-tagged > /tmp/preview-demo-tagged.log 2>&1 &
-          sleep 3
-          if BASE_URL=http://localhost:4175/ MARKET_DEMO=1 AMAZON_TAG=teststore-20 node app/tests/market-ui.cjs > "$OUT_DIR/market-ui-demo-tagged.txt" 2>&1; then
-            echo "### market-ui-demo-tagged" >> $GITHUB_STEP_SUMMARY; echo '```' >> $GITHUB_STEP_SUMMARY
-            grep -E "PASS|FAIL|CRASH|checks" "$OUT_DIR/market-ui-demo-tagged.txt" >> $GITHUB_STEP_SUMMARY || true; echo '```' >> $GITHUB_STEP_SUMMARY
-          else
-            echo "### market-ui-demo-tagged" >> $GITHUB_STEP_SUMMARY; echo '```' >> $GITHUB_STEP_SUMMARY
-            cat "$OUT_DIR/market-ui-demo-tagged.txt" >> $GITHUB_STEP_SUMMARY; echo '```' >> $GITHUB_STEP_SUMMARY
-            exit 1
-          fi
+          variant demo-tagged 4175 VITE_MARKET_DEMO=1 VITE_AMAZON_TAG=teststore-20
+          report market-ui-demo-tagged env BASE_URL=http://localhost:4175/ MARKET_DEMO=1 AMAZON_TAG=teststore-20 node app/tests/market-ui.cjs
+          # Owner dashboard with the curated adapter on, against a mocked Supabase (owner key).
+          variant curated 4176 VITE_MK_CURATED=1
+          report market-admin-ui env BASE_URL=http://localhost:4176/ node app/tests/market-admin-ui.cjs
+          exit $status
+      - name: Market migration on a throwaway Postgres (never the live project)
+        env:
+          OUT_DIR: ${{ github.workspace }}/evidence
+        run: |
+          sudo systemctl start postgresql.service
+          sudo -u postgres psql -qc "create database mk_test"
+          echo "### market-sql" >> $GITHUB_STEP_SUMMARY; echo '```' >> $GITHUB_STEP_SUMMARY
+          if cat supabase/tests/market_offers_setup.sql supabase/market_offers.sql supabase/tests/market_offers_test.sql \
+            | sudo -u postgres psql -q -v ON_ERROR_STOP=1 -d mk_test > "$OUT_DIR/market-sql.txt" 2>&1; then code=0; else code=1; fi
+          cat "$OUT_DIR/market-sql.txt"
+          grep -E "PASS|FAIL|ERROR|passed" "$OUT_DIR/market-sql.txt" >> $GITHUB_STEP_SUMMARY || true; echo '```' >> $GITHUB_STEP_SUMMARY
+          exit $code
       - uses: actions/upload-artifact@v4
         if: always()
         with:

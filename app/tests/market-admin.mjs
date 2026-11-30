@@ -8,7 +8,7 @@ import {
   applyAdminAction, INSERT_CATEGORIES, curatedAdminEnabled,
 } from '../src/market/admin.js';
 import {
-  insertCuratedOffer, listAdminOffers, listReportedOffers, setOfferHidden,
+  insertCuratedOffer, listAdminOffers, listReportedOffers, setOfferHidden, OwnerKeyError,
 } from '../src/market/curated.js';
 import { parseMarketHash } from '../src/market/integration.js';
 
@@ -144,6 +144,28 @@ check('admin list throws on a bad response', threw);
 threw = false;
 try { await setOfferHidden('a', true, { rpc: async () => ({ ok: false }) }); } catch { threw = true; }
 check('hide throws on a bad response', threw);
+
+// ---------- owner key (blocker fix, 30 Nov 2026) ----------
+const seen = [];
+const recRpc = (fn, args) => { seen.push({ fn, args }); return fakeRpc(fn, args); };
+await insertCuratedOffer(offer, { rpc: recRpc, adminKey: 'K'.repeat(30) });
+await listAdminOffers({ rpc: recRpc, adminKey: 'K'.repeat(30) });
+await listReportedOffers({ rpc: recRpc, adminKey: 'K'.repeat(30) });
+await setOfferHidden('a', true, { rpc: recRpc, adminKey: 'K'.repeat(30) });
+check('every admin RPC sends the owner key', seen.length === 4 && seen.every((c) => c.args.p_admin_key === 'K'.repeat(30)));
+const insertRow = seen[0].args.p_offer;
+check('insert row does not send verifiedAt / fetchedAt / source (the server sets them)',
+  !('verifiedAt' in insertRow) && !('fetchedAt' in insertRow) && !('sourceName' in insertRow) && !('sourceKind' in insertRow));
+for (const [name, call] of [
+  ['insert', (r) => insertCuratedOffer(offer, { rpc: r })],
+  ['admin list', (r) => listAdminOffers({ rpc: r })],
+  ['reports list', (r) => listReportedOffers({ rpc: r })],
+  ['hide', (r) => setOfferHidden('a', true, { rpc: r })],
+]) {
+  let err = null;
+  try { await call(async () => ({ error: 'not_allowed' })); } catch (e) { err = e; }
+  check(`${name}: a refused owner key raises OwnerKeyError`, err instanceof OwnerKeyError);
+}
 
 // ---------- deep link: /market/admin ----------
 check('deep link #/market/admin resolves to admin', parseMarketHash('#/market/admin').kind === 'admin');

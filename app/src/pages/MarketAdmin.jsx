@@ -22,7 +22,7 @@ import {
   buildInsertOffer, validateInsertOffer, applyAdminAction, INSERT_CATEGORIES,
 } from '@/market/admin';
 import {
-  insertCuratedOffer, listAdminOffers, listReportedOffers, setOfferHidden,
+  insertCuratedOffer, listAdminOffers, listReportedOffers, setOfferHidden, OwnerKeyError,
 } from '@/market/curated';
 
 const fmtTime = (iso) => (iso
@@ -174,28 +174,78 @@ function SettingsPanel({ t }) {
 
 // Shared list loader for the curated / reports panels: honest "not configured" when the
 // adapter is off, loading / error / empty states otherwise. No fake data anywhere.
-function useAdminList(loader) {
+// Every admin call needs the owner key; without one nothing is requested.
+function useAdminList(loader, adminKey, onKeyRejected) {
   const [state, setState] = useState({ loading: true, error: false, items: [] });
   const [tick, setTick] = useState(0);
   const reload = useCallback(() => setTick((x) => x + 1), []);
   useEffect(() => {
     let alive = true;
-    if (!curatedAdminEnabled()) {
+    if (!curatedAdminEnabled() || !adminKey) {
       setState({ loading: false, error: false, items: [] });
       return undefined;
     }
     setState((s) => ({ ...s, loading: true, error: false }));
-    loader()
+    loader({ adminKey })
       .then((items) => { if (alive) setState({ loading: false, error: false, items }); })
-      .catch(() => { if (alive) setState({ loading: false, error: true, items: [] }); });
+      .catch((e) => {
+        if (e instanceof OwnerKeyError) onKeyRejected();
+        if (alive) setState({ loading: false, error: true, items: [] });
+      });
     return () => { alive = false; };
-  }, [loader, tick]);
+  }, [loader, tick, adminKey, onKeyRejected]);
   return { ...state, reload };
 }
 
+// Owner key (blocker fix, 30 Nov 2026): the admin RPCs refuse the public app key. The
+// owner types the key the database was given with mk_set_admin_key(). It is kept in
+// memory for this visit only — never saved on the phone — and sent only to the admin
+// RPCs over HTTPS. It is not a login (no accounts); see docs/MARKET_QA_SECURITY.md.
+function OwnerKeyPanel({ t, adminKey, setAdminKey, rejected }) {
+  const [value, setValue] = useState('');
+  if (!curatedAdminEnabled()) return null;
+  if (adminKey) {
+    return (
+      <Card className="flex items-center justify-between gap-2 text-sm" data-testid="admin-owner-key-set">
+        <span>{t('admin.ownerKeySet')}</span>
+        <Button variant="soft" onClick={() => setAdminKey('')}>{t('admin.ownerKeyLock')}</Button>
+      </Card>
+    );
+  }
+  return (
+    <Card data-testid="admin-owner-key">
+      <form
+        className="space-y-2"
+        onSubmit={(e) => { e.preventDefault(); const k = value.trim(); if (k) { setAdminKey(k); setValue(''); } }}
+      >
+        <label htmlFor="mk-owner-key" className="block text-sm font-medium">{t('admin.ownerKey')}</label>
+        <input
+          id="mk-owner-key"
+          type="password"
+          autoComplete="off"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          className="w-full rounded-xl border border-line bg-card px-3 py-2 text-sm"
+        />
+        <p className="text-xs text-gray-400">{t('admin.ownerKeyHint')}</p>
+        {rejected ? <p role="status" aria-live="polite" className="text-sm text-rose-400">{t('admin.ownerKeyRejected')}</p> : null}
+        <Button type="submit">{t('admin.ownerKeyUnlock')}</Button>
+      </form>
+    </Card>
+  );
+}
+
+function NeedsOwnerKey({ t, testid }) {
+  return (
+    <Card data-testid={testid}>
+      <Empty icon={Shield} title={t('admin.ownerKeyNeeded')} text="" />
+    </Card>
+  );
+}
+
 // Panel 2 — curated offers (approve / hide) + owner insert form.
-function CuratedPanel({ t }) {
-  const { loading, error, items, reload } = useAdminList(listAdminOffers);
+function CuratedPanel({ t, adminKey, onKeyRejected }) {
+  const { loading, error, items, reload } = useAdminList(listAdminOffers, adminKey, onKeyRejected);
   const [list, setList] = useState(items);
   const [actionError, setActionError] = useState('');
   useEffect(() => { setList(items); }, [items]);
@@ -204,9 +254,10 @@ function CuratedPanel({ t }) {
     const prev = list;
     setList(applyAdminAction(list, id, action));
     try {
-      await setOfferHidden(id, action === 'hide');
-    } catch {
+      await setOfferHidden(id, action === 'hide', { adminKey });
+    } catch (e) {
       setList(prev);
+      if (e instanceof OwnerKeyError) onKeyRejected();
       setActionError(t('admin.actionFailed'));
     }
   };
@@ -217,6 +268,14 @@ function CuratedPanel({ t }) {
         <Card data-testid="admin-curated-not-configured">
           <Empty icon={Shield} title={t('admin.curatedNotConfigured')} text={t('admin.curatedNotConfiguredText')} />
         </Card>
+      </section>
+    );
+  }
+  if (!adminKey) {
+    return (
+      <section aria-label={t('admin.curated')} data-testid="admin-curated">
+        <SectionTitle>{t('admin.curated')}</SectionTitle>
+        <NeedsOwnerKey t={t} testid="admin-curated-needs-key" />
       </section>
     );
   }
@@ -252,14 +311,14 @@ function CuratedPanel({ t }) {
           <Empty icon={Shield} title={t('admin.curatedEmpty')} text="" />
         </Card>
       )}
-      <InsertForm t={t} onAdded={reload} />
+      <InsertForm t={t} onAdded={reload} adminKey={adminKey} onKeyRejected={onKeyRejected} />
     </section>
   );
 }
 
 // Panel 4 — reported offers for review (hide / show again).
-function ReportsPanel({ t }) {
-  const { loading, error, items, reload } = useAdminList(listReportedOffers);
+function ReportsPanel({ t, adminKey, onKeyRejected }) {
+  const { loading, error, items, reload } = useAdminList(listReportedOffers, adminKey, onKeyRejected);
   const [list, setList] = useState(items);
   const [actionError, setActionError] = useState('');
   useEffect(() => { setList(items); }, [items]);
@@ -268,9 +327,10 @@ function ReportsPanel({ t }) {
     const prev = list;
     setList(applyAdminAction(list, id, action));
     try {
-      await setOfferHidden(id, action === 'hide');
-    } catch {
+      await setOfferHidden(id, action === 'hide', { adminKey });
+    } catch (e) {
       setList(prev);
+      if (e instanceof OwnerKeyError) onKeyRejected();
       setActionError(t('admin.actionFailed'));
     }
   };
@@ -281,6 +341,14 @@ function ReportsPanel({ t }) {
         <Card data-testid="admin-reports-not-configured">
           <Empty icon={Shield} title={t('admin.reportsNotConfigured')} text={t('admin.reportsNotConfiguredText')} />
         </Card>
+      </section>
+    );
+  }
+  if (!adminKey) {
+    return (
+      <section aria-label={t('admin.reports')} data-testid="admin-reports">
+        <SectionTitle>{t('admin.reports')}</SectionTitle>
+        <NeedsOwnerKey t={t} testid="admin-reports-needs-key" />
       </section>
     );
   }
@@ -325,14 +393,14 @@ function ReportsPanel({ t }) {
 
 // Owner insert form (Phase 3: "the owner inserts directly until Phase 11" — this is
 // the managed insert path). Validated with the same engine rules as every offer;
-// the database CHECK constraints are the second gate. FetchedAt is now (the owner
-// just checked the price); the source is always the curated source.
+// the database CHECK constraints are the second gate. The server stores the offer
+// hidden, with its own time and the curated source; the owner approves it above.
 const EMPTY_FORM = {
   title: '', merchant: '', category: 'deals', url: '', price: '', listPrice: '',
   expiresAt: '', code: '', rewardType: 'points', rewardValue: '', area: '', image: '',
 };
 
-function InsertForm({ t, onAdded }) {
+function InsertForm({ t, onAdded, adminKey, onKeyRejected }) {
   const [form, setForm] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState([]);
   const [notice, setNotice] = useState('');
@@ -347,11 +415,12 @@ function InsertForm({ t, onAdded }) {
     if (!v.ok) { setErrors(v.errors); return; }
     setBusy(true);
     try {
-      await insertCuratedOffer(offer);
+      await insertCuratedOffer(offer, { adminKey });
       setForm(EMPTY_FORM);
       setNotice(t('admin.insertAdded'));
       onAdded();
-    } catch {
+    } catch (err) {
+      if (err instanceof OwnerKeyError) onKeyRejected();
       setErrors([t('admin.insertFailed')]);
     } finally {
       setBusy(false);
@@ -445,6 +514,10 @@ function InsertForm({ t, onAdded }) {
 export default function MarketAdmin() {
   const { t } = useMarketScreen();
   const { loading, offers, hidden, status, lastCheckedAt, refreshing, refresh } = useMarketOffers({});
+  const [adminKey, setAdminKeyState] = useState('');
+  const [keyRejected, setKeyRejected] = useState(false);
+  const setAdminKey = useCallback((k) => { setKeyRejected(false); setAdminKeyState(k); }, []);
+  const onKeyRejected = useCallback(() => { setAdminKeyState(''); setKeyRejected(true); }, []);
   return (
     <div className="mk-root">
       <MarketHeader title={t('admin.title')} subtitle={t('admin.subtitle')} t={t} />
@@ -455,8 +528,9 @@ export default function MarketAdmin() {
         <MarketStatus status={status} lastCheckedAt={lastCheckedAt} refreshing={refreshing || loading} onRefresh={refresh} t={t} />
         <SourcesPanel t={t} onRefresh={refresh} refreshing={refreshing} />
         <StatsPanel t={t} offers={offers} hidden={hidden} lastCheckedAt={lastCheckedAt} />
-        <CuratedPanel t={t} />
-        <ReportsPanel t={t} />
+        <OwnerKeyPanel t={t} adminKey={adminKey} setAdminKey={setAdminKey} rejected={keyRejected} />
+        <CuratedPanel t={t} adminKey={adminKey} onKeyRejected={onKeyRejected} />
+        <ReportsPanel t={t} adminKey={adminKey} onKeyRejected={onKeyRejected} />
         <SettingsPanel t={t} />
       </div>
     </div>
