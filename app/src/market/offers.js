@@ -10,10 +10,13 @@ import { safeUrl, isAmazonUrl, validAmazonTag, validTag, networkForUrl, tagForNe
 
 export { safeUrl, isAmazonUrl, validAmazonTag };
 
-export const PRICE_MAX_AGE_HOURS = 24;
+const PRICE_MAX_AGE_HOURS = 24;
 const CATEGORY_IDS = ['deals', 'discounts', 'coupons', 'flash', 'amazon', 'affiliate', 'rewards', 'property', 'merchants'];
 const SOURCE_KINDS = ['amazon', 'affiliate-network', 'merchant', 'curated'];
 const AMAZON_HOSTS = /(^|\.)amazon\.com$/i;
+// Reward types (Phase 7, mirrored in app/src/market/rewards.js — kept here so validation
+// stays dependency-free; rewards.js imports its own copy, no circular import).
+const REWARD_TYPES = ['points', 'cashback', 'bonus'];
 
 const isInt = (n) => Number.isInteger(n) && n >= 0;
 const time = (s) => (typeof s === 'string' && s ? Date.parse(s) : NaN);
@@ -33,8 +36,12 @@ export function validateOffer(o) {
   if (o.listPriceCents != null && !isInt(o.listPriceCents)) errors.push('bad list price');
   if (o.listPriceCents != null && o.priceCents != null && o.listPriceCents <= o.priceCents) errors.push('list price must be above price');
   if (o.listPriceCents != null && o.priceCents == null) errors.push('list price without price');
-  if ((o.category === 'coupons' || o.category === 'flash') && Number.isNaN(time(o.expiresAt))) errors.push('end date required');
+  if ((o.category === 'coupons' || o.category === 'flash' || o.category === 'rewards') && Number.isNaN(time(o.expiresAt))) errors.push('end date required');
   if (o.category === 'coupons' && (typeof o.code !== 'string' || !/^[A-Za-z0-9-]{3,32}$/.test(o.code))) errors.push('coupon code missing');
+  // Rewards (Phase 7): a real type and a real value > 0. Progress is display-only data
+  // (see app/src/market/rewards.js) — a malformed progress pair never invalidates the reward.
+  if (o.category === 'rewards' && !REWARD_TYPES.includes(o.rewardType)) errors.push('reward type missing');
+  if (o.category === 'rewards' && !(typeof o.rewardValue === 'number' && Number.isFinite(o.rewardValue) && o.rewardValue > 0)) errors.push('reward value missing');
   if (o.expiresAt != null && Number.isNaN(time(o.expiresAt))) errors.push('bad end date');
   if (o.startsAt != null && Number.isNaN(time(o.startsAt))) errors.push('bad start date');
   if (o.category === 'amazon' && (o.source?.kind !== 'amazon' || !AMAZON_HOSTS.test(safeUrl(o.url)?.hostname || ''))) errors.push('amazon offer must come from amazon');
