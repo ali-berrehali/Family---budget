@@ -10,7 +10,7 @@ import { safeUrl, isAmazonUrl, validAmazonTag, validTag, networkForUrl, tagForNe
 
 export { safeUrl, isAmazonUrl, validAmazonTag };
 
-const PRICE_MAX_AGE_HOURS = 24;
+export const PRICE_MAX_AGE_HOURS = 24;
 const CATEGORY_IDS = ['deals', 'discounts', 'coupons', 'flash', 'amazon', 'affiliate', 'rewards', 'property', 'merchants'];
 const SOURCE_KINDS = ['amazon', 'affiliate-network', 'merchant', 'curated'];
 const AMAZON_HOSTS = /(^|\.)amazon\.com$/i;
