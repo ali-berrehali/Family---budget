@@ -10,15 +10,17 @@
 // `marketCache` field — the market adds NO new localStorage key (checked by market-ui.cjs).
 // This module never imports demo.js — demo content can only enter through the preview route.
 import { useCallback, useEffect, useState } from 'react';
-import { getPrefs, setPrefs } from '@/device/prefs';
+import { getPrefs, setPrefs, usePrefs } from '@/device/prefs';
 import { loadOffers } from './sources.js';
 import { visibleOffers } from './offers.js';
+import { isCouponUsed, markCouponUsed } from './coupons.js';
 import {
   runEngine, isCacheFresh, buildCacheEntry, pruneCache,
   resolveInitialCache, resolveAfterFetch, deriveStatus,
 } from './engine.js';
 
 const CACHE_FIELD = 'marketCache';
+const USED_FIELD = 'marketUsedCoupons';
 const keyFor = (category) => (category ? `c:${category}` : 'all');
 const emptyHidden = () => ({ invalid: 0, expired: 0, stalePrice: 0, duplicate: 0, total: 0 });
 
@@ -175,6 +177,27 @@ export function useMarketDeal(id) {
   }, [id, seq, online]);
 
   return { ...state, refresh };
+}
+
+// ---------- "Used" coupons (Phase 4) ----------
+// Per-phone record of coupons the user marked as used, kept in the EXISTING device prefs
+// key (family_budget_device_v1) as the `marketUsedCoupons` field — the market adds NO new
+// localStorage key (checked by market-ui.cjs). This is per-phone state, not budget data:
+// it never touches the family store. Favorites stay session-only (Phase 2); "used" is
+// the one coupon state the Phase 4 prompt persists per phone.
+export function readUsedCoupons() {
+  try {
+    const list = getPrefs()[USED_FIELD];
+    return Array.isArray(list) ? list : [];
+  } catch { return []; }
+}
+
+// Returns { used, isUsed(id), markUsed(id) }. Re-renders when the prefs change.
+export function useUsedCoupons() {
+  const prefs = usePrefs();
+  const used = Array.isArray(prefs[USED_FIELD]) ? prefs[USED_FIELD] : [];
+  const markUsed = useCallback((id) => setPrefs({ [USED_FIELD]: markCouponUsed(used, id) }), [used]);
+  return { used, isUsed: (id) => isCouponUsed(used, id), markUsed };
 }
 
 // Pure search/filter over already-visible offers. Only real offer fields are used:
