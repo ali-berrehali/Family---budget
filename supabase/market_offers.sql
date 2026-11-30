@@ -1,4 +1,5 @@
--- Family Market curated deals (Phase 3): read-only offer feed for the Deals Engine.
+-- Family Market curated deals (Phase 3) + coupon verification (Phase 4): read-only offer
+-- feed for the Deals Engine.
 --
 -- NOT APPLIED to the live Supabase project. This file only defines the interface; applying it
 -- needs the owner's explicit approval (see docs/FAMILY_MARKET.md, Phase 3). No secrets or keys
@@ -28,6 +29,10 @@ create table public.market_offers (
   expires_at timestamptz,
   starts_at timestamptz,
   code text check (code is null or code ~ '^[A-Za-z0-9-]{3,32}$'),
+  -- When the source last confirmed the coupon code works (Phase 4). A coupon is only
+  -- shown as "verified" when this is set AND fresh (< 24h, see app/src/market/coupons.js).
+  -- Null means the code was never confirmed.
+  verified_at timestamptz,
   source_name text not null default 'Curated' check (length(source_name) between 1 and 80),
   source_kind text not null default 'curated' check (source_kind in ('amazon', 'affiliate-network', 'merchant', 'curated')),
   reports integer not null default 0,
@@ -81,7 +86,7 @@ returns json language sql stable set search_path = '' as $$
     'priceCents', o.price_cents, 'listPriceCents', o.list_price_cents, 'currency', o.currency,
     'url', o.url, 'image', o.image,
     'fetchedAt', o.fetched_at, 'expiresAt', o.expires_at, 'startsAt', o.starts_at,
-    'code', o.code,
+    'code', o.code, 'verifiedAt', o.verified_at,
     'source', json_build_object('name', o.source_name, 'kind', o.source_kind));
 $$;
 

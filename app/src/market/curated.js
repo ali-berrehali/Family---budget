@@ -45,6 +45,7 @@ export function mapRowToOffer(row) {
     priceCents: row.price_cents,
     listPriceCents: row.list_price_cents,
     code: row.code,
+    verifiedAt: row.verified_at,
     expiresAt: row.expires_at,
     startsAt: row.starts_at,
     productCategory: row.product_category || undefined,
