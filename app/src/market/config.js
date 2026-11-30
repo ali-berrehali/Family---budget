@@ -49,8 +49,12 @@ export const LOCATIONS = Object.freeze([
 export const locationByCountry = (code) => LOCATIONS.find((l) => l.country === code) || LOCATIONS[0];
 
 export const AFFILIATE = Object.freeze({
-  // Amazon Associates tracking ID, for example "yourname-20". Leave empty until the account is approved.
-  amazonTag: '',
+  // Amazon Associates tracking ID, for example "yourname-20". Set ONLY through the
+  // VITE_AMAZON_TAG environment variable (build with VITE_AMAZON_TAG=yourname-20) after
+  // the owner joins Amazon Associates and the account is approved. It is never hard-coded
+  // in the repo. Empty means "not set up yet": Amazon links then render untagged and the
+  // disclosure says no commission is earned yet.
+  amazonTag: import.meta.env?.VITE_AMAZON_TAG || '',
 });
 
 // The nine market sections, in the order they appear.

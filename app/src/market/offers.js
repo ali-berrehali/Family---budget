@@ -4,23 +4,19 @@
 // than PRICE_MAX_AGE_HOURS are hidden (the offer stays, without a price), because a stale price shown as current
 // would be a fake deal. Expired or not-yet-started offers are never shown.
 
+// The Amazon link builder lives in amazon.js (Phase 5); offers.js keeps the same
+// exports so existing import sites do not change.
+import { safeUrl, isAmazonUrl, validAmazonTag, buildAmazonUrl } from './amazon.js';
+
+export { safeUrl, isAmazonUrl, validAmazonTag };
+
 export const PRICE_MAX_AGE_HOURS = 24;
 const CATEGORY_IDS = ['deals', 'discounts', 'coupons', 'flash', 'amazon', 'affiliate', 'rewards', 'property', 'merchants'];
 const SOURCE_KINDS = ['amazon', 'affiliate-network', 'merchant', 'curated'];
 const AMAZON_HOSTS = /(^|\.)amazon\.com$/i;
-const AMAZON_TAG = /^[a-z0-9][a-z0-9-]{1,60}-2\d$/i;
 
 const isInt = (n) => Number.isInteger(n) && n >= 0;
 const time = (s) => (typeof s === 'string' && s ? Date.parse(s) : NaN);
-
-export function safeUrl(u) {
-  try {
-    const url = new URL(u);
-    return url.protocol === 'https:' && !url.username && !url.password ? url : null;
-  } catch {
-    return null;
-  }
-}
 
 // Returns { ok, errors }. Errors are short English reasons, used in tests and in admin tools later.
 export function validateOffer(o) {
@@ -72,19 +68,12 @@ export function visibleOffers(offers, { category, now = Date.now() } = {}) {
     .sort((a, b) => time(b.fetchedAt) - time(a.fetchedAt));
 }
 
-export const isAmazonUrl = (u) => AMAZON_HOSTS.test(safeUrl(u)?.hostname || '');
-export const validAmazonTag = (tag) => typeof tag === 'string' && AMAZON_TAG.test(tag);
-
-// The link a "View deal" button opens. Adds the Amazon Associates tag only for amazon.com links and only when a
-// real tag is configured. Other links are returned as they came from their source. Unsafe links return null.
+// The link a "View deal" button opens. The Amazon tag is applied here, at render time
+// only — buildAmazonUrl adds it solely for amazon.com links and solely when a real tag is
+// configured. Other links are returned as they came from their source. Unsafe links
+// return null, so no button is rendered.
 export function outboundUrl(o, affiliate = {}) {
-  const url = safeUrl(o?.url);
-  if (!url) return null;
-  if (AMAZON_HOSTS.test(url.hostname)) {
-    url.searchParams.delete('tag');
-    if (validAmazonTag(affiliate.amazonTag)) url.searchParams.set('tag', affiliate.amazonTag);
-  }
-  return url.toString();
+  return buildAmazonUrl(o?.url, affiliate.amazonTag);
 }
 
 // True when tapping this offer may earn the app a commission (drives the "Ad" / affiliate label).
