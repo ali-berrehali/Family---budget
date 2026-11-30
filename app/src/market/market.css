@@ -37,6 +37,27 @@
 }
 .mk-price { color: var(--mk-gold); }
 
+/* ---- Coupon badges (Phase 4): verified (emerald), not verified (gray), ends soon (amber).
+   Same shape as .mk-badge-gold so the coupon row stays consistent. ---- */
+.mk-badge-verified, .mk-badge-unverified, .mk-badge-soon {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: 0.6rem;
+  padding: 0.2rem 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  border: 1px solid;
+}
+.mk-badge-verified { background: rgba(16, 185, 129, 0.14); color: #34d399; border-color: rgba(16, 185, 129, 0.45); }
+.mk-badge-unverified { background: rgba(148, 163, 184, 0.12); color: #94a3b8; border-color: rgba(148, 163, 184, 0.35); }
+.mk-badge-soon { background: rgba(245, 158, 11, 0.14); color: #fbbf24; border-color: rgba(245, 158, 11, 0.45); }
+
+/* ---- Used coupon: the code is struck through so a used coupon reads as used at a glance. ---- */
+.mk-coupon-used-code { opacity: 0.55; text-decoration: line-through; }
+
 /* ---- Demo preview badge: unmistakable, striped amber ---- */
 .mk-demo-badge {
   display: inline-flex;
