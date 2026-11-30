@@ -1,5 +1,5 @@
--- Family Market curated deals (Phase 3) + coupon verification (Phase 4): read-only offer
--- feed for the Deals Engine.
+-- Family Market curated deals (Phase 3) + coupon verification (Phase 4) + rewards
+-- (Phase 7) + property area (Phase 8): read-only offer feed for the Deals Engine.
 --
 -- NOT APPLIED to the live Supabase project. This file only defines the interface; applying it
 -- needs the owner's explicit approval (see docs/FAMILY_MARKET.md, Phase 3). No secrets or keys
@@ -40,6 +40,10 @@ create table public.market_offers (
   reward_value numeric check (reward_value is null or reward_value > 0),
   progress_current integer check (progress_current is null or progress_current >= 0),
   progress_target integer check (progress_target is null or progress_target > 0),
+  -- Property (Phase 8): area/location exactly as the source provided it. Null means
+  -- the source gave no location — the app then shows none, never an invented one
+  -- (see app/src/market/merchants.js).
+  area text check (area is null or length(area) between 1 and 120),
   source_name text not null default 'Curated' check (length(source_name) between 1 and 80),
   source_kind text not null default 'curated' check (source_kind in ('amazon', 'affiliate-network', 'merchant', 'curated')),
   reports integer not null default 0,
@@ -98,6 +102,7 @@ returns json language sql stable set search_path = '' as $$
     'rewardType', o.reward_type, 'rewardValue', o.reward_value,
     'progress', case when o.progress_current is not null and o.progress_target is not null
       then json_build_object('current', o.progress_current, 'target', o.progress_target) end,
+    'area', o.area,
     'source', json_build_object('name', o.source_name, 'kind', o.source_kind));
 $$;
 

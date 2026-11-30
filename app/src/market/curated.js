@@ -53,6 +53,9 @@ export function mapRowToOffer(row) {
     progress: row.progress_current != null && row.progress_target != null
       ? { current: Number(row.progress_current), target: Number(row.progress_target) }
       : undefined,
+    // Property (Phase 8): area/location exactly as the source provided it. When the
+    // row has none, no location is shown — never invented (see app/src/market/merchants.js).
+    area: row.area || undefined,
     expiresAt: row.expires_at,
     startsAt: row.starts_at,
     productCategory: row.product_category || undefined,
