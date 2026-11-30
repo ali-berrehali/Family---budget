@@ -7,18 +7,18 @@ import { Card, Empty, SectionTitle } from '@/components/ui';
 import { useMarketOffers } from '@/market/data';
 import {
   useMarketScreen, MarketHeader, LocationSheet, Disclosure,
-  OfferCard, OfferSkeletonList, MarketEmpty,
+  OfferCard, OfferSkeletonList, MarketEmpty, MarketStatus,
 } from '@/market/ui';
 
 export default function MarketRewards() {
   const { lang, t, setLang, location, setLocation } = useMarketScreen();
   const [locOpen, setLocOpen] = useState(false);
-  const [tick, setTick] = useState(0);
-  const { loading, offers, failed } = useMarketOffers({ category: 'rewards', reload: tick });
+  const { loading, offers, failed, status, lastCheckedAt, refreshing, refresh } = useMarketOffers({ category: 'rewards' });
   return (
     <div className="mk-root">
       <MarketHeader title={t('rewards.title')} subtitle={t('rewards.subtitle')} t={t} lang={lang} setLang={setLang} location={location} onLocation={() => setLocOpen(true)} />
       <div className="px-4 space-y-5">
+        <MarketStatus status={status} lastCheckedAt={lastCheckedAt} refreshing={refreshing} onRefresh={refresh} t={t} lang={lang} />
         <Card className="mk-card mk-card-gold text-center py-6" data-testid="rewards-balance">
           <p className="text-sm text-gray-400">{t('rewards.balance')}</p>
           <p className="text-4xl font-bold mk-price mt-1">0</p>
@@ -35,7 +35,7 @@ export default function MarketRewards() {
               {offers.map((o) => <OfferCard key={o.id} o={o} t={t} lang={lang} />)}
             </div>
           ) : (
-            <MarketEmpty icon={Gift} t={t} failed={failed > 0} onRetry={() => setTick((x) => x + 1)} />
+            <MarketEmpty icon={Gift} t={t} failed={failed > 0} offline={status === 'offline'} onRetry={refresh} />
           )}
         </section>
 

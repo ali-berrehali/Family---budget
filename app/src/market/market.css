@@ -81,6 +81,16 @@
 }
 .mk-fade-up { animation: mk-fade-up 0.25s ease both; }
 
+/* ---- Engine status row: refresh control + last-checked / offline note (Phase 3) ---- */
+.mk-status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+.mk-status .animate-spin { animation: mk-spin 0.9s linear infinite; }
+@keyframes mk-spin { to { transform: rotate(360deg); } }
+
 /* ---- Skeleton loading shimmer ---- */
 @keyframes mk-shimmer {
   from { background-position: 200% 0; }

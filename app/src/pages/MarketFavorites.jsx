@@ -7,7 +7,7 @@ import { Card, Empty } from '@/components/ui';
 import { useMarketOffers } from '@/market/data';
 import { favoriteOffers, useFavorites } from '@/market/favorites';
 import {
-  useMarketScreen, MarketHeader, LocationSheet, OfferCard, OfferSkeletonList,
+  useMarketScreen, MarketHeader, LocationSheet, OfferCard, OfferSkeletonList, MarketStatus,
 } from '@/market/ui';
 
 export default function MarketFavorites() {
@@ -16,13 +16,14 @@ export default function MarketFavorites() {
   const favIds = useFavorites();
   // Real offers only. Demo content never enters here: even a deal saved from the
   // preview stays on the preview — a real route must never show sample content.
-  const { loading, offers } = useMarketOffers({});
+  const { loading, offers, status, lastCheckedAt, refreshing, refresh } = useMarketOffers({});
   const saved = favoriteOffers(offers);
   const expiring = saved.filter((o) => o.expiresAt);
   return (
     <div className="mk-root">
       <MarketHeader title={t('favorites.title')} subtitle={t('favorites.subtitle')} t={t} lang={lang} setLang={setLang} location={location} onLocation={() => setLocOpen(true)} />
       <div className="px-4 space-y-5">
+        <MarketStatus status={status} lastCheckedAt={lastCheckedAt} refreshing={refreshing} onRefresh={refresh} t={t} lang={lang} />
         <p className="text-xs text-gray-500">{t('favorites.sessionNote')}</p>
         {loading ? (
           <OfferSkeletonList count={2} />
