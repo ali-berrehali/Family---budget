@@ -1,0 +1,343 @@
+// Shared Family Market UI: header (language toggle + location), search bar, offer cards,
+// skeletons, disclosure and section previews. All Market pages use these so the design stays
+// consistent and every screen gets loading / empty / error states for free.
+// Uses the app's existing primitives (Card, PageHeader, Empty, Button, Chip, Sheet, IconTile)
+// and tokens (bg-card, border-line, text-accent) — Market adapts to the phone's chosen design.
+import React, { useCallback, useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import {
+  Globe, MapPin, Search, Heart, Copy, Clock, ExternalLink, Info, ChevronRight,
+  Tv, CookingPot, Laptop, Armchair, Baby, Sparkles, Shirt, Dumbbell, Plane, Building2,
+  ShoppingBag, FlaskConical,
+} from 'lucide-react';
+import { PageHeader, Card, Empty, Button, Chip, Sheet, SectionTitle } from '@/components/ui';
+import { IconTile } from '@/components/icons';
+import { formatMoney } from '@/components/domain/money';
+import { getPrefs, setPrefs, usePrefs } from '@/device/prefs';
+import { AFFILIATE, LOCATIONS, locationByCountry } from './config';
+import { marketLang, marketDir, t as translate } from './i18n';
+import { earnsCommission, outboundUrl } from './offers';
+import { useMarketOffers } from './data';
+import { isFavorite, toggleFavorite, useFavorites } from './favorites';
+
+// Per-screen hook: translated strings + document direction while on a Market screen.
+// Restores the previous dir/lang when the screen unmounts (leaving Market).
+export function useMarketScreen() {
+  const prefs = usePrefs();
+  const lang = marketLang(prefs);
+  const t = useCallback((key, vars) => translate(lang, key, vars), [lang]);
+  useEffect(() => {
+    const root = document.documentElement;
+    const prevDir = root.getAttribute('dir') || 'ltr';
+    const prevLang = root.getAttribute('lang') || 'en';
+    root.setAttribute('dir', marketDir(lang));
+    root.setAttribute('lang', lang);
+    return () => {
+      root.setAttribute('dir', prevDir);
+      root.setAttribute('lang', prevLang);
+    };
+  }, [lang]);
+  return {
+    lang,
+    t,
+    setLang: (l) => setPrefs({ marketLang: l }),
+    location: prefs.marketLocation || { country: 'US', currency: 'USD' },
+    setLocation: (loc) => setPrefs({ marketLocation: loc }),
+  };
+}
+
+export function DemoBadge({ t }) {
+  return <span data-testid="demo-badge" className="mk-demo-badge"><FlaskConical className="w-3.5 h-3.5" aria-hidden="true" />{t('preview.badge')}</span>;
+}
+
+export function Disclosure({ t, compact }) {
+  return (
+    <div data-testid="market-disclosure" className="flex gap-2 rounded-xl border border-line bg-card px-3 py-2.5 text-xs text-gray-400">
+      <Info className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+      <p>
+        {t('disclosure.text')}
+        {compact ? <> <Link to="/market?c=about" className="text-accent">{t('disclosure.how')}</Link></> : null}
+      </p>
+    </div>
+  );
+}
+
+// Local placeholder art: CSS gradient + category icon. Zero network requests, no external images.
+const PC_ICONS = {
+  electronics: Tv, 'home-kitchen': CookingPot, computers: Laptop, furniture: Armchair,
+  'baby-kids': Baby, beauty: Sparkles, fashion: Shirt, sports: Dumbbell, travel: Plane,
+  'real-estate': Building2,
+};
+export function ProductArt({ productCategory, className = 'h-24' }) {
+  const Icon = PC_ICONS[productCategory] || ShoppingBag;
+  return (
+    <div className={`mk-product-art ${className}`} role="img" aria-label="Product image placeholder">
+      <Icon className="w-10 h-10" aria-hidden="true" />
+    </div>
+  );
+}
+
+const when = (iso, lang) => new Date(iso).toLocaleString(lang === 'ar' ? 'ar' : 'en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+
+export function OfferCard({ o, t, lang }) {
+  const [copied, setCopied] = useState(false);
+  useFavorites(); // re-render this card when favorites change
+  const href = outboundUrl(o, AFFILIATE);
+  const paid = earnsCommission(o, AFFILIATE);
+  const fav = isFavorite(o.id);
+  return (
+    <Card data-testid="offer" className="mk-card mk-fade-up">
+      <ProductArt productCategory={o.productCategory} />
+      <div className="flex items-start justify-between gap-2 mt-3">
+        <div className="min-w-0">
+          <p className="font-semibold leading-snug">{o.title}</p>
+          <p className="text-xs text-gray-400 mt-0.5">{o.merchant} · {t('deal.source')}: {o.source.name}{paid ? ' · Affiliate link' : ''}</p>
+        </div>
+        <div className="flex flex-col items-end gap-1.5 shrink-0">
+          {o.pctOff ? <span className="mk-badge-gold">{o.pctOff}% {t('deal.off')}</span> : null}
+          <button
+            type="button"
+            onClick={() => toggleFavorite(o.id)}
+            className="w-9 h-9 rounded-full bg-primary border border-line flex items-center justify-center"
+            aria-label={fav ? t('favorites.saved') : t('favorites.save')}
+            aria-pressed={fav}
+          >
+            <Heart className={`w-4 h-4 ${fav ? 'text-rose-400 fill-rose-400' : 'text-gray-400'}`} aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+      {o.demo ? <div className="mt-2"><DemoBadge t={t} /></div> : null}
+      {o.priceCents != null && (
+        <div className="mt-2 flex items-baseline gap-2">
+          <span className="text-xl font-bold mk-price">{formatMoney(o.priceCents, '$')}</span>
+          {o.listPriceCents != null && <span className="text-sm text-gray-500 line-through">{formatMoney(o.listPriceCents, '$')}</span>}
+          <span className="text-[11px] text-gray-500">{t('deal.checked')} {when(o.priceCheckedAt, lang)}</span>
+        </div>
+      )}
+      {o.code && (
+        <button
+          onClick={() => navigator.clipboard?.writeText(o.code).then(() => setCopied(true)).catch(() => {})}
+          className="mt-2 flex items-center gap-2 rounded-lg border border-dashed border-amber-400/60 px-3 py-1.5 text-sm font-mono"
+          aria-label={`${t('coupons.copy')} ${o.code}`}
+        >
+          {o.code} <Copy className="w-3.5 h-3.5" aria-hidden="true" /> <span className="font-sans text-xs text-gray-400">{copied ? t('coupons.copied') : t('coupons.copy')}</span>
+        </button>
+      )}
+      {o.expiresAt && <p className="mt-2 text-xs text-amber-400 flex items-center gap-1"><Clock className="w-3.5 h-3.5" aria-hidden="true" /> {t('deal.expires')} {when(o.expiresAt, lang)}</p>}
+      {href && (
+        <a href={href} target="_blank" rel="sponsored noopener noreferrer" className="mt-3 flex items-center justify-center gap-1.5 rounded-lg bg-teal-500 py-2 text-sm font-semibold text-white">
+          {t('deal.visitStore')} <ExternalLink className="w-4 h-4" aria-hidden="true" />
+        </a>
+      )}
+    </Card>
+  );
+}
+
+// Full deal details: image area, prices, coupon, expiration, merchant, disclosure, Visit Store.
+export function DealDetails({ o, t, lang }) {
+  const [copied, setCopied] = useState(false);
+  useFavorites();
+  const href = outboundUrl(o, AFFILIATE);
+  const paid = earnsCommission(o, AFFILIATE);
+  const fav = isFavorite(o.id);
+  return (
+    <div className="px-4 space-y-3" data-testid="market-deal">
+      <ProductArt productCategory={o.productCategory} className="h-44" />
+      <Card className="mk-card space-y-3">
+        <div className="flex items-start justify-between gap-2">
+          <h2 className="text-lg font-bold leading-snug">{o.title}</h2>
+          <button
+            type="button"
+            onClick={() => toggleFavorite(o.id)}
+            className="w-10 h-10 rounded-full bg-primary border border-line flex items-center justify-center shrink-0"
+            aria-label={fav ? t('favorites.saved') : t('favorites.save')}
+            aria-pressed={fav}
+          >
+            <Heart className={`w-5 h-5 ${fav ? 'text-rose-400 fill-rose-400' : 'text-gray-400'}`} aria-hidden="true" />
+          </button>
+        </div>
+        {o.demo ? <DemoBadge t={t} /> : null}
+        <p className="text-sm text-gray-400">{t('deal.merchant')}: {o.merchant} · {t('deal.source')}: {o.source.name}{paid ? ' · Affiliate link' : ''}</p>
+        {o.priceCents != null && (
+          <div className="flex items-baseline gap-3">
+            <span className="text-3xl font-bold mk-price">{formatMoney(o.priceCents, '$')}</span>
+            {o.listPriceCents != null && (
+              <span className="text-base text-gray-500 line-through">{t('deal.originalPrice')} {formatMoney(o.listPriceCents, '$')}</span>
+            )}
+            {o.pctOff ? <span className="mk-badge-gold">{o.pctOff}% {t('deal.off')}</span> : null}
+          </div>
+        )}
+        {o.priceCheckedAt && <p className="text-xs text-gray-500">{t('deal.checked')} {when(o.priceCheckedAt, lang)}</p>}
+        {o.code && (
+          <div className="space-y-1.5">
+            <p className="text-sm text-gray-400">{t('deal.couponCode')}</p>
+            <button
+              onClick={() => navigator.clipboard?.writeText(o.code).then(() => setCopied(true)).catch(() => {})}
+              className="flex items-center gap-2 rounded-lg border border-dashed border-amber-400/60 px-3 py-2 text-base font-mono"
+              aria-label={`${t('coupons.copy')} ${o.code}`}
+            >
+              {o.code} <Copy className="w-4 h-4" aria-hidden="true" /> <span className="font-sans text-xs text-gray-400">{copied ? t('coupons.copied') : t('coupons.copy')}</span>
+            </button>
+          </div>
+        )}
+        {o.expiresAt && <p className="text-sm text-amber-400 flex items-center gap-1.5"><Clock className="w-4 h-4" aria-hidden="true" /> {t('deal.expires')} {when(o.expiresAt, lang)}</p>}
+        <Disclosure t={t} />
+        {href && (
+          <a href={href} target="_blank" rel="sponsored noopener noreferrer" className="flex items-center justify-center gap-1.5 rounded-xl bg-teal-500 py-3 text-base font-semibold text-white">
+            {t('deal.visitStore')} <ExternalLink className="w-4 h-4" aria-hidden="true" />
+          </a>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+export function OfferSkeleton() {
+  return (
+    <Card data-testid="market-loading" className="mk-card" aria-hidden="true">
+      <div className="mk-skeleton h-24" />
+      <div className="mk-skeleton h-4 mt-3 w-3/4" />
+      <div className="mk-skeleton h-3 mt-2 w-1/2" />
+      <div className="mk-skeleton h-8 mt-3" />
+    </Card>
+  );
+}
+
+export function OfferSkeletonList({ count = 3 }) {
+  return <div className="space-y-3">{Array.from({ length: count }, (_, i) => <OfferSkeleton key={i} />)}</div>;
+}
+
+// Honest empty state for a section with no configured source (or a failed source + retry).
+export function MarketEmpty({ icon, title, text, failed, onRetry, t }) {
+  if (failed) {
+    return (
+      <Card data-testid="market-error">
+        <Empty icon={icon} title={t('states.error')} text="" action={<Button variant="soft" onClick={onRetry}>{t('states.retry')}</Button>} />
+      </Card>
+    );
+  }
+  return (
+    <Card data-testid="market-empty">
+      <Empty icon={icon} title={title || t('states.empty')} text={text || t('states.emptySection')} />
+    </Card>
+  );
+}
+
+// One home section: title + up to 3 offers (or skeleton / honest empty state) + See all link.
+// sort: 'new' (newest first) or 'hot' (biggest discount first).
+export function SectionPreview({ categoryId, title, icon: Icon, t, lang, to, limit = 3, sort = 'new' }) {
+  const [tick, setTick] = useState(0);
+  const { loading, offers, failed } = useMarketOffers({ category: categoryId, reload: tick });
+  const shown = sort === 'hot'
+    ? [...offers].sort((a, b) => (b.pctOff || 0) - (a.pctOff || 0)).slice(0, limit)
+    : offers.slice(0, limit);
+  return (
+    <section aria-label={title}>
+      <SectionTitle action={<Link to={to} className="text-sm text-accent flex items-center gap-0.5">{t('market.seeAll')} <ChevronRight className="w-4 h-4" aria-hidden="true" /></Link>}>{title}</SectionTitle>
+      {loading ? (
+        <OfferSkeletonList count={2} />
+      ) : offers.length ? (
+        <div className="space-y-3">
+          {shown.map((o) => <OfferCard key={o.id} o={o} t={t} lang={lang} />)}
+        </div>
+      ) : (
+        <MarketEmpty icon={Icon} t={t} failed={failed > 0} onRetry={() => setTick((x) => x + 1)} />
+      )}
+    </section>
+  );
+}
+
+export function MarketSearchBar({ t, initial = '', onSubmit }) {
+  const [q, setQ] = useState(initial);
+  const navigate = useNavigate();
+  return (
+    <form
+      role="search"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (onSubmit) onSubmit(q);
+        else navigate(`/market/search?q=${encodeURIComponent(q.trim())}`);
+      }}
+      className="flex items-center gap-2 rounded-xl bg-card border border-line px-3 py-2.5"
+    >
+      <Search className="w-5 h-5 text-gray-400 shrink-0" aria-hidden="true" />
+      <label htmlFor="market-search" className="sr-only">{t('market.search')}</label>
+      <input
+        id="market-search"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder={t('market.searchPlaceholder')}
+        className="flex-1 min-w-0 bg-transparent text-white placeholder-gray-500 focus:outline-none"
+        autoComplete="off"
+      />
+    </form>
+  );
+}
+
+export function LocationSheet({ open, onClose, t, location, setLocation }) {
+  return (
+    <Sheet open={open} onClose={onClose} title={t('market.location')}>
+      <div className="space-y-2" data-testid="market-location-sheet">
+        {LOCATIONS.map((l) => {
+          const active = location.country === l.country;
+          return (
+            <button
+              key={l.country}
+              type="button"
+              onClick={() => { setLocation({ country: l.country, currency: l.currency }); onClose(); }}
+              className={`w-full flex items-center justify-between rounded-xl border px-3 py-3 text-start ${active ? 'border-accent bg-accent/10' : 'border-line bg-primary'}`}
+              aria-pressed={active}
+            >
+              <span>
+                <span className="block font-medium">{l.label} ({l.country})</span>
+                <span className="block text-xs text-gray-400">{t('market.currency')}: {l.currency}</span>
+              </span>
+              {active ? <span className="text-accent text-sm font-bold">✓</span> : null}
+            </button>
+          );
+        })}
+      </div>
+    </Sheet>
+  );
+}
+
+// Market header: back button + title + language toggle + location button.
+export function MarketHeader({ title, subtitle, t, lang, setLang, location, onLocation }) {
+  return (
+    <PageHeader
+      title={title}
+      subtitle={subtitle}
+      right={(
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={onLocation}
+            className="h-10 px-2.5 rounded-full bg-card border border-line flex items-center gap-1 text-sm"
+            aria-label={t('market.location')}
+            data-testid="market-location-button"
+          >
+            <MapPin className="w-4 h-4 text-gray-300" aria-hidden="true" />
+            <span className="font-medium">{location.country}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}
+            className="h-10 px-3 rounded-full bg-card border border-line flex items-center gap-1.5 text-sm font-semibold"
+            aria-label={t('market.language')}
+            data-testid="market-lang-toggle"
+          >
+            <Globe className="w-4 h-4 text-gray-300" aria-hidden="true" />
+            {lang === 'ar' ? 'EN' : 'عربي'}
+          </button>
+        </div>
+      )}
+    />
+  );
+}
+
+export function getMarketLocation() {
+  const p = getPrefs();
+  return p.marketLocation || { country: 'US', currency: 'USD' };
+}
+
+export { locationByCountry };
