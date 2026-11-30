@@ -72,6 +72,15 @@ export const DEMO_OFFERS = [
     source: { name: 'Clay & Co', kind: 'merchant' }, fetchedAt: iso(-8),
     priceCents: 2400, listPriceCents: 3600, productCategory: 'home-kitchen',
   },
+  {
+    id: 'demo-11', demo: true, category: 'affiliate', title: 'Insulated stainless steel water bottle',
+    merchant: 'Amazon', url: 'https://www.amazon.com/dp/B0DEMO456',
+    // An affiliate-category offer on a registered network's domain: the Affiliate
+    // section shows it with the network disclosure, and the link carries the tag only
+    // when one is configured — the generic engine path, end to end.
+    source: { name: 'Amazon Associates', kind: 'affiliate-network' }, fetchedAt: iso(-3),
+    priceCents: 2499, listPriceCents: 3999, productCategory: 'sports',
+  },
 ];
 
 // Demo offers through the same visibility rules as real ones (fresh, live, valid).
