@@ -138,3 +138,13 @@ export function propertyOfferIsValid(o) {
 }
 
 export const isPropertyLive = (o, now = Date.now()) => propertyOfferIsValid(o) && isLive(o, now);
+
+// True when a property offer's rent may be shown: no rent was provided, or the price
+// check is fresh (< 24h, same rule as offers.js priceIsFresh). A stale rent is hidden
+// and the offer stays — the engine's displayOffer already nulls it, this predicate
+// states the rule for the display layer and the tests.
+export function propertyPriceIsFresh(o, now = Date.now()) {
+  if (!o || o.priceCents == null) return true;
+  const checked = time(o.fetchedAt);
+  return !Number.isNaN(checked) && now - checked <= FRESH_MS && checked <= now + SKEW_MS;
+}
