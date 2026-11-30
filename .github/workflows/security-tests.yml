@@ -51,6 +51,7 @@ jobs:
           run market-design node app/tests/market-design.mjs
           run market-engine node app/tests/market-engine.mjs
           run market-coupons node app/tests/market-coupons.mjs
+          run market-amazon node app/tests/market-amazon.mjs
           run market-ui node app/tests/market-ui.cjs
           run router-redirect node app/tests/router-redirect.cjs
           run encryption-web node app/tests/encryption-web.cjs
@@ -73,6 +74,19 @@ jobs:
           else
             echo "### market-ui-demo" >> $GITHUB_STEP_SUMMARY; echo '```' >> $GITHUB_STEP_SUMMARY
             cat "$OUT_DIR/market-ui-demo.txt" >> $GITHUB_STEP_SUMMARY; echo '```' >> $GITHUB_STEP_SUMMARY
+            exit 1
+          fi
+          # Phase 5: same demo build, but with an Associates tag configured — the Amazon
+          # links must then carry tag=teststore-20 (a test tag, not a real account).
+          VITE_MARKET_DEMO=1 VITE_AMAZON_TAG=teststore-20 npm run build -- --outDir dist-demo-tagged
+          nohup npx vite preview --port 4175 --strictPort --outDir dist-demo-tagged > /tmp/preview-demo-tagged.log 2>&1 &
+          sleep 3
+          if BASE_URL=http://localhost:4175/ MARKET_DEMO=1 AMAZON_TAG=teststore-20 node app/tests/market-ui.cjs > "$OUT_DIR/market-ui-demo-tagged.txt" 2>&1; then
+            echo "### market-ui-demo-tagged" >> $GITHUB_STEP_SUMMARY; echo '```' >> $GITHUB_STEP_SUMMARY
+            grep -E "PASS|FAIL|CRASH|checks" "$OUT_DIR/market-ui-demo-tagged.txt" >> $GITHUB_STEP_SUMMARY || true; echo '```' >> $GITHUB_STEP_SUMMARY
+          else
+            echo "### market-ui-demo-tagged" >> $GITHUB_STEP_SUMMARY; echo '```' >> $GITHUB_STEP_SUMMARY
+            cat "$OUT_DIR/market-ui-demo-tagged.txt" >> $GITHUB_STEP_SUMMARY; echo '```' >> $GITHUB_STEP_SUMMARY
             exit 1
           fi
       - uses: actions/upload-artifact@v4
