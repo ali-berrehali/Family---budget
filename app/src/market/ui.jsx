@@ -404,11 +404,12 @@ export function MerchantVerifiedBadge({ m, t, lang }) {
 
 // One merchant in the directory: name, live offer count, categories, website (derived
 // from the merchant's own offer URLs — never invented) and verification badge. The
-// whole card links to the merchant page. Demo entries carry the demo badge.
-export function MerchantCard({ m, t, lang }) {
+// whole card links to the merchant page (or `to`, for the preview route). Demo entries
+// carry the demo badge.
+export function MerchantCard({ m, t, lang, to }) {
   return (
     <Card data-testid="merchant" className="mk-card mk-fade-up">
-      <Link to={`/market/merchant/${encodeURIComponent(m.merchant)}`} className="flex items-start gap-3" aria-label={m.merchant}>
+      <Link to={to || `/market/merchant/${encodeURIComponent(m.merchant)}`} className="flex items-start gap-3" aria-label={m.merchant}>
         <IconTile icon={Store} tint="sky" size={38} />
         <div className="flex-1 min-w-0">
           <p className="font-semibold leading-snug">{m.merchant}</p>

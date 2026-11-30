@@ -31,6 +31,7 @@ import MarketCategories from './pages/MarketCategories';
 import MarketDeal from './pages/MarketDeal';
 import MarketCoupons from './pages/MarketCoupons';
 import MarketRewards from './pages/MarketRewards';
+import MarketMerchants from './pages/MarketMerchants';
 import MarketFavorites from './pages/MarketFavorites';
 import MarketSearch from './pages/MarketSearch';
 import MarketPreview from './pages/MarketPreview';
@@ -106,10 +107,12 @@ export default function App() {
           <Route path="/market/deal/:id" element={MARKET_ENABLED ? <MarketDeal /> : <Navigate to="/" replace />} />
           <Route path="/market/coupons" element={MARKET_ENABLED ? <MarketCoupons /> : <Navigate to="/" replace />} />
           <Route path="/market/rewards" element={MARKET_ENABLED ? <MarketRewards /> : <Navigate to="/" replace />} />
+          <Route path="/market/merchant/:name" element={MARKET_ENABLED ? <MarketMerchants /> : <Navigate to="/" replace />} />
           <Route path="/market/favorites" element={MARKET_ENABLED ? <MarketFavorites /> : <Navigate to="/" replace />} />
           <Route path="/market/search" element={MARKET_ENABLED ? <MarketSearch /> : <Navigate to="/" replace />} />
           <Route path="/market/preview" element={MARKET_ENABLED ? <MarketPreview /> : <Navigate to="/" replace />} />
           <Route path="/market/preview/:id" element={MARKET_ENABLED ? <MarketPreview /> : <Navigate to="/" replace />} />
+          <Route path="/market/preview/merchant/:name" element={MARKET_ENABLED ? <MarketPreview /> : <Navigate to="/" replace />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Layout>

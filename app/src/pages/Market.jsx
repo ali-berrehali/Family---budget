@@ -11,6 +11,7 @@ import { Card } from '@/components/ui';
 import { IconTile } from '@/components/icons';
 import { CATEGORIES, categoryById } from '@/market/config';
 import { useMarketOffers, useOnline, newestCacheTime } from '@/market/data';
+import { MerchantDirectory } from './MarketMerchants';
 import {
   useMarketScreen, MarketHeader, MarketSearchBar, LocationSheet, Disclosure, AmazonDisclosure,
   AffiliateDisclosureForOffers, AffiliateGeneralDisclosure,
@@ -27,7 +28,7 @@ function PropertyDeals({ t }) {
   ];
   return (
     <div className="space-y-2" data-testid="property-links">
-      <p className="text-sm text-gray-400 px-1">Property deals come from the Find a home board, so every listing lives in one place.</p>
+      <p className="text-sm text-gray-400 px-1">{t('property.gatewayNote')}</p>
       {links.map((l) => (
         <Link key={l.label} to={l.to} className="flex items-center gap-3 rounded-2xl bg-card border border-line p-3">
           <IconTile icon={l.icon} tint={l.tint} size={38} />
@@ -57,10 +58,42 @@ function About({ t }) {
   );
 }
 
+// Property section (Phase 8): the gateway FIRST — Find a home / Post rental links to
+// the existing rentals board, no second copy of listings — and below it, live property
+// offers from the engine, when a configured source provides any. A property offer's
+// rent is shown only when the source provided it and it is fresh (< 24h): a stale
+// price is hidden and the offer stays, an expired offer is auto-hidden (engine rules).
+// The area is shown exactly as the source provided it, never invented.
+function PropertySection({ t, lang }) {
+  const { loading, offers, failed, status, lastCheckedAt, refreshing, refresh } = useMarketOffers({ category: 'property' });
+  return (
+    <div className="px-4 space-y-5">
+      <PropertyDeals t={t} />
+      <section aria-label={t('property.offers')}>
+        <MarketStatus status={status} lastCheckedAt={lastCheckedAt} refreshing={refreshing} onRefresh={refresh} t={t} lang={lang} />
+        {loading ? (
+          <OfferSkeletonList count={2} />
+        ) : offers.length ? (
+          <div className="space-y-3">
+            {offers.map((o) => <OfferCard key={o.id} o={o} t={t} lang={lang} />)}
+          </div>
+        ) : (
+          <p className="text-sm text-gray-400 px-1" data-testid="property-no-offers">{t('property.noOffers')}</p>
+        )}
+      </section>
+    </div>
+  );
+}
+
 function CategoryView({ cat, t, lang }) {
+  if (cat.id === 'property') return <PropertySection t={t} lang={lang} />;
+  if (cat.id === 'merchants') return <MerchantDirectory t={t} lang={lang} />;
+  return <StandardCategoryView cat={cat} t={t} lang={lang} />;
+}
+
+function StandardCategoryView({ cat, t, lang }) {
   const { loading, offers, failed, status, lastCheckedAt, refreshing, refresh } = useMarketOffers({ category: cat.id });
 
-  if (cat.id === 'property') return <div className="px-4"><PropertyDeals t={t} /></div>;
   return (
     <div className="px-4 space-y-3">
       <Disclosure t={t} compact />
