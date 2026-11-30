@@ -25,8 +25,11 @@ export function sourceStatus(affiliate = AFFILIATE) {
 }
 
 // Raw per-source results, unfiltered: [{ id, ok, offers | error }]. The engine decides what is shown.
-export async function loadRawOffers({ sources = SOURCES } = {}) {
-  const active = sources.filter((s) => s.configured());
+// `disabled` is the per-phone disabled-source list (Phase 11, admin dashboard): a
+// disabled source is never loaded on this phone. It is passed in — sources.js reads
+// no storage itself, so the data layer stays the only storage reader.
+export async function loadRawOffers({ sources = SOURCES, disabled = [] } = {}) {
+  const active = sources.filter((s) => s.configured() && !disabled.includes(s.id));
   const results = await Promise.allSettled(active.map((s) => s.load({})));
   return {
     configured: active.length > 0,
@@ -39,9 +42,12 @@ export async function loadRawOffers({ sources = SOURCES } = {}) {
 }
 
 // Loads every configured source, runs the engine, and returns what the screen may show.
-// Shape: { configured, failed, offers, hidden }. `failed` counts sources that errored.
-export async function loadOffers({ category, now = Date.now(), sources = SOURCES } = {}) {
-  const raw = await loadRawOffers({ sources });
+// Shape: { configured, failed, offers, hidden, results }. `failed` counts sources that errored.
+// `results` is the per-source detail (loadRawOffers shape) so the data layer can record
+// each source's last check for the admin dashboard; `configured` counts sources that
+// are configured AND not disabled on this phone.
+export async function loadOffers({ category, now = Date.now(), sources = SOURCES, disabled = [] } = {}) {
+  const raw = await loadRawOffers({ sources, disabled });
   const all = raw.results.flatMap((r) => (r.ok ? r.offers : []));
   const { offers, hidden } = runEngine(all, { category, now });
   return {
@@ -49,5 +55,6 @@ export async function loadOffers({ category, now = Date.now(), sources = SOURCES
     failed: raw.results.filter((r) => !r.ok).length,
     offers,
     hidden,
+    results: raw.results,
   };
 }
