@@ -58,7 +58,9 @@ export const DEMO_OFFERS = [
     id: 'demo-8', demo: true, category: 'rewards', title: '$10 sign-up bonus at FreshMart',
     merchant: 'FreshMart', url: 'https://example.com/rewards/freshmart',
     source: { name: 'FreshMart', kind: 'affiliate-network' }, fetchedAt: iso(-2),
-    priceCents: null, productCategory: 'home-kitchen',
+    // A bonus reward with an end date and a real value, but NO progress data from the
+    // source — the preview shows it with no progress bar and no percentage.
+    rewardType: 'bonus', rewardValue: 10, expiresAt: iso(120), productCategory: 'home-kitchen',
   },
   {
     id: 'demo-9', demo: true, category: 'affiliate', title: 'Yoga mat, non-slip, extra thick',
@@ -80,6 +82,22 @@ export const DEMO_OFFERS = [
     // when one is configured — the generic engine path, end to end.
     source: { name: 'Amazon Associates', kind: 'affiliate-network' }, fetchedAt: iso(-3),
     priceCents: 2499, listPriceCents: 3999, productCategory: 'sports',
+  },
+  {
+    id: 'demo-12', demo: true, category: 'rewards', title: 'Earn 100 points at Coffee Corner',
+    merchant: 'Coffee Corner', url: 'https://example.com/rewards/coffeecorner',
+    source: { name: 'Coffee Corner', kind: 'merchant' }, fetchedAt: iso(-1),
+    // Real progress from the source (40 of 100 points) and ends in 24h: the preview
+    // shows the progress bar and the "ends soon" badge. Has a code, so claiming it
+    // also shows the copy-code step.
+    rewardType: 'points', rewardValue: 100, progress: { current: 40, target: 100 },
+    code: 'BEAN40', expiresAt: iso(24), productCategory: 'home-kitchen',
+  },
+  {
+    id: 'demo-13', demo: true, category: 'rewards', title: '$5 cashback on your first order at GreenGrocer',
+    merchant: 'GreenGrocer', url: 'https://example.com/rewards/greengrocer',
+    source: { name: 'GreenGrocer', kind: 'merchant' }, fetchedAt: iso(-4),
+    rewardType: 'cashback', rewardValue: 5, expiresAt: iso(200), productCategory: 'home-kitchen',
   },
 ];
 
