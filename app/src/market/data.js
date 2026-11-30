@@ -1,36 +1,180 @@
-// Family Market data adapter. Thin layer over loadOffers / visibleOffers: the offer rules in
-// offers.js still apply (no invented prices, stale >24h hidden, expired hidden). This module
-// never imports demo.js — demo content can only enter through the preview route (see demo.js).
-import { useEffect, useState } from 'react';
+// Family Market data layer (Phase 3: Deals Engine). The hooks below are the only way Market
+// pages read offers — every page goes through the engine instead of reading sources directly.
+//
+// Flow per category: show the per-phone cache immediately (stale-while-revalidate), then fetch
+// fresh offers in the background. A failed fetch never clears saved deals: the cached offers
+// stay on screen with a clear "last checked" time and an offline/error note. Manual refresh
+// re-fetches and ignores cache freshness.
+//
+// The cache lives inside the existing device prefs key (family_budget_device_v1) as the
+// `marketCache` field — the market adds NO new localStorage key (checked by market-ui.cjs).
+// This module never imports demo.js — demo content can only enter through the preview route.
+import { useCallback, useEffect, useState } from 'react';
+import { getPrefs, setPrefs } from '@/device/prefs';
 import { loadOffers } from './sources.js';
 import { visibleOffers } from './offers.js';
+import {
+  runEngine, isCacheFresh, buildCacheEntry, pruneCache,
+  resolveInitialCache, resolveAfterFetch, deriveStatus,
+} from './engine.js';
 
-// Loads real offers for one section (or all). Returns { loading, offers, configured, failed }.
-// `reload` is an opaque counter: bump it to fetch again (used by the "Try again" button).
+const CACHE_FIELD = 'marketCache';
+const keyFor = (category) => (category ? `c:${category}` : 'all');
+const emptyHidden = () => ({ invalid: 0, expired: 0, stalePrice: 0, duplicate: 0, total: 0 });
+
+export function readMarketCache() {
+  try { return getPrefs()[CACHE_FIELD] || {}; } catch { return {}; }
+}
+
+function writeMarketCache(key, entry) {
+  try {
+    setPrefs({ [CACHE_FIELD]: pruneCache({ ...readMarketCache(), [key]: entry }) });
+  } catch {}
+}
+
+// Newest "last checked" time across all cached categories (for the Home status row).
+export function newestCacheTime(cache = readMarketCache()) {
+  const at = Object.values(cache || {}).map((e) => Date.parse(e?.at || '')).filter((n) => !Number.isNaN(n));
+  return at.length ? new Date(Math.max(...at)).toISOString() : null;
+}
+
+// Tracks navigator.onLine so screens can say they are offline instead of failing silently.
+export function useOnline() {
+  const [online, setOnline] = useState(() => (typeof navigator !== 'undefined' ? navigator.onLine : true));
+  useEffect(() => {
+    const on = () => setOnline(true);
+    const off = () => setOnline(false);
+    window.addEventListener('online', on);
+    window.addEventListener('offline', off);
+    return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off); };
+  }, []);
+  return online;
+}
+
+// Loads real offers for one section (or all).
+// Returns { loading, refreshing, offers, configured, failed, offline, stale, lastCheckedAt,
+// hidden, status, refresh }. `reload` is an opaque counter: bump it to fetch again.
+// `refresh()` re-fetches and ignores cache freshness.
 export function useMarketOffers({ category, reload = 0 } = {}) {
-  const [state, setState] = useState({ loading: true, offers: [], configured: false, failed: 0 });
+  const [seq, setSeq] = useState(0);
+  const [state, setState] = useState({
+    loading: true, refreshing: false, offers: [], configured: false, failed: 0,
+    offline: false, stale: false, lastCheckedAt: null, hidden: emptyHidden(), status: 'loading',
+  });
+  const online = useOnline();
+  const refresh = useCallback(() => setSeq((s) => s + 1), []);
+  const key = keyFor(category);
+
   useEffect(() => {
     let alive = true;
-    setState((s) => ({ ...s, loading: true }));
-    loadOffers({ category })
-      .then((r) => alive && setState({ loading: false, ...r }))
-      .catch(() => alive && setState({ loading: false, offers: [], configured: false, failed: 1 }));
+    const cached = readMarketCache()[key];
+    const initial = resolveInitialCache({ cached, category });
+    if (initial) {
+      setState((s) => ({
+        ...s,
+        loading: false,
+        offers: initial.offers,
+        configured: initial.configured,
+        failed: initial.failed,
+        stale: initial.stale,
+        lastCheckedAt: initial.lastCheckedAt,
+        hidden: initial.hidden,
+        status: deriveStatus({
+          hasOffers: initial.offers.length > 0, hasCache: true, cacheFresh: !initial.stale,
+          configured: initial.configured, failed: initial.failed, online: navigator.onLine, loading: false,
+        }),
+      }));
+    }
+    const go = async () => {
+      if (!navigator.onLine && cached) {
+        if (alive) setState((s) => ({ ...s, refreshing: false, offline: true, status: 'offline' }));
+        return;
+      }
+      if (cached && alive) setState((s) => ({ ...s, refreshing: true }));
+      let result = null;
+      let error = null;
+      try { result = await loadOffers({ category }); } catch (e) { error = e; }
+      if (!alive) return;
+      const resolved = resolveAfterFetch({ cached, result, error, online: navigator.onLine, category });
+      if (resolved.shouldCache) writeMarketCache(key, buildCacheEntry(result));
+      setState((s) => ({
+        ...s,
+        loading: false,
+        refreshing: false,
+        offers: resolved.offers,
+        configured: result ? result.configured : s.configured,
+        failed: resolved.failed,
+        offline: resolved.status === 'offline',
+        stale: resolved.stale,
+        lastCheckedAt: resolved.lastCheckedAt,
+        hidden: resolved.hidden,
+        status: resolved.status,
+      }));
+    };
+    go();
     return () => { alive = false; };
-  }, [category, reload]);
-  return state;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [category, reload, seq, online]);
+
+  return { ...state, refresh };
 }
 
 // One real offer by id (loads all, then finds it — there is no per-offer endpoint yet).
+// Same cache / offline / refresh behaviour as useMarketOffers, over the 'all' cache key.
 export function useMarketDeal(id) {
-  const [state, setState] = useState({ loading: true, offer: null, failed: 0 });
+  const [seq, setSeq] = useState(0);
+  const [state, setState] = useState({
+    loading: true, refreshing: false, offer: null, failed: 0,
+    offline: false, stale: false, lastCheckedAt: null, status: 'loading',
+  });
+  const online = useOnline();
+  const refresh = useCallback(() => setSeq((s) => s + 1), []);
+
   useEffect(() => {
     let alive = true;
-    loadOffers({})
-      .then((r) => alive && setState({ loading: false, offer: (r.offers || []).find((o) => o.id === id) || null, failed: r.failed }))
-      .catch(() => alive && setState({ loading: false, offer: null, failed: 1 }));
+    const cached = readMarketCache().all;
+    const initial = resolveInitialCache({ cached });
+    if (initial) {
+      const offer = initial.offers.find((o) => o.id === id) || null;
+      setState((s) => ({
+        ...s, loading: false, offer, failed: initial.failed, stale: initial.stale,
+        lastCheckedAt: initial.lastCheckedAt,
+        status: deriveStatus({
+          hasOffers: !!offer, hasCache: true, cacheFresh: !initial.stale,
+          configured: initial.configured, failed: initial.failed, online: navigator.onLine, loading: false,
+        }),
+      }));
+    }
+    const go = async () => {
+      if (!navigator.onLine && cached) {
+        if (alive) setState((s) => ({ ...s, refreshing: false, offline: true, status: 'offline' }));
+        return;
+      }
+      if (cached && alive) setState((s) => ({ ...s, refreshing: true }));
+      let result = null;
+      let error = null;
+      try { result = await loadOffers({}); } catch (e) { error = e; }
+      if (!alive) return;
+      const resolved = resolveAfterFetch({ cached, result, error, online: navigator.onLine });
+      if (resolved.shouldCache) writeMarketCache('all', buildCacheEntry(result));
+      setState((s) => ({
+        ...s,
+        loading: false,
+        refreshing: false,
+        offer: resolved.offers.find((o) => o.id === id) || null,
+        failed: resolved.failed,
+        offline: resolved.status === 'offline',
+        stale: resolved.stale,
+        lastCheckedAt: resolved.lastCheckedAt,
+        status: resolved.status,
+      }));
+    };
+    go();
     return () => { alive = false; };
-  }, [id]);
-  return state;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, seq, online]);
+
+  return { ...state, refresh };
 }
 
 // Pure search/filter over already-visible offers. Only real offer fields are used:
