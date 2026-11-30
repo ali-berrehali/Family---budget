@@ -90,6 +90,9 @@ export function merchantsFromOffers(offers, now = Date.now()) {
         offerCount: list.length,
         verified: verifiedAt !== null,
         verifiedAt,
+        // True when every offer in the entry is demo content (preview route only).
+        // The card then carries the demo badge like every other demo card.
+        demo: list.length > 0 && list.every((o) => o.demo === true),
       };
     });
 }

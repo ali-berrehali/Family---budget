@@ -7,7 +7,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Globe, MapPin, Search, Heart, Copy, Clock, ExternalLink, Info, ChevronRight, RefreshCw, WifiOff,
-  Tv, CookingPot, Laptop, Armchair, Baby, Sparkles, Shirt, Dumbbell, Plane, Building2,
+  Tv, CookingPot, Laptop, Armchair, Baby, Sparkles, Shirt, Dumbbell, Plane, Building2, Store,
   ShoppingBag, FlaskConical, BadgeCheck, Check, Ticket, Gift,
 } from 'lucide-react';
 import { PageHeader, Card, Empty, Button, Chip, Sheet, SectionTitle } from '@/components/ui';
@@ -377,6 +377,57 @@ export function RewardClaimBlock({ o, t, lang, showInstructions }) {
   );
 }
 
+// ---------- Merchants (Phase 8) ----------
+// Verified badge. "Verified" is shown ONLY when a configured source confirmed the
+// merchant AND that confirmation is fresh (< 24h) — merchants.js enforces both
+// conditions, so this component never has to decide on its own. An unverified merchant
+// is labelled as such, never badged as verified.
+export function MerchantVerifiedBadge({ m, t, lang }) {
+  if (!m.verified) {
+    return (
+      <span className="mk-badge-unverified" data-testid="merchant-unverified">
+        {t('merchants.notVerified')}
+      </span>
+    );
+  }
+  return (
+    <span className="flex flex-wrap items-center gap-1.5">
+      <span className="mk-badge-verified" data-testid="merchant-verified">
+        <BadgeCheck className="w-3.5 h-3.5" aria-hidden="true" /> {t('merchants.verified')}
+      </span>
+      {m.verifiedAt && (
+        <span className="text-[11px] text-gray-500">{t('merchants.verifiedText', { time: when(m.verifiedAt, lang) })}</span>
+      )}
+    </span>
+  );
+}
+
+// One merchant in the directory: name, live offer count, categories, website (derived
+// from the merchant's own offer URLs — never invented) and verification badge. The
+// whole card links to the merchant page. Demo entries carry the demo badge.
+export function MerchantCard({ m, t, lang }) {
+  return (
+    <Card data-testid="merchant" className="mk-card mk-fade-up">
+      <Link to={`/market/merchant/${encodeURIComponent(m.merchant)}`} className="flex items-start gap-3" aria-label={m.merchant}>
+        <IconTile icon={Store} tint="sky" size={38} />
+        <div className="flex-1 min-w-0">
+          <p className="font-semibold leading-snug">{m.merchant}</p>
+          <p className="text-xs text-gray-400 mt-0.5">
+            {t('merchants.offers', { count: m.offerCount })}
+            {m.categories.length ? ` · ${m.categories.map((c) => t(`section.${c}`)).join(' · ')}` : ''}
+          </p>
+          {m.website && <p className="text-xs text-gray-500 mt-0.5 truncate">{m.website}</p>}
+        </div>
+        <ChevronRight className="w-5 h-5 text-gray-500 shrink-0" aria-hidden="true" />
+      </Link>
+      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+        <MerchantVerifiedBadge m={m} t={t} lang={lang} />
+        {m.demo ? <DemoBadge t={t} /> : null}
+      </div>
+    </Card>
+  );
+}
+
 export function OfferCard({ o, t, lang }) {
   useFavorites(); // re-render this card when favorites change
   const href = outboundUrl(o, AFFILIATE);
@@ -405,6 +456,11 @@ export function OfferCard({ o, t, lang }) {
         </div>
       </div>
       {o.demo ? <div className="mt-2"><DemoBadge t={t} /></div> : null}
+      {o.category === 'property' && o.area && (
+        <p className="mt-2 text-xs text-gray-400 flex items-center gap-1" data-testid="property-area">
+          <MapPin className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> {t('property.area')}: {o.area}
+        </p>
+      )}
       {o.priceCents != null && (
         <div className="mt-2 flex items-baseline gap-2">
           <span className="text-xl font-bold mk-price">{formatMoney(o.priceCents, '$')}</span>
@@ -457,6 +513,11 @@ export function DealDetails({ o, t, lang }) {
         </div>
         {o.demo ? <DemoBadge t={t} /> : null}
         <p className="text-sm text-gray-400">{t('deal.merchant')}: {o.merchant} · {t('deal.source')}: {o.source.name}{paid ? ' · Affiliate link' : ''}</p>
+        {o.category === 'property' && o.area && (
+          <p className="text-sm text-gray-400 flex items-center gap-1.5" data-testid="property-area">
+            <MapPin className="w-4 h-4 shrink-0" aria-hidden="true" /> {t('property.area')}: {o.area}
+          </p>
+        )}
         {o.priceCents != null && (
           <div className="flex items-baseline gap-3">
             <span className="text-3xl font-bold mk-price">{formatMoney(o.priceCents, '$')}</span>
