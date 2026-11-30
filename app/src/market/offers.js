@@ -4,9 +4,9 @@
 // than PRICE_MAX_AGE_HOURS are hidden (the offer stays, without a price), because a stale price shown as current
 // would be a fake deal. Expired or not-yet-started offers are never shown.
 
-// The Amazon link builder lives in amazon.js (Phase 5); offers.js keeps the same
-// exports so existing import sites do not change.
-import { safeUrl, isAmazonUrl, validAmazonTag, buildAmazonUrl } from './amazon.js';
+// The affiliate link builder lives in affiliate.js (Phase 6, generic registry — Amazon
+// is one entry); offers.js keeps the same exports so existing import sites do not change.
+import { safeUrl, isAmazonUrl, validAmazonTag, validTag, networkForUrl, tagForNetwork, buildAffiliateUrl } from './affiliate.js';
 
 export { safeUrl, isAmazonUrl, validAmazonTag };
 
@@ -68,14 +68,21 @@ export function visibleOffers(offers, { category, now = Date.now() } = {}) {
     .sort((a, b) => time(b.fetchedAt) - time(a.fetchedAt));
 }
 
-// The link a "View deal" button opens. The Amazon tag is applied here, at render time
-// only — buildAmazonUrl adds it solely for amazon.com links and solely when a real tag is
-// configured. Other links are returned as they came from their source. Unsafe links
-// return null, so no button is rendered.
+// The link a "View deal" button opens. The affiliate tag is applied here, at render
+// time only — buildAffiliateUrl adds it solely on the matching network's domains and
+// solely when a real tag is configured for that network. Links outside every registered
+// network are returned as they came from their source. Unsafe links return null, so no
+// button is rendered.
 export function outboundUrl(o, affiliate = {}) {
-  return buildAmazonUrl(o?.url, affiliate.amazonTag);
+  const network = networkForUrl(o?.url);
+  if (!network) return safeUrl(o?.url)?.toString() ?? null;
+  return buildAffiliateUrl(o.url, network.id, tagForNetwork(network, affiliate));
 }
 
 // True when tapping this offer may earn the app a commission (drives the "Ad" / affiliate label).
-export const earnsCommission = (o, affiliate = {}) =>
-  o?.source?.kind === 'affiliate-network' || (isAmazonUrl(o?.url) && validAmazonTag(affiliate.amazonTag));
+// A link on a registered network earns only when a real tag is configured for that network.
+export const earnsCommission = (o, affiliate = {}) => {
+  if (o?.source?.kind === 'affiliate-network') return true;
+  const network = networkForUrl(o?.url);
+  return !!network && validTag(tagForNetwork(network, affiliate), network);
+};
