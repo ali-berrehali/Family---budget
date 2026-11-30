@@ -1,15 +1,20 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
-import { Home, Wallet, Plus, Users, Building2 } from 'lucide-react';
+import { Home, Wallet, Plus, Users, Building2, ShoppingBag } from 'lucide-react';
+import { MARKET_ENABLED } from './market/config';
 
 export default function Layout({ children }) {
   const location = useLocation();
 
+  // Main navigation (Phase 10): Market joins the bottom bar between Add and
+  // Rentals — one entry, no duplicate: the Home "Shop & save" tiles still open the
+  // same market. Rentals stays: the property gateway links to its board.
   const navItems = [
     { name: 'Home', icon: Home, path: createPageUrl('Home') },
     { name: 'Bills', icon: Wallet, path: createPageUrl('Bills') },
     { name: 'Add', icon: Plus, path: createPageUrl('QuickAdd'), isCenter: true },
+    ...(MARKET_ENABLED ? [{ name: 'Market', icon: ShoppingBag, path: '/market', match: '/market' }] : []),
     { name: 'Rentals', icon: Building2, path: createPageUrl('LocationInsights') + '?tab=rentals', match: createPageUrl('LocationInsights') },
     { name: 'Family', icon: Users, path: createPageUrl('Family') },
   ];
@@ -28,7 +33,7 @@ export default function Layout({ children }) {
 
       <div className="max-w-md mx-auto">{children}</div>
 
-      <nav className="fixed bottom-0 left-0 right-0 bg-card border-t border-line z-40" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+      <nav className="fixed bottom-0 left-0 right-0 bg-card border-t border-line z-40" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }} data-testid="main-nav">
         <div className="max-w-md mx-auto px-6 py-3 flex items-center justify-around">
           {navItems.map((item) => {
             const Icon = item.icon;
