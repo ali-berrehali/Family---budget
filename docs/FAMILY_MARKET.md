@@ -472,6 +472,103 @@ never appear on the real merchant route) plus the two new routes in
 `app/tests/market-design.mjs`. CI runs `market-merchants` alongside the other
 market suites.
 
+## Phase 10 — App Integration (done, not merged)
+
+Market is wired into the app itself — navigation, Home, deep links, share,
+PWA/Capacitor — with no change to budget data and no new feature outside the
+integration.
+
+**Navigation:** Market joins the bottom bar (`app/src/Layout.jsx`, between Add and
+Rentals, ShoppingBag icon, active on every `/market*` route), gated by
+`MARKET_ENABLED` — one entry, no duplicate: the Home "Shop & save" tiles (Family
+Market, Coupons, Rewards, from Phase 1) still open the same market. Rentals stays:
+the property gateway links to its board. The bar already respected the safe area
+(`env(safe-area-inset-bottom)` on the nav, `env(safe-area-inset-top)` on the page)
+and still does.
+
+**Home:** a "Market" section on Home (`HomeMarketSection` in `app/src/market/ui.jsx`,
+rendered by `app/src/pages/Home.jsx` after the section tiles, gated by
+`MARKET_ENABLED`): the engine's top live deals (`topHomeDeals` — `bestDeals`,
+capped at 3, the same content as the Market home's "Today's Best Deals" preview,
+surfaced here only) with a "See all" link to `#/market`. With no sources
+configured it shows the honest empty state from `SectionPreview` — never fake
+offers. The section follows the Market language the user chose (default English,
+the same as the rest of Home); `useMarketScreen` sets the document direction from
+that preference while Home is shown, exactly as on Market screens. States are the
+Phase 3 status row (compact) on the section.
+
+**Deep links:** every Market route (`#/market`, `?c=<section>`, categories, deal
+details, merchant page, coupons, rewards, favorites, search, preview) already
+existed in `App.jsx` (HashRouter) and works from a cold start and from external
+links — nothing new was routed. The contract is pinned in pure code:
+`parseMarketHash` (`app/src/market/integration.js`) classifies a hash into the
+route it opens, and an unknown section, an empty deal/merchant id, or any other
+malformed Market link resolves to 'home' — the Phase 2 rule that an invalid link
+goes Home (the app's catch-all route does the same for non-Market paths).
+
+**Share:** a share button on deal details (`ShareOfferButton` in
+`app/src/market/ui.jsx`, `app/src/market/share.js`): Web Share API when present,
+copy-link fallback (Clipboard API, then the hidden-textarea fallback from
+`coupons.js`) when absent. A cancelled/failed share reports "failed" and does NOT
+silently copy — a cancelled share is not consent to copy. The shared link is the
+internal Market link only — `dealLink` builds it from the current page URL with
+the hash replaced by `#/market/deal/<id>`; no tracking parameters, no shortener,
+no new external previews. Demo offers share their preview link
+(`previewDealLink`, `#/market/preview/<id>`) because a demo deal has no real
+route — sharing its real link would open a "not available" page. The result is
+shown on the button and announced to screen readers (role="status", aria-live
+polite).
+
+**Main search — NOT BUILT, documented:** the app has NO global search. The
+searches that exist are per-page (bank picker, transactions filter, the Market's
+own search page). Per the Phase 10 prompt, no new search was built; live Market
+offers are searchable on the Market search page (`#/market/search`) only. If a
+global search is added later, it should read the same engine output
+(`useMarketOffers` / `filterOffers`) so it never shows a second copy of the data.
+
+**PWA/Capacitor:** no code change was needed and none was made. Market is plain
+React routes under the same HashRouter, so it runs inside the Capacitor Android
+shell (`capacitor.config.json`, `appId com.familybudget.app`) exactly as in the
+browser: hash routing works under `capacitor://localhost`, the safe area is
+respected by `Layout`, offline behaviour is the Phase 3 engine behaviour (saved
+deals with a "last checked" time, honest empty state when nothing is saved), and
+no new dependency was added. The Capacitor shell itself is exercised by the CI
+Android APK build job, which builds the same bundle the web tests run. One
+known limit: a link shared from inside the Capacitor shell points at the local
+shell URL (`capacitor://localhost/#/market/deal/<id>`) — it opens in the
+installed app, not in a recipient's browser; the shared link is still the
+internal Market link, as specified.
+
+**States:** loading, honest empty, source error, offline — the same Phase 3
+status row on every new surface (the Home section reuses `SectionPreview`, so it
+gets the row for free). Status announcements for screen readers (aria-live),
+clear buttons.
+
+**What this phase does NOT do:** no change to budget data, sync, or encryption;
+no new saved keys; no fake/demo content on real routes (demo stays preview-only);
+no network requests except from actually-configured sources; no new search; no
+change to the rentals board; no new dependencies.
+
+**Tests:** `app/tests/market-integration.mjs` (new, 41 checks: share links —
+origin/path kept, existing hash stripped, id encoded, no tracking parameters,
+preview link on the preview route; shareOffer — Web Share used when present with
+title/text/internal link, copy fallback when absent, copy failing reports failed,
+cancelled share reports failed without silently copying, copy throwing reports
+failed; Home top deals — top 3 in engine order, other categories never included,
+custom limit, empty with no offers; deep links — every Market route resolves,
+unknown section falls back to Home, empty deal/merchant id falls back to Home,
+id/name decoded, preview routes, unknown market path falls back to Home,
+non-market hash is outside, malformed percent-encoding never throws) and new
+checks in `app/tests/market-ui.cjs` (default run: bottom nav has a Market item
+that opens `#/market`, safe-area style on the nav, Home Market section with an
+honest empty state and no offers, "See all" link to the full market, the Family
+Market tile still present exactly once, deep links from a cold start to coupons
+and to an unknown merchant, invalid link goes Home, Home Market section still
+renders offline; demo run: deal details show a share button, share falls back
+to copying the internal link when Web Share is absent, share uses the Web Share
+API when present and shares the internal preview link). CI runs
+`market-integration` alongside the other market suites.
+
 ## Files
 | File | Purpose |
 | --- | --- |
@@ -580,7 +677,17 @@ No user data is involved, so nothing to migrate back.
    added to the migration + curated adapter, migration still NOT applied); no fake
    merchants, no fake property, no new sources, no new saved keys; merchant/property
    unit tests (46) + UI tests (default 68 + demo 119).
-10. App Integration.
+10. App Integration (done, not merged): Market in the bottom navigation (one entry,
+   between Add and Rentals) + Home "Market" section (engine's top 3 live deals,
+   honest empty state, "See all" to #/market) + deep links (every Market route works
+   from a cold start, invalid links go Home — pinned by `parseMarketHash`) + share
+   (Web Share API with copy-link fallback, internal Market link only, demo offers
+   share their preview link) + PWA/Capacitor verified by inspection (HashRouter +
+   safe-area + Phase 3 offline, no new dependency; shared links from the Capacitor
+   shell point at the local shell URL) + main search documented as NOT built (the
+   app has no global search; Market offers are searchable on #/market/search only);
+   no budget-data/sync/encryption change, no new saved keys; integration unit tests
+   (41) + UI tests.
 11. Admin Dashboard.
 12. QA & Security.
 13. Final Release (after owner approval).

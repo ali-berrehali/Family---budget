@@ -65,6 +65,43 @@ const CATS = ['deals', 'discounts', 'coupons', 'flash', 'amazon', 'affiliate', '
     (await P.locator('[data-testid=property-no-offers]').isVisible()) &&
     !/\$\s?\d/.test(await P.locator('#root').innerText()));
 
+  // ---- Phase 10: App Integration — navigation, Home section, deep links, share, offline ----
+  // Bottom navigation carries Market (one entry; the Home "Shop & save" tiles stay).
+  await P.goto(L.BASE + '#/'); await P.waitForTimeout(350);
+  check('bottom navigation has a Market item', (await P.locator('[data-testid=main-nav] a[href="#/market"]').count()) === 1);
+  check('bottom navigation respects the safe area (safe-area-inset-bottom)',
+    /safe-area-inset-bottom/.test(await P.locator('[data-testid=main-nav]').getAttribute('style') || ''));
+  await P.locator('[data-testid=main-nav] a[href="#/market"]').click(); await P.waitForTimeout(300);
+  check('bottom navigation Market item opens #/market', P.url().endsWith('#/market'));
+  // Home shows the Market section with an honest empty state — same deals as the
+  // Market home, surfaced here only, never fake ones — plus a "See all" link.
+  await P.goto(L.BASE + '#/'); await P.waitForTimeout(350);
+  check('Home shows a Market section with an honest empty state (no fake offers)',
+    (await P.locator('[data-testid=home-market]').isVisible()) &&
+    (await P.locator('[data-testid=home-market] [data-testid=market-empty]').isVisible()) &&
+    (await P.locator('[data-testid=home-market] [data-testid=offer]').count()) === 0);
+  check('Home Market section links to the full market (See all)',
+    (await P.locator('[data-testid=home-market] a[href="#/market"]').count()) >= 1);
+  check('Home keeps its Family Market tile (no duplicate nav entry)',
+    (await P.getByRole('link', { name: 'Family Market' }).count()) === 1);
+  // Cold start: from a blank page, a deep link lands on the right screen.
+  await P.goto('about:blank'); await P.goto(L.BASE + '#/market/coupons'); await P.waitForTimeout(400);
+  check('deep link from a cold start opens the coupons page',
+    /#\/market\/coupons/.test(P.url()) && (await P.locator('[data-testid=market-empty]').isVisible()));
+  await P.goto('about:blank'); await P.goto(L.BASE + '#/market/merchant/Nobody'); await P.waitForTimeout(400);
+  check('deep link from a cold start opens the merchant page (unknown merchant shows not found)',
+    /#\/market\/merchant\/Nobody/.test(P.url()) && (await P.locator('[data-testid=market-merchant-missing]').isVisible()));
+  // Invalid link goes Home (Phase 2 rule).
+  await P.goto(L.BASE + '#/nope'); await P.waitForTimeout(400);
+  check('invalid link goes Home', P.url().endsWith('#/') && (await P.locator('[data-testid=balance]').isVisible()));
+  // Offline: the Home Market section still renders with its honest empty state.
+  await P.goto(L.BASE + '#/'); await P.waitForTimeout(350);
+  await P.context().setOffline(true); await P.waitForTimeout(400);
+  check('Home Market section still renders offline with its honest empty state',
+    (await P.locator('[data-testid=home-market]').isVisible()) &&
+    (await P.locator('[data-testid=home-market] [data-testid=offer]').count()) === 0);
+  await P.context().setOffline(false); await P.waitForTimeout(300);
+
   await P.goto(L.BASE + '#/market?c=about'); await P.waitForTimeout(300);
   check('"How deals work" page explains affiliate links and price checks', /commission/.test(await P.locator('[data-testid=market-about]').innerText()));
   await P.goto(L.BASE + '#/market?c=nope'); await P.waitForTimeout(300);
@@ -281,6 +318,22 @@ const CATS = ['deals', 'discounts', 'coupons', 'flash', 'amazon', 'affiliate', '
       /Old Town/.test(await P.locator('[data-testid="market-preview-merchant"]').innerText()));
     await P.goto(L.BASE + '#/market/merchant/City%20Rentals'); await P.waitForTimeout(350);
     check('demo merchants never appear on the real merchant route', await P.locator('[data-testid=market-merchant-missing]').isVisible());
+
+    // ---- Phase 10: share — Web Share when present, copy-link fallback when absent ----
+    // The real deal route has no offers without configured sources, so the share
+    // button is exercised on a demo deal: it shares the internal preview link (a
+    // demo deal has no real route — sharing its real link would open "not available").
+    await P.goto(L.BASE + '#/market/preview/demo-1'); await P.waitForTimeout(350);
+    check('deal details show a share button', await P.locator('[data-testid=market-share]').isVisible());
+    await P.locator('[data-testid=market-share]').click(); await P.waitForTimeout(300);
+    check('share falls back to copying the internal link when Web Share is absent',
+      /Link copied/.test(await P.locator('[data-testid=market-share]').innerText()));
+    await P.evaluate(() => { window.__shared = null; navigator.share = async (d) => { window.__shared = d; }; });
+    await P.locator('[data-testid=market-share]').click(); await P.waitForTimeout(300);
+    check('share uses the Web Share API when present',
+      /Shared/.test(await P.locator('[data-testid=market-share]').innerText()));
+    check('shared link is the internal preview link (no tracking, no outside URL)',
+      ((await P.evaluate(() => window.__shared?.url || '')) || '').includes('#/market/preview/demo-1'));
   } else {
     check('preview route is off by default (no sample content)', await P.locator('[data-testid=market-preview-off]').isVisible());
     check('preview route shows no offers when off', (await P.locator('[data-testid=offer]').count()) === 0);

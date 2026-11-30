@@ -55,6 +55,7 @@ jobs:
           run market-affiliate node app/tests/market-affiliate.mjs
           run market-rewards node app/tests/market-rewards.mjs
           run market-merchants node app/tests/market-merchants.mjs
+          run market-integration node app/tests/market-integration.mjs
           run market-ui node app/tests/market-ui.cjs
           run router-redirect node app/tests/router-redirect.cjs
           run encryption-web node app/tests/encryption-web.cjs
