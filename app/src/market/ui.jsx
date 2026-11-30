@@ -17,6 +17,7 @@ import { getPrefs, setPrefs, usePrefs } from '@/device/prefs';
 import { AFFILIATE, LOCATIONS, locationByCountry } from './config';
 import { marketLang, marketDir, t as translate } from './i18n';
 import { earnsCommission, outboundUrl } from './offers';
+import { isAmazonUrl, validAmazonTag } from './amazon';
 import { hotDeals, rankOffers } from './engine';
 import { couponStatus, isExpiringSoon, copyCouponCode, expiringFavorites } from './coupons';
 import { useMarketOffers, useUsedCoupons } from './data';
@@ -60,6 +61,21 @@ export function Disclosure({ t, compact }) {
         {t('disclosure.text')}
         {compact ? <> <Link to="/market?c=about" className="text-accent">{t('disclosure.how')}</Link></> : null}
       </p>
+    </div>
+  );
+}
+
+// Amazon Associates disclosure (Phase 5). Shown next to every Amazon link — on Amazon
+// cards, Amazon deal details, the Amazon section and the home Amazon preview — whenever
+// that screen actually shows an Amazon link. The text adapts: with a tag configured it
+// says a commission may be earned; without one it says plainly that no commission is
+// earned yet. Plain readable text, no Amazon link without a disclosure near it.
+export function AmazonDisclosure({ t }) {
+  const tagged = validAmazonTag(AFFILIATE.amazonTag);
+  return (
+    <div data-testid="amazon-disclosure" className="flex gap-2 rounded-xl border border-line bg-card px-3 py-2.5 text-xs text-gray-400">
+      <Info className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+      <p>{tagged ? t('amazon.disclosure') : t('amazon.noTag')}</p>
     </div>
   );
 }
@@ -237,10 +253,11 @@ export function OfferCard({ o, t, lang }) {
       )}
       {o.expiresAt && <p className="mt-2 text-xs text-amber-400 flex items-center gap-1"><Clock className="w-3.5 h-3.5" aria-hidden="true" /> {t('deal.expires')} {when(o.expiresAt, lang)}</p>}
       {href && (
-        <a href={href} target="_blank" rel="sponsored noopener noreferrer" className="mt-3 flex items-center justify-center gap-1.5 rounded-lg bg-teal-500 py-2 text-sm font-semibold text-white">
+        <a href={href} target="_blank" rel="sponsored noopener noreferrer" aria-label={t('deal.visitStoreLabel', { merchant: o.merchant })} className="mt-3 flex items-center justify-center gap-1.5 rounded-lg bg-teal-500 py-2 text-sm font-semibold text-white">
           {t('deal.visitStore')} <ExternalLink className="w-4 h-4" aria-hidden="true" />
         </a>
       )}
+      {isAmazonUrl(o.url) && <div className="mt-2"><AmazonDisclosure t={t} /></div>}
     </Card>
   );
 }
@@ -288,10 +305,11 @@ export function DealDetails({ o, t, lang }) {
         {o.expiresAt && <p className="text-sm text-amber-400 flex items-center gap-1.5"><Clock className="w-4 h-4" aria-hidden="true" /> {t('deal.expires')} {when(o.expiresAt, lang)}</p>}
         <Disclosure t={t} />
         {href && (
-          <a href={href} target="_blank" rel="sponsored noopener noreferrer" className="flex items-center justify-center gap-1.5 rounded-xl bg-teal-500 py-3 text-base font-semibold text-white">
+          <a href={href} target="_blank" rel="sponsored noopener noreferrer" aria-label={t('deal.visitStoreLabel', { merchant: o.merchant })} className="flex items-center justify-center gap-1.5 rounded-xl bg-teal-500 py-3 text-base font-semibold text-white">
             {t('deal.visitStore')} <ExternalLink className="w-4 h-4" aria-hidden="true" />
           </a>
         )}
+        {isAmazonUrl(o.url) && <AmazonDisclosure t={t} />}
       </Card>
     </div>
   );
@@ -385,6 +403,7 @@ export function SectionPreview({ categoryId, title, icon: Icon, t, lang, to, lim
       ) : offers.length ? (
         <div className="space-y-3">
           {shown.map((o) => <OfferCard key={o.id} o={o} t={t} lang={lang} />)}
+          {categoryId === 'amazon' && <AmazonDisclosure t={t} />}
         </div>
       ) : (
         <MarketEmpty icon={Icon} t={t} failed={failed > 0} offline={status === 'offline'} onRetry={() => setTick((x) => x + 1)} />
