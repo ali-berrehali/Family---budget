@@ -122,6 +122,8 @@ const afterTotalFail = resolveAfterFetch({ cached, result: { configured: true, f
 check('resolveAfterFetch: total source failure keeps saved deals, does not overwrite cache', afterTotalFail.offers.length === 1 && afterTotalFail.shouldCache === false);
 const afterOk = resolveAfterFetch({ cached, result: { configured: true, failed: 0, offers: [r1], hidden: { invalid: 0, expired: 0, stalePrice: 0, duplicate: 0, total: 0 } }, online: true, category: 'deals', now: NOW });
 check('resolveAfterFetch: success replaces with fresh offers and caches', afterOk.offers[0].id === 'r1' && afterOk.shouldCache === true && afterOk.lastCheckedAt === new Date(NOW).toISOString());
+const afterUnconfigured = resolveAfterFetch({ cached: null, result: { configured: false, failed: 0, offers: [], hidden: { invalid: 0, expired: 0, stalePrice: 0, duplicate: 0, total: 0 } }, online: true, now: NOW });
+check('resolveAfterFetch: nothing configured means nothing to cache (no fabricated last-checked time)', afterUnconfigured.shouldCache === false);
 const afterPartial = resolveAfterFetch({ cached: null, result: { configured: true, failed: 1, offers: [r1], hidden: { invalid: 0, expired: 0, stalePrice: 0, duplicate: 0, total: 0 } }, online: true, now: NOW });
 check('resolveAfterFetch: partial failure still shows the offers that loaded', afterPartial.offers.length === 1 && afterPartial.failed === 1 && afterPartial.status === 'error');
 

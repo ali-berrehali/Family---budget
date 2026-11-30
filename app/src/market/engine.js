@@ -223,6 +223,9 @@ export function resolveAfterFetch({ cached, result, error, online, category, now
     stale: false,
     failed: result.failed,
     status: statusOf(result.offers.length > 0, result.failed, true),
-    shouldCache: true,
+    // Nothing was fetched when nothing is configured: writing an (empty) cache entry
+    // would fabricate a "last checked" time for a market that never checked anything.
+    // A configured source returning zero offers is real data and is cached.
+    shouldCache: result.configured === true,
   };
 }

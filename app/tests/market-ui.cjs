@@ -95,11 +95,12 @@ const CATS = ['deals', 'discounts', 'coupons', 'flash', 'amazon', 'affiliate', '
   // ---- Phase 3: deals engine states — refresh, aria-live status, offline honesty ----
   await P.goto(L.BASE + '#/market'); await P.waitForTimeout(350);
   check('market home shows a manual refresh control', await P.locator('[data-testid=market-refresh]').first().isVisible());
-  check('status updates are announced to screen readers (aria-live)', (await P.locator('[data-testid=market-status]').first().getAttribute('role')) === 'status');
+  check('status updates are announced to screen readers (aria-live)', (await P.locator('[data-testid=market-status] [role=status]').count()) >= 1);
   check('no "last checked" time when nothing was ever fetched', !/Last checked/.test(await P.locator('[data-testid=market-status]').first().innerText()));
+  const keysBeforeRefresh = await P.evaluate(() => Object.keys(localStorage).sort().join());
   await P.locator('[data-testid=market-refresh]').first().click(); await P.waitForTimeout(400);
   check('manual refresh with no sources keeps the honest empty state', (await P.locator('[data-testid=market-empty]').count()) >= 1 && (await P.locator('[data-testid=offer]').count()) === 0);
-  check('refresh adds no new saved keys', (await P.evaluate(() => Object.keys(localStorage).sort().join())) === keysBefore);
+  check('refresh adds no new saved keys', (await P.evaluate(() => Object.keys(localStorage).sort().join())) === keysBeforeRefresh);
   // Offline with nothing configured and nothing saved: no misleading offline banner.
   await P.context().setOffline(true); await P.waitForTimeout(400);
   check('offline with no sources shows no offline banner (nothing to be offline about)', !/offline/i.test(await P.locator('#root').innerText()));

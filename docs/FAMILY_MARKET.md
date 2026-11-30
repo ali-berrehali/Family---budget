@@ -87,6 +87,9 @@ discounts of at least 20% (`HOT_MIN_PCT`).
 (`marketCache` field — no new saved keys), at most 8 categories / 100 offers each.
 Stale-while-revalidate: saved deals show immediately (re-run through the engine so expired ones
 hide), a background fetch refreshes them, and a failed fetch never clears the saved deals.
+When nothing is configured, nothing is cached — the market never shows a fabricated
+"last checked" time for a check that never happened. A configured source returning zero
+offers is real data and is cached.
 Every screen has a manual refresh button and shows the last-checked time; offline, the saved
 deals stay on screen with a clearly shown "last checked" time. With nothing configured and
 nothing saved, the market never shows a misleading offline banner — the state is "empty".
