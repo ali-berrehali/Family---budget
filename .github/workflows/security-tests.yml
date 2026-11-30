@@ -48,6 +48,7 @@ jobs:
             cat "$OUT_DIR/$name.txt"; grep -E "PASS|FAIL|CRASH|checks" "$OUT_DIR/$name.txt" >> $GITHUB_STEP_SUMMARY || true; echo '```' >> $GITHUB_STEP_SUMMARY; }
           run smoke-routes node app/tests/smoke-routes.cjs
           run market-offers node app/tests/market-offers.mjs
+          run market-design node app/tests/market-design.mjs
           run market-ui node app/tests/market-ui.cjs
           run router-redirect node app/tests/router-redirect.cjs
           run encryption-web node app/tests/encryption-web.cjs
@@ -55,6 +56,23 @@ jobs:
           run sync-multiphone-live env LIVE=1 node app/tests/sync-multiphone.cjs
           run security-live node app/tests/security-live.mjs
           exit $status
+      - name: Demo preview tests
+        env:
+          NODE_PATH: /tmp/pw/node_modules
+          OUT_DIR: ${{ github.workspace }}/evidence
+        run: |
+          cd app
+          VITE_MARKET_DEMO=1 npm run build -- --outDir dist-demo
+          nohup npx vite preview --port 4174 --strictPort --outDir dist-demo > /tmp/preview-demo.log 2>&1 &
+          sleep 3
+          if BASE_URL=http://localhost:4174/ MARKET_DEMO=1 node app/tests/market-ui.cjs > "$OUT_DIR/market-ui-demo.txt" 2>&1; then
+            echo "### market-ui-demo" >> $GITHUB_STEP_SUMMARY; echo '```' >> $GITHUB_STEP_SUMMARY
+            grep -E "PASS|FAIL|CRASH|checks" "$OUT_DIR/market-ui-demo.txt" >> $GITHUB_STEP_SUMMARY || true; echo '```' >> $GITHUB_STEP_SUMMARY
+          else
+            echo "### market-ui-demo" >> $GITHUB_STEP_SUMMARY; echo '```' >> $GITHUB_STEP_SUMMARY
+            cat "$OUT_DIR/market-ui-demo.txt" >> $GITHUB_STEP_SUMMARY; echo '```' >> $GITHUB_STEP_SUMMARY
+            exit 1
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
