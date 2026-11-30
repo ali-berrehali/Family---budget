@@ -57,9 +57,10 @@ export const validAmazonTag = (tag) => validTag(tag, networkById('amazon'));
 
 // The configured tag for a network, from the affiliate config passed in (config.js
 // AFFILIATE). `tags` is a per-network map for future networks; Amazon keeps its
-// existing `amazonTag` field, so nothing about Phase 5 changes.
+// existing `amazonTag` field, so nothing about Phase 5 changes. Only a registered
+// network ever has a tag — an unknown network id returns '' even if a tags map names it.
 export function tagForNetwork(network, affiliate = {}) {
-  if (!network) return '';
+  if (!network || !AFFILIATE_NETWORKS.includes(network)) return '';
   const fromMap = affiliate?.tags?.[network.id];
   if (typeof fromMap === 'string') return fromMap;
   if (network.id === 'amazon') return affiliate?.amazonTag || '';
