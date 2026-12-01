@@ -69,3 +69,38 @@ html[data-design="trust"] .rounded-3xl { border-radius: 1.1rem; }
 html[data-design="trust"] .hero-card { background: #0b2545 !important; box-shadow: 0 12px 26px rgb(11 37 69 / .3); }
 html[data-design="trust"] .hero-card [data-testid="balance"] { font-weight: 700; }
 html[data-design="trust"]:not(.light) .hero-card { background: #163d70 !important; }
+
+/* ---------- Clean Air ---------- */
+/* The reference look (owner order, 1 Dec 2026): light and airy, soft white cards with
+   gentle shadows and large corner radii, one soft teal accent, and small thin line icons.
+   The glossy 3D icon tiles are flattened here ONLY — every other design keeps its gloss.
+   Tokens: page bg is a very light blue-grey (#f2f5f7), cards are pure white, lines are
+   barely-there. The accent scale is the default teal (not redefined): one soft accent.
+   Font is the bundled Plus Jakarta Sans (no new dependency). Dark values below are only
+   a fallback for a user who switches this light design to dark mode by hand. */
+html[data-design="clean"] {
+  --c-primary: 11 18 32; --c-card: 21 29 48; --c-line: 35 46 68;
+}
+html[data-design="clean"].light { --c-primary: 242 245 247; --c-card: 255 255 255; --c-line: 230 235 239; }
+html[data-design="clean"] body { font-family: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif; }
+html[data-design="clean"] .rounded-xl { border-radius: 1rem; }
+html[data-design="clean"] .rounded-2xl { border-radius: 1.25rem; }
+html[data-design="clean"] .rounded-3xl { border-radius: 1.75rem; }
+html[data-design="clean"].light .bg-card { border-color: transparent; box-shadow: 0 1px 2px rgb(15 23 42 / .04), 0 8px 24px rgb(15 23 42 / .05); }
+/* Flat icon tiles: soft tinted wash, no gradient, no gloss band, no heavy shadow.
+   The symbol becomes a thin line icon in the tint color (vars set by IconTile). */
+html[data-design="clean"] .icon-3d { background: var(--tintbg) !important; box-shadow: none !important; }
+html[data-design="clean"] .icon-3d::before { display: none !important; }
+html[data-design="clean"] .icon-3d-glyph { color: var(--tint); fill: none; filter: none; }
+/* Center "+" button: flat solid accent, soft shadow only. */
+html[data-design="clean"] .nav-add { background: rgb(var(--t-600)) !important; box-shadow: 0 6px 14px -6px rgb(var(--t-600) / .45); }
+/* Hero card: a soft white card (dark card in dark mode), not a teal gradient. The hero
+   keeps its gradient classes, so the light-mode text on it is re-mapped here to dark
+   ink; in dark mode it keeps light text. Mini income/spent chips become a light wash. */
+html[data-design="clean"] .hero-card { background: rgb(var(--c-card)) !important; box-shadow: 0 1px 2px rgb(15 23 42 / .05), 0 10px 28px rgb(15 23 42 / .08); }
+html[data-design="clean"].light .hero-card { color: #0f172a; }
+html[data-design="clean"].light .hero-card [class*="text-teal-50"] { color: #64748b !important; }
+html[data-design="clean"].light .hero-card [data-testid="balance"] { color: #0f172a !important; }
+html[data-design="clean"].light .hero-card [class*="bg-white/15"] { background: rgb(15 23 42 / .05) !important; }
+html[data-design="clean"]:not(.light) .hero-card { color: #f1f5f9; }
+html[data-design="clean"]:not(.light) .hero-card [class*="text-teal-50"] { color: #cbd5e1 !important; }
