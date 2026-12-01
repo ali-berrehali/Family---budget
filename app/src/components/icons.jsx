@@ -1,4 +1,6 @@
 // One icon language for the whole app: raised, glossy 3D tiles with a bold white symbol.
+// Clean Air (design "clean") flattens them via CSS: same component, flat soft wash tile
+// with a thin line symbol in the tint color (see themes.css). No other design is affected.
 import React from 'react';
 import {
   ShoppingCart, Fuel, Baby, ShoppingBag, Receipt, Wallet, Home, Zap, Smartphone, Wifi, Car, ShieldCheck, Tv, Droplets,
@@ -24,13 +26,15 @@ export const TINTS = {
 
 // A glossy, raised tile: gradient body, light from the top, soft colored shadow, and a white
 // two-tone symbol with its own shadow. Sizes scale the symbol, rim and shadow together.
+// The tile also carries --tint (symbol color) and --tintbg (flat wash) for designs that
+// flatten it (Clean Air); other designs ignore those two variables.
 export function IconTile({ icon: Icon, tint = 'teal', size = 44, radius, className = '' }) {
   const t = TINTS[tint] || TINTS.teal;
   const r = radius ? undefined : Math.round(size * 0.3);
   return (
     <span
       className={`icon-3d ${radius || ''} relative inline-flex items-center justify-center shrink-0 ${className}`}
-      style={{ width: size, height: size, borderRadius: r, '--c1': t[2], '--c2': t[3], '--glow': t[0] }}
+      style={{ width: size, height: size, borderRadius: r, '--c1': t[2], '--c2': t[3], '--glow': t[0], '--tint': t[0], '--tintbg': t[1] }}
       aria-hidden="true"
     >
       <Icon className="icon-3d-glyph" style={{ width: size * 0.54, height: size * 0.54 }} strokeWidth={size < 30 ? 2.4 : 2.1} />

@@ -25,7 +25,7 @@ const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.
     r({ amount: 71.3, category: 'other', merchant: 'Amazon', date: day(-9), is_recurring: false }),
   ];
   await L.writeStore(P, 'family_budget_db_v1', db);
-  for (const id of ['classic', 'mint', 'gold', 'family', 'trust']) {
+  for (const id of ['classic', 'mint', 'gold', 'family', 'trust', 'clean']) {
     await P.goto(L.BASE + '#/'); await P.reload(); await P.waitForTimeout(600);
     await P.click('[data-testid="design-button"]'); await P.click(`[data-design-option="${id}"]`);
     if (id === 'classic') await P.screenshot({ path: path.join(out, `picker.png`) });

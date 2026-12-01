@@ -4,7 +4,7 @@ const L = require('./lib.cjs');
 const { check, log } = L;
 const fs = require('fs');
 const path = require('path');
-const DESIGNS = { classic: null, mint: 'Plus Jakarta Sans', gold: 'Manrope', family: 'Nunito', trust: 'Public Sans' };
+const DESIGNS = { classic: null, mint: 'Plus Jakarta Sans', gold: 'Manrope', family: 'Nunito', trust: 'Public Sans', clean: 'Plus Jakarta Sans' };
 (async () => {
   log(`Design switcher test at ${new Date().toISOString()}\n`);
   await L.launch();
@@ -14,7 +14,7 @@ const DESIGNS = { classic: null, mint: 'Plus Jakarta Sans', gold: 'Manrope', fam
   await L.onboard(P, 'Sam');
   const routes = [...fs.readFileSync(path.join(__dirname, '../src/App.jsx'), 'utf8').matchAll(/path="\/([a-z]*)"/g)].map((m) => m[1]);
 
-  check('Classic is the default design', (await P.evaluate(() => document.documentElement.dataset.design)) === 'classic');
+  check('Clean Air is the default design', (await P.evaluate(() => document.documentElement.dataset.design)) === 'clean');
   for (const [id, font] of Object.entries(DESIGNS)) {
     await P.goto(L.BASE + '#/'); await P.waitForTimeout(300);
     await P.click('[data-testid="design-button"]');

@@ -7,7 +7,7 @@ import { Chip } from './ui';
 /** Choose the app's design (colors, font, shapes) and light/dark mode. Saved on this phone only. */
 export default function DesignPicker() {
   const prefs = usePrefs();
-  const current = prefs.design || 'classic';
+  const current = prefs.design || 'clean';
   return (
     <div className="space-y-3" data-testid="design-picker">
       <div className="grid grid-cols-1 gap-2" role="radiogroup" aria-label="App design">
