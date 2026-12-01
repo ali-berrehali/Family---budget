@@ -615,6 +615,45 @@ check is verified one-off, not automated in CI. No budget-data/sync/encryption
 change, no new dependencies, no new saved keys, no auth system invented; CI
 runs `market-security` with the other market suites.
 
+## Phase 13 — Final Release (done, not merged)
+
+The last phase in the roadmap: merge-readiness + final verification + written
+release notes in `docs/MARKET_RELEASE.md` — no merge, no publish, no tag, no
+migration application in this phase (merge/publish are the owner's call after
+reading the release notes). Merge order verified on a LOCAL integration branch
+(`market-release-check`, from `origin/main` @ `84e20e8`, NOT pushed to main):
+the whole PR stack merges in order #8 → #13 → #14 → #15 → #16 → #17 → #18 →
+#19 → #20 → #21 → #22, with exactly 2 conflicts — C-1 the Home.jsx lucide
+import line (Phase 1 vs main: main added `MapPin` + `Palette`, Phase 1 added
+`Sun`, `Moon`, `ShoppingBag`, `Ticket`, `Gift` — resolved as the union, both
+sides' icons are used in the merged file) and C-2 the prefs.js `load()`
+defaults (Phase 2 vs main: main added `design: 'classic'`, Phase 2 added
+`marketLang` + `marketLocation` — resolved as the union); Phases 03–12
+merged with no conflicts. One build issue on the merged tree, not a code
+conflict: main added `@capacitor/browser` to `package.json` after the chain
+forked and the working copy's `node_modules` predated it — fixed with
+`npm ci`, no code change (after merging, run `npm ci` before building). The
+merged tree also keeps main's newer work (PR #12 rent data, the design
+system, `openLink.js`); the committed built-site output at the repo root is
+stale relative to the merged source and is rebuilt by the deploy workflow on
+push to `main`. Final verification on the merged tree, all passing, 0
+failures: build (main chunk 486.96 kB, no warning) + all 11 unit suites
+(security 48, admin 60, integration 41, merchants 46, offers 34, engine 56,
+design 38, coupons 39, amazon 27, affiliate 41, rewards 48) + browser
+suites (default 96, demo 151, tagged demo 151) + smoke, router-redirect,
+encryption-web, rentals + rollback 4/4 with `MARKET_ENABLED=false` (flag
+reverted after). Not re-run: `sync-multiphone-live` (LIVE=1, CI), the
+Android emulator job (CI), `security-live.mjs` (Phase 12 ran it 51/51 and the
+migration SQL and live project are unchanged since). No new CI test was
+added — the full suite already runs in CI; merge-readiness is a one-off
+release activity, and the rollback check stays a one-off (O-8). The release
+notes record what is in the release (Phases 01–12), what is NOT in it
+(migration not applied, no Associates account, no tag configured, no Supabase
+Auth yet, no click tracking, no global search), the Phase 12 open items
+(O-1 to O-8), the merge order, the rollback procedure, and the post-release
+steps (apply migration → set `VITE_MK_CURATED=1` → join Associates → set
+`VITE_AMAZON_TAG`). The roadmap is now complete — every listed phase is done.
+
 ## Files
 | File | Purpose |
 | --- | --- |
@@ -636,6 +675,8 @@ runs `market-security` with the other market suites.
 | `app/src/market/rewards.js` | Phase 7 Rewards Engine: validation, expiring soon, ordering, grouping, claimed state, progress honesty (pure) |
 | `app/tests/market-rewards.mjs` | Unit tests for the Phase 7 rewards engine |
 | `app/tests/market-security.mjs` | Unit tests for the Phase 12 security review (URL gate, injection strings as inert text, share-link encoding, static guards) |
+| `docs/MARKET_QA_SECURITY.md` | Phase 12 QA & Security report (22 checks, 7 fixed, 8 open items O-1 to O-8) |
+| `docs/MARKET_RELEASE.md` | Phase 13 release notes: merge readiness (2 conflicts resolved), final verification on the merged tree, what is / is not in the release, open items, merge order, rollback, post-release steps |
 | `supabase/market_offers.sql` | Phase 3 migration (NOT applied): RLS-closed tables + `mk_offers` / `mk_report` RPCs; Phase 4 adds `verified_at`; Phase 7 adds `reward_type` / `reward_value` / `progress_current` / `progress_target`; Phase 11 adds the admin RPCs (`mk_insert`, `mk_admin_offers`, `mk_reports`, `mk_set_hidden`); Phase 12 adds `market_offer_limits` + `mk_limit()` caps, last-entry `mk_caller()`, forced Curated source in `mk_insert` |
 
 ## Phase 2 files (added)
@@ -769,7 +810,18 @@ No user data is involved, so nothing to migrate back.
    live security 51/51, rollback verified one-off). Open items: accent-teal
    contrast 2.49:1 (app-wide token), hardened SQL not yet executed anywhere,
    admin RPCs still anon-granted until Supabase Auth exists (see the QA report).
-13. Final Release (after owner approval).
+13. Final Release (done, not merged): merge-readiness verified on a local
+    integration branch (whole stack #8 → #13–#22 in order, 2 conflicts
+    resolved as unions: Home.jsx lucide imports, prefs.js defaults) + final
+    verification on the merged tree (build + 11 unit suites + browser
+    default 96 / demo 151 / tagged demo 151 + smoke + router-redirect +
+    encryption-web + rentals + rollback 4/4, 0 failures) + written release
+    notes in `docs/MARKET_RELEASE.md` (what is / is not in the release, O-1
+    to O-8, merge order, rollback, post-release steps). No merge, no
+    publish, no tag, no migration application — those are the owner's call
+    after reading the release notes.
+
+**Roadmap complete — every listed phase (01–08, 10–13) is done.**
 
 Earlier phase notes (kept for reference): merchant offers + curated deals in Supabase (tables closed
 by RLS, RPCs with rate limits and reports, like community rentals) need owner approval before any
