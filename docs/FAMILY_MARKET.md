@@ -236,6 +236,86 @@ is configured, price-checked time + disclosure on demo deal details). CI runs
 with `VITE_AMAZON_TAG=teststore-20`, a test tag, not a real account) asserting the demo
 Amazon link carries the configured tag.
 
+## Phase 6 — Affiliate Engine (done, not merged)
+
+The Phase 5 Amazon plumbing, generalised to any affiliate network: a network registry
++ a generic link builder + a generic disclosure. Amazon is the first and ONLY
+registered network, with its Phase 5 rules unchanged. Nothing new is enabled by
+default, no account is created anywhere, and no click tracking exists.
+
+**Registry** (`app/src/market/affiliate.js`, pure): `AFFILIATE_NETWORKS` — one entry per
+network, `{ id, name, hosts, tagParam, tagPattern, envVar }`. Amazon's entry: id
+`amazon`, name `Amazon Associates`, hosts `amazon.com` + subdomains, tag param `tag`,
+tag pattern (tracking IDs like `yourname-20`), env var `VITE_AMAZON_TAG`. No other
+network is registered. `networkForUrl(url)` resolves a link to its network by host
+(other Amazon regions and lookalike hosts resolve to no network); `networkById(id)`
+looks one up; `validTag(tag, network)` checks a tag against that network's own pattern
+— an unknown network never accepts a tag.
+
+**Generic link builder** (`buildAffiliateUrl(url, networkId, tag)`, pure): adds the tag
+param only on the network's own domains and only when a real, valid tag is configured
+for that network; never a tag on any other domain or for an unknown network (the link
+is then returned unchanged); never invents a tag; an existing tag param is replaced,
+never duplicated; all other query params are preserved. Unsafe links (non-https,
+credentials, unparsable) return `null`, so no button renders. `buildAmazonUrl` stays
+as the Phase 5 entry point and now delegates to it; `amazon.js` is a re-export shim
+so existing import sites do not change. `tagForNetwork(network, affiliate)` reads the
+configured tag from the affiliate config (`tags` map for future networks; Amazon keeps
+its existing `amazonTag` field) and returns `''` for any unregistered network, even if
+a tags map names it.
+
+**Affiliate offers in the engine:** they flow through the Phase 3 engine like any
+other offer (validation, freshness, dedupe, ranking, cache). The tag is applied at
+render time only — it is never stored in offer data or in the per-phone cache, so
+changing a tag never stales saved deals (the engine passes the source URL through
+unchanged). Affiliate cards show the "price checked at" time, because store prices
+can change. The Phase 1 offer rules are unchanged, and `earnsCommission` is now
+generic: an `affiliate-network` source kind, or a link on a registered network with a
+real tag configured for it.
+
+**Disclosure** (`AffiliateDisclosure` / `AffiliateDisclosureForOffers` /
+`AffiliateGeneralDisclosure` in `ui.jsx`): clear disclosure text next to every
+affiliate link, naming the network ("As a partner of {network}, Family Budget may
+earn a commission…"); Amazon keeps its Phase 5 wording and test id through
+`AmazonDisclosure`. With no tag configured for that network it says plainly that the
+links are plain links and no commission is earned yet. A general affiliate disclosure
+also sits on the Market home page. No affiliate link appears without a disclosure
+near it; a screen with no affiliate links shows no affiliate disclosure at all. The
+Affiliate section (`?c=affiliate`) lists affiliate offers from any configured network
+with disclosure and tagged links; external links open in a new tab
+(`target="_blank"`, `rel="sponsored noopener noreferrer"`) with an `aria-label`
+("Visit {merchant} — opens in a new tab") so screen readers announce them; the
+disclosure itself is plain readable text.
+
+**Privacy — no click tracking in this phase:** building a link sends nothing to any
+server; there are no external counters, no beacons, no click records. If the owner
+later wants per-phone click counts, that is future work with his consent — documented
+here, not built now.
+
+**What this phase does NOT do:** no signup in any new affiliate network, no API keys,
+no automatic price fetching. Adding a new network later is just a registry entry in
+`affiliate.js` (id, name, domains, tag param name, tag pattern, env var name) + a tag
+field in `config.js` `AFFILIATE` read from that env var — no other code changes.
+
+**States:** with no tag configured anywhere, affiliate links render untagged + the
+no-commission disclosure; the Affiliate section is honestly empty when there are no
+affiliate offers.
+
+**Tests:** `app/tests/market-affiliate.mjs` (41 checks: registry — only Amazon, entry
+fields, host resolution, regions/lookalikes resolve to no network; tag validity +
+lookup; generic builder — tag application, replacing an existing tag, preserving
+params, unknown network = unchanged, unsafe links null; `buildAmazonUrl` compat;
+outbound link + commission label; engine passthrough; offer rules unchanged;
+disclosure strings name the network in both languages) and new checks in
+`app/tests/market-ui.cjs` (affiliate section with no offers shows no affiliate
+disclosure; market home shows the general affiliate disclosure; demo preview:
+affiliate demo card on a registered network with the network disclosure, affiliate
+card outside every network with no disclosure, affiliate link untagged when no tag is
+configured — tagged in the tagged demo run — new tab + aria-label, network disclosure
++ price-checked time on the affiliate deal details). CI runs `market-affiliate`
+alongside the other market suites; the tagged demo run now also asserts the demo
+affiliate link carries the configured tag.
+
 ## Files
 | File | Purpose |
 | --- | --- |
@@ -250,6 +330,8 @@ Amazon link carries the configured tag.
 | `app/src/market/coupons.js` | Phase 4 Coupons Engine: verification status, expiring soon, ordering, grouping, used state, copy |
 | `app/src/market/amazon.js` | Phase 5 Amazon Associates plumbing: link builder, tag rules (pure, no React/storage/network) |
 | `app/tests/market-amazon.mjs` | Unit tests for the Phase 5 Amazon link builder + engine rules |
+| `app/src/market/affiliate.js` | Phase 6 Affiliate Engine: network registry + generic link builder (Amazon is one entry; pure) |
+| `app/tests/market-affiliate.mjs` | Unit tests for the Phase 6 registry + generic builder + engine rules |
 | `app/tests/market-engine.mjs` | Unit tests for the Phase 3 engine |
 | `app/tests/market-coupons.mjs` | Unit tests for the Phase 4 coupons engine |
 | `supabase/market_offers.sql` | Phase 3 migration (NOT applied): RLS-closed tables + `mk_offers` / `mk_report` RPCs; Phase 4 adds `verified_at` |
@@ -302,7 +384,17 @@ No user data is involved, so nothing to migrate back.
    created, no Product Advertising API calls, no automatic price fetching. Owner setup:
    join Amazon Associates, rebuild with `VITE_AMAZON_TAG=<tracking ID>`; the program
    requires 3 qualifying sales within 180 days or the account closes.
-6. Affiliate Engine (multi-partner).
+6. Affiliate Engine (done, not merged): network registry (Amazon is the first and ONLY
+   registered network, Phase 5 rules unchanged) + generic link builder (tag only on the
+   network's own domains, only with a real tag, existing tag replaced never duplicated,
+   params preserved, unknown network = unchanged, unsafe links null) + generic disclosure
+   naming the network next to every affiliate link + general affiliate disclosure on the
+   Market home page + Affiliate section listing offers from any configured network; tag
+   applied at render time only (never stored); NO click tracking (no data sent, no
+   counters, no beacons — per-phone click counts are future work with the owner's
+   consent, not built); no new network signup, no API keys, no automatic price fetching;
+   adding a network later is a registry entry + an env var. Affiliate unit tests (41) +
+   UI tests (default + demo 91 + tagged demo 91).
 7. Rewards & Bonuses.
 8. Merchant & Property.
 10. App Integration.

@@ -52,6 +52,7 @@ jobs:
           run market-engine node app/tests/market-engine.mjs
           run market-coupons node app/tests/market-coupons.mjs
           run market-amazon node app/tests/market-amazon.mjs
+          run market-affiliate node app/tests/market-affiliate.mjs
           run market-ui node app/tests/market-ui.cjs
           run router-redirect node app/tests/router-redirect.cjs
           run encryption-web node app/tests/encryption-web.cjs

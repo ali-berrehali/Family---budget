@@ -43,6 +43,12 @@ const CATS = ['deals', 'discounts', 'coupons', 'flash', 'amazon', 'affiliate', '
   check('amazon section with no offers shows no Amazon disclosure (no links, no disclosure)',
     (await P.locator('[data-testid=amazon-disclosure]').count()) === 0);
 
+  // ---- Phase 6: no affiliate links, no affiliate disclosure ----
+  await P.goto(L.BASE + '#/market?c=affiliate'); await P.waitForTimeout(350);
+  check('affiliate section with no offers shows no affiliate disclosure (no links, no disclosure)',
+    (await P.locator('[data-testid=affiliate-disclosure]').count()) === 0 &&
+    (await P.locator('[data-testid=amazon-disclosure]').count()) === 0);
+
   await P.goto(L.BASE + '#/market?c=property');
   await P.getByRole('link', { name: /Find a home/ }).click(); await P.waitForTimeout(400);
   check('Find a home opens the existing rentals board', /#\/locationinsights\?tab=rentals/.test(P.url()));
@@ -116,6 +122,10 @@ const CATS = ['deals', 'discounts', 'coupons', 'flash', 'amazon', 'affiliate', '
   await P.goto(L.BASE + '#/market'); await P.waitForTimeout(350);
   check('home shows no coupon expiry alert when no saved coupon expires soon', (await P.locator('[data-testid=coupon-expiry-alert]').count()) === 0);
 
+  // ---- Phase 6: general affiliate disclosure on the market home ----
+  await P.goto(L.BASE + '#/market'); await P.waitForTimeout(350);
+  check('market home shows the general affiliate disclosure', await P.locator('[data-testid=affiliate-disclosure-general]').isVisible());
+
   // Preview route: demo content only when the flag is on, never on real routes.
   await P.goto(L.BASE + '#/market/preview'); await P.waitForTimeout(350);
   if (demoOn) {
@@ -171,6 +181,28 @@ const CATS = ['deals', 'discounts', 'coupons', 'flash', 'amazon', 'affiliate', '
     await P.goto(L.BASE + '#/market/preview/demo-6'); await P.waitForTimeout(350);
     check('Amazon deal details show the Amazon disclosure', await P.locator('[data-testid=amazon-disclosure]').isVisible());
     check('Amazon deal details show the price-checked time',
+      /Price checked/.test(await P.locator('[data-testid=market-deal]').innerText()));
+
+    // ---- Phase 6: Affiliate Engine — affiliate section, generic disclosure, tagged links ----
+    // The real affiliate section (?c=affiliate) is fed by real sources only, so it stays
+    // honestly empty here; the demo affiliate offers live on the preview route.
+    await P.goto(L.BASE + '#/market/preview'); await P.waitForTimeout(300);
+    const affCard = preview.locator('[data-testid="offer"]', { hasText: 'Insulated stainless steel water bottle' });
+    const yogaCard = preview.locator('[data-testid="offer"]', { hasText: 'Yoga mat, non-slip, extra thick' });
+    check('preview shows the affiliate demo card on a registered network', (await affCard.count()) === 1);
+    check('affiliate card on a registered network shows the network disclosure', await affCard.locator('[data-testid=amazon-disclosure]').isVisible());
+    check('affiliate card outside every network shows no disclosure',
+      (await yogaCard.locator('[data-testid=amazon-disclosure]').count()) === 0 &&
+      (await yogaCard.locator('[data-testid=affiliate-disclosure]').count()) === 0);
+    const affHref = await affCard.locator('a[href*="amazon.com"]').first().getAttribute('href');
+    check(amzTag ? `affiliate link carries the configured tag (${amzTag})` : 'affiliate link is untagged when no tag is configured',
+      amzTag ? new URL(affHref).searchParams.get('tag') === amzTag : !new URL(affHref).searchParams.has('tag'));
+    check('affiliate link opens in a new tab and is announced to screen readers',
+      (await affCard.locator('a[href*="amazon.com"]').first().getAttribute('target')) === '_blank' &&
+      /opens in a new tab/.test(await affCard.locator('a[href*="amazon.com"]').first().getAttribute('aria-label') || ''));
+    await P.goto(L.BASE + '#/market/preview/demo-11'); await P.waitForTimeout(350);
+    check('affiliate deal details show the network disclosure', await P.locator('[data-testid=amazon-disclosure]').isVisible());
+    check('affiliate deal details show the price-checked time',
       /Price checked/.test(await P.locator('[data-testid=market-deal]').innerText()));
   } else {
     check('preview route is off by default (no sample content)', await P.locator('[data-testid=market-preview-off]').isVisible());
