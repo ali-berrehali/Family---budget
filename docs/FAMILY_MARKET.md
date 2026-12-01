@@ -160,8 +160,8 @@ screen readers (`role="status"`, aria-live polite).
 **Expiry alert (in-app only):** an "Expiring soon" section on the Coupons page, plus a
 `CouponExpiryAlert` card on the Market home surfacing saved (favorited) coupons ending
 within 48h when the market opens. No push infrastructure. Favorites are session-only
-(Phase 2 decision), so the alert only ever lists coupons saved on this visit; persistence
-of saved deals is the planned Phase 5 work. The Favorites page's "Expiring soon" section
+(Phase 2 decision), so the alert only ever lists coupons saved on this visit; persistence of saved deals is planned for a
+later phase. The Favorites page's "Expiring soon" section
 now uses the same 48h rule (it previously listed any saved offer with an end date).
 
 **States:** loading skeleton, honest empty state (including per-filter empty text), source-
@@ -176,6 +176,66 @@ when nothing saved is expiring soon). CI runs `market-coupons` alongside the oth
 suites. The expired-coupon-hides case is unit-tested (the engine drops it); it cannot be
 exercised in the browser suite because no real source is configured in the test env.
 
+## Phase 5 — Amazon Associates (done, not merged)
+
+The Amazon Associates plumbing: tagged links + a clear disclosure, built so it is ready
+the day the owner sets a tag and a source feeds Amazon offers. It invents nothing and
+creates nothing on Amazon's side: no Associates account is created here, no Product
+Advertising API is called (that needs an approved Associates account + API keys + the
+owner's approval), and no Amazon prices are fetched automatically.
+
+**Link builder** (`app/src/market/amazon.js`, pure): `buildAmazonUrl(url, tag)` builds the
+link a "Visit Store" button opens. It adds `tag=xxx-xx` only on amazon.com hosts
+(`amazon.com` and subdomains such as `www.`/`smile.`) and only when the tag is a real,
+valid tag — never on any other domain (including other Amazon regions such as
+`.co.uk`/`.de` and lookalike hosts such as `amazon.com.evil.io`), never inventing a tag.
+An existing tag is replaced, never duplicated; all other query params are preserved.
+Unsafe links (non-https, credentials, unparsable) return `null`, so no button renders.
+`outboundUrl` in `offers.js` now delegates to it (same behaviour as before, same
+exports); the Phase 1 Amazon validation rules are unchanged (category `amazon` requires
+source kind `amazon` + an amazon.com link).
+
+**Tag configuration** (`app/src/market/config.js`): the tag lives in
+`AFFILIATE.amazonTag` and is set ONLY through the `VITE_AMAZON_TAG` environment variable
+(build with `VITE_AMAZON_TAG=yourname-20`). No tag is hard-coded in the repo and no
+secrets are stored. Default stays empty (`''`) until the owner sets it after joining the
+program. **How the owner joins:** sign up at Amazon Associates
+(https://affiliate-program.amazon.com), get approved, copy the tracking ID
+(`yourname-20`), then rebuild the app with `VITE_AMAZON_TAG=<tracking ID>`. Reminder:
+the program requires **3 qualifying sales within 180 days** of joining, or the account
+is closed — so the tag should only be set once real Amazon offers are flowing.
+
+**Amazon offers in the engine:** they flow through the Phase 3 engine like any other
+offer (validation, freshness, dedupe, ranking, cache). The tag is applied at render
+time only — it is never stored in offer data or in the per-phone cache, so changing the
+tag never stales saved deals (the engine passes the source URL through unchanged; the
+render layer is what guarantees the outgoing link only ever carries the configured
+tag). Amazon cards show the "price checked at" time, because Amazon prices can change.
+
+**Disclosure** (`AmazonDisclosure` in `ui.jsx`): clear disclosure text wherever an
+Amazon link appears — the home Amazon preview, the Amazon section page, Amazon cards,
+and Amazon deal details. With a tag configured it says Family Budget may earn a
+commission from qualifying purchases through Amazon Associates; without a tag it says
+plainly that the links are plain links and no commission is earned yet. No Amazon link
+appears without a disclosure near it; a screen with no Amazon offers shows no Amazon
+disclosure at all. External links open in a new tab (`target="_blank"`,
+`rel="sponsored noopener noreferrer"`) and carry an `aria-label` ("Visit {merchant} —
+opens in a new tab") so screen readers announce them; the disclosure itself is plain
+readable text.
+
+**States:** with no tag configured, Amazon links render untagged + the no-commission
+disclosure; the Amazon section is honestly empty when there are no Amazon offers.
+
+**Tests:** `app/tests/market-amazon.mjs` (27 checks: tag application, domain guard, tag
+validity, preserving params, replacing an existing tag, unsafe links, default tag empty,
+outbound link + commission label, engine passthrough, Amazon validation rules) and new
+checks in `app/tests/market-ui.cjs` (Amazon section with no offers shows no Amazon
+disclosure; demo preview: Amazon demo card with disclosure, link untagged when no tag
+is configured, price-checked time + disclosure on demo deal details). CI runs
+`market-amazon` alongside the other market suites, and adds a tagged demo run (build
+with `VITE_AMAZON_TAG=teststore-20`, a test tag, not a real account) asserting the demo
+Amazon link carries the configured tag.
+
 ## Files
 | File | Purpose |
 | --- | --- |
@@ -188,6 +248,8 @@ exercised in the browser suite because no real source is configured in the test 
 | `app/src/market/engine.js` | Phase 3 Deals Engine: ingest → validate → dedupe → rank, cache, display states |
 | `app/src/market/curated.js` | Phase 3 curated Supabase adapter (`mk_offers` RPC; OFF by default) |
 | `app/src/market/coupons.js` | Phase 4 Coupons Engine: verification status, expiring soon, ordering, grouping, used state, copy |
+| `app/src/market/amazon.js` | Phase 5 Amazon Associates plumbing: link builder, tag rules (pure, no React/storage/network) |
+| `app/tests/market-amazon.mjs` | Unit tests for the Phase 5 Amazon link builder + engine rules |
 | `app/tests/market-engine.mjs` | Unit tests for the Phase 3 engine |
 | `app/tests/market-coupons.mjs` | Unit tests for the Phase 4 coupons engine |
 | `supabase/market_offers.sql` | Phase 3 migration (NOT applied): RLS-closed tables + `mk_offers` / `mk_report` RPCs; Phase 4 adds `verified_at` |
@@ -230,7 +292,16 @@ No user data is involved, so nothing to migrate back.
    (`marketUsedCoupons`, no new saved keys), in-app expiry alert for saved coupons ending
    within 48h, curated adapter + migration carry `verifiedAt` (migration still NOT applied),
    coupon unit tests (39) + UI tests.
-5. Amazon Associates.
+5. Amazon Associates (done, not merged): pure link builder (`buildAmazonUrl` — tag only on
+   amazon.com, only with a real tag, existing tag replaced never duplicated, params
+   preserved, unsafe links null), tag set only via `VITE_AMAZON_TAG` (default empty, never
+   hard-coded), tag applied at render time only (never stored in offer data or cache),
+   Amazon disclosure on cards / deal details / Amazon section / home Amazon preview (and
+   none when there are no Amazon links), external links in a new tab with an aria-label,
+   Amazon unit tests (27) + UI tests (untagged + tagged demo runs), no Associates account
+   created, no Product Advertising API calls, no automatic price fetching. Owner setup:
+   join Amazon Associates, rebuild with `VITE_AMAZON_TAG=<tracking ID>`; the program
+   requires 3 qualifying sales within 180 days or the account closes.
 6. Affiliate Engine (multi-partner).
 7. Rewards & Bonuses.
 8. Merchant & Property.
@@ -241,8 +312,9 @@ No user data is involved, so nothing to migrate back.
 
 Earlier phase notes (kept for reference): merchant offers + curated deals in Supabase (tables closed
 by RLS, RPCs with rate limits and reports, like community rentals) need owner approval before any
-migration runs on the live project. Amazon: owner signs up to Amazon Associates; tag goes in config.
-Live Amazon prices need the Product Advertising API, which Amazon only opens after qualifying sales,
-so until then Amazon offers stay link-only with no prices. Other affiliate networks (free to join, for
+migration runs on the live project. Amazon: owner signs up to Amazon Associates; the tag is set
+only via the `VITE_AMAZON_TAG` environment variable (never hard-coded). Live Amazon prices need
+the Product Advertising API, which Amazon only opens after qualifying sales, so until then Amazon
+offers stay link-only with no prices fetched from Amazon. Other affiliate networks (free to join, for
 example CJ, Rakuten, Impact, ShareASale/Awin), coupons, rewards. Saved deals and alerts (per phone,
-encrypted with the existing secure store).
+encrypted with the existing secure store) are planned for a later phase.

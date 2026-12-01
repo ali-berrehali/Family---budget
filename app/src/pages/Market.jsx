@@ -12,7 +12,7 @@ import { IconTile } from '@/components/icons';
 import { CATEGORIES, categoryById } from '@/market/config';
 import { useMarketOffers, useOnline, newestCacheTime } from '@/market/data';
 import {
-  useMarketScreen, MarketHeader, MarketSearchBar, LocationSheet, Disclosure,
+  useMarketScreen, MarketHeader, MarketSearchBar, LocationSheet, Disclosure, AmazonDisclosure,
   OfferCard, OfferSkeletonList, MarketEmpty, MarketStatus, SectionPreview, CouponExpiryAlert,
 } from '@/market/ui';
 
@@ -64,6 +64,7 @@ function CategoryView({ cat, t, lang }) {
     <div className="px-4 space-y-3">
       <Disclosure t={t} compact />
       <MarketStatus status={status} lastCheckedAt={lastCheckedAt} refreshing={refreshing} onRefresh={refresh} t={t} lang={lang} />
+      {cat.id === 'amazon' && offers.length > 0 && <AmazonDisclosure t={t} />}
       {loading ? (
         <OfferSkeletonList count={3} />
       ) : offers.length ? (

@@ -38,6 +38,11 @@ const CATS = ['deals', 'discounts', 'coupons', 'flash', 'amazon', 'affiliate', '
   }
   check('browsing the market sections contacts no outside server', outside.length === 0, outside.slice(0, 3).join(' '));
 
+  // ---- Phase 5: no Amazon links, no Amazon disclosure ----
+  await P.goto(L.BASE + '#/market?c=amazon'); await P.waitForTimeout(350);
+  check('amazon section with no offers shows no Amazon disclosure (no links, no disclosure)',
+    (await P.locator('[data-testid=amazon-disclosure]').count()) === 0);
+
   await P.goto(L.BASE + '#/market?c=property');
   await P.getByRole('link', { name: /Find a home/ }).click(); await P.waitForTimeout(400);
   check('Find a home opens the existing rentals board', /#\/locationinsights\?tab=rentals/.test(P.url()));
@@ -146,6 +151,27 @@ const CATS = ['deals', 'discounts', 'coupons', 'flash', 'amazon', 'affiliate', '
     await P.reload(); await P.waitForTimeout(400);
     check('used state survives a reload (per-phone persistence)',
       await preview.locator('[data-testid="offer"]', { hasText: 'STEP20' }).locator('[data-testid=coupon-used]').isVisible());
+
+    // ---- Phase 5: Amazon Associates — disclosure, tagged links only when configured ----
+    await P.goto(L.BASE + '#/market/preview'); await P.waitForTimeout(300);
+    const amzTag = process.env.AMAZON_TAG || '';
+    const amzCard = preview.locator('[data-testid="offer"]', { hasText: 'Robot vacuum cleaner' });
+    check('preview shows the Amazon demo card', (await amzCard.count()) === 1);
+    check('Amazon card shows the Amazon disclosure', await amzCard.locator('[data-testid=amazon-disclosure]').isVisible());
+    check(amzTag ? 'disclosure says a commission may be earned (tag configured)' : 'disclosure says no commission yet (no tag configured)',
+      amzTag
+        ? /may earn a commission/.test(await amzCard.locator('[data-testid=amazon-disclosure]').innerText())
+        : /plain links/.test(await amzCard.locator('[data-testid=amazon-disclosure]').innerText()));
+    const amzHref = await amzCard.locator('a[href*="amazon.com"]').first().getAttribute('href');
+    check(amzTag ? `Amazon link carries the configured tag (${amzTag})` : 'Amazon link is untagged when no tag is configured',
+      amzTag ? new URL(amzHref).searchParams.get('tag') === amzTag : !new URL(amzHref).searchParams.has('tag'));
+    check('Amazon link opens in a new tab and is announced to screen readers',
+      (await amzCard.locator('a[href*="amazon.com"]').first().getAttribute('target')) === '_blank' &&
+      /opens in a new tab/.test(await amzCard.locator('a[href*="amazon.com"]').first().getAttribute('aria-label') || ''));
+    await P.goto(L.BASE + '#/market/preview/demo-6'); await P.waitForTimeout(350);
+    check('Amazon deal details show the Amazon disclosure', await P.locator('[data-testid=amazon-disclosure]').isVisible());
+    check('Amazon deal details show the price-checked time',
+      /Price checked/.test(await P.locator('[data-testid=market-deal]').innerText()));
   } else {
     check('preview route is off by default (no sample content)', await P.locator('[data-testid=market-preview-off]').isVisible());
     check('preview route shows no offers when off', (await P.locator('[data-testid=offer]').count()) === 0);
