@@ -14,6 +14,51 @@ Deals, coupons, affiliate offers, rewards and property deals inside Family Budge
 - Affiliate links: the Amazon tag is added only to amazon.com links and only when a real tag is set in
   `src/market/config.js`. Links open with `rel="sponsored noopener noreferrer"`. A disclosure is on every screen.
 
+## Phase 2 — UI/UX Design (done, not merged)
+Design system + all Market screens, no new data sources, no backend changes.
+
+- **Design system** (`app/src/market/market.css`): Premium Luxury / Modern Fintech / Minimalist.
+  Reuses the app's shared tokens (`--c-primary` / `--c-card` / `--c-line`, `bg-card`, `border-line`,
+  `text-accent`) and primitives (`Card`, `PageHeader`, `Empty`, `Button`, `Chip`, `Sheet`, `IconTile`),
+  so Market follows the phone's chosen design and light/dark mode. Market-only premium touches are
+  scoped gold accents for deal highlights and badges. No new dependencies, no new fonts.
+  Note: this branch predates the design switcher (PR #9, on `main` only); market.css uses only
+  the shared `--c-*` vars, so it adapts to any design that redefines them once the branches join.
+- **Pages** (HashRouter, all behind `MARKET_ENABLED`): `#/market` hub (header, search bar, location
+  selector, Today's Best Deals, Hot Deals, Flash Sales, Coupons, Amazon Deals, Rewards, Property
+  Deals, Featured Merchants), `#/market/categories` (10 product categories), `#/market/deal/:id`,
+  `#/market/coupons`, `#/market/rewards`, `#/market/favorites`, `#/market/search`,
+  `#/market/preview` (demo only). The Phase 1 `#/market?c=<section>` behaviour still works.
+  Home keeps the Phase 1 Market tile; the bottom nav is unchanged.
+- **Language + RTL** (`app/src/market/i18n.js`): EN + AR dictionaries for Market screens only.
+  Language toggle in the Market header, stored as per-phone pref `marketLang` (default `en`).
+  AR sets `document.documentElement` `dir="rtl"` / `lang="ar"` while on Market screens and restores
+  on leave. Layouts use flex and logical properties, no hard-coded left/right.
+- **Location** (`marketLocation` per-phone pref, default US/USD): country/currency selector in the
+  Market header and in Search filters. It is a preference only — no source tags offers by country
+  or currency yet, so it does not filter results.
+- **Data separation**: `app/src/market/data.js` is a thin adapter over `loadOffers`/`visibleOffers`
+  (all Phase 1 rules still apply). `app/src/market/demo.js` holds sample content for design review
+  only, gated by `MARKET_DEMO` (default off; build with `VITE_MARKET_DEMO=1`), rendered only on
+  `#/market/preview` with a visible "Demo preview — sample content, not a real deal" badge on every
+  card. Demo data never appears on real routes (checked by `tests/market-ui.cjs` in both modes).
+  Product imagery is local CSS/SVG placeholder tiles only — zero external requests.
+- **Favorites** are kept in memory only for the visit (`app/src/market/favorites.js`): Phase 2
+  deliberately adds no saved keys and touches no budget data. Persistence is the already-planned
+  Phase 5 work (saved deals and alerts, per phone, in the existing secure store). A deal saved
+  from the demo preview stays on the preview — even a favorited demo deal never appears on the
+  real Favorites route (the demo-leak rule).
+- **Product categories** are a browse taxonomy (10 categories). Offers carry no product-category
+  tag yet, so choosing one honestly shows an empty state instead of invented matches.
+- **States + accessibility**: every screen has loading (skeleton), empty (honest) and error
+  (message + retry) states; semantic landmarks/headings, aria-labels on icon-only buttons,
+  visible focus styles, keyboard-navigable controls.
+- **Tests**: `app/tests/market-design.mjs` (unit: i18n parity, demo gating, filter rules, routes),
+  `app/tests/market-ui.cjs` (browser: new screens, empty states, language toggle + RTL, location
+  pref, preview badge in demo mode, no demo leak to real routes, budget data unchanged, no new
+  saved keys, no outside requests). CI also builds a demo preview and runs `market-ui` against it
+  (`MARKET_DEMO=1`, port 4174).
+
 ## Files
 | File | Purpose |
 | --- | --- |
@@ -24,16 +69,46 @@ Deals, coupons, affiliate offers, rewards and property deals inside Family Budge
 | `app/tests/market-offers.mjs` | Unit tests for the rules |
 | `app/tests/market-ui.cjs` | Browser tests for the screens |
 
+## Phase 2 files (added)
+| File | Purpose |
+| --- | --- |
+| `app/src/market/market.css` | Market design system (premium gold accents, skeletons, focus, RTL-safe) |
+| `app/src/market/i18n.js` | EN + AR dictionaries for Market screens only |
+| `app/src/market/data.js` | Data adapter over `loadOffers`/`visibleOffers`; `filterOffers` for Search |
+| `app/src/market/demo.js` | Sample content for design review, gated by `MARKET_DEMO`, preview only |
+| `app/src/market/favorites.js` | Favorites in memory only (no saved keys) |
+| `app/src/market/ui.jsx` | Shared Market UI: header, search bar, OfferCard, DealDetails, skeletons |
+| `app/src/pages/MarketCategories.jsx` | `#/market/categories` — 10 product categories |
+| `app/src/pages/MarketDeal.jsx` | `#/market/deal/:id` — deal details |
+| `app/src/pages/MarketCoupons.jsx` | `#/market/coupons` — coupons |
+| `app/src/pages/MarketRewards.jsx` | `#/market/rewards` — points, rewards, history, conditions |
+| `app/src/pages/MarketFavorites.jsx` | `#/market/favorites` — saved deals, expiring soon |
+| `app/src/pages/MarketSearch.jsx` | `#/market/search` — search + filters |
+| `app/src/pages/MarketPreview.jsx` | `#/market/preview` (+ `/:id`) — demo preview, flagged only |
+| `app/tests/market-design.mjs` | Unit tests for Phase 2 |
+
 ## Rollback
 Set `MARKET_ENABLED = false` in `app/src/market/config.js`: the Home tiles disappear and `#/market` goes Home.
 No user data is involved, so nothing to migrate back.
 
-## Phases
-1. Foundation (this PR): module, screens, honest empty states, rules, tests. No network, no backend.
-2. Merchant offers + curated deals in Supabase (tables closed by RLS, RPCs with rate limits and reports, like
-   community rentals). Needs owner approval before the migration runs on the live project.
-3. Amazon: owner signs up to Amazon Associates; tag goes in config. Live Amazon prices need the Product
-   Advertising API, which Amazon only opens after qualifying sales, so until then Amazon offers stay link-only
-   with no prices.
-4. Other affiliate networks (free to join, for example CJ, Rakuten, Impact, ShareASale/Awin), coupons, rewards.
-5. Saved deals and alerts (per phone, encrypted with the existing secure store).
+## Phases (owner's roadmap, as sent — no Phase 09 was listed)
+1. Project Audit (done, PR #8): module, screens, honest empty states, rules, tests. No network, no backend.
+2. UI/UX Design (this work, not merged): design system, all screens, EN/AR + RTL, demo preview.
+3. Deals Engine.
+4. Coupons Engine.
+5. Amazon Associates.
+6. Affiliate Engine (multi-partner).
+7. Rewards & Bonuses.
+8. Merchant & Property.
+10. App Integration.
+11. Admin Dashboard.
+12. QA & Security.
+13. Final Release (after owner approval).
+
+Earlier phase notes (kept for reference): merchant offers + curated deals in Supabase (tables closed
+by RLS, RPCs with rate limits and reports, like community rentals) need owner approval before any
+migration runs on the live project. Amazon: owner signs up to Amazon Associates; tag goes in config.
+Live Amazon prices need the Product Advertising API, which Amazon only opens after qualifying sales,
+so until then Amazon offers stay link-only with no prices. Other affiliate networks (free to join, for
+example CJ, Rakuten, Impact, ShareASale/Awin), coupons, rewards. Saved deals and alerts (per phone,
+encrypted with the existing secure store).

@@ -1,0 +1,80 @@
+// DEMO CONTENT ONLY — sample offers for design review on the /market/preview route.
+// Never imported by data.js or any real route. Every offer carries demo: true and is badged
+// "Demo preview — sample content, not a real deal" wherever it is shown. Gated by MARKET_DEMO
+// (config.js, default off; build with VITE_MARKET_DEMO=1 to switch it on).
+import { visibleOffers } from './offers.js';
+
+// Times are relative to now so the demo always passes the same freshness rules as real offers.
+const iso = (hours) => new Date(Date.now() + hours * 3600e3).toISOString();
+
+export const DEMO_OFFERS = [
+  {
+    id: 'demo-1', demo: true, category: 'deals', title: 'Wireless noise-cancelling headphones',
+    merchant: 'SoundBox', url: 'https://example.com/deals/headphones',
+    source: { name: 'SoundBox', kind: 'merchant' }, fetchedAt: iso(-2),
+    priceCents: 8999, listPriceCents: 14999, productCategory: 'electronics',
+  },
+  {
+    id: 'demo-2', demo: true, category: 'deals', title: 'Stainless steel cookware set, 10 pieces',
+    merchant: 'Kitchen & Co', url: 'https://example.com/deals/cookware',
+    source: { name: 'Kitchen & Co', kind: 'merchant' }, fetchedAt: iso(-5),
+    priceCents: 12999, listPriceCents: 19999, productCategory: 'home-kitchen',
+  },
+  {
+    id: 'demo-3', demo: true, category: 'flash', title: 'Smart watch with fitness tracking',
+    merchant: 'TechZone', url: 'https://example.com/deals/smartwatch',
+    source: { name: 'TechZone', kind: 'merchant' }, fetchedAt: iso(-1),
+    priceCents: 11900, listPriceCents: 17900, expiresAt: iso(5), productCategory: 'electronics',
+  },
+  {
+    id: 'demo-4', demo: true, category: 'coupons', title: '20% off all shoes',
+    merchant: 'Shoe Store', url: 'https://example.com/coupons/shoes',
+    source: { name: 'Shoe Store', kind: 'merchant' }, fetchedAt: iso(-3),
+    code: 'STEP20', expiresAt: iso(72), productCategory: 'fashion',
+  },
+  {
+    id: 'demo-5', demo: true, category: 'coupons', title: '$15 off orders over $75',
+    merchant: 'HomeGoods', url: 'https://example.com/coupons/homegoods',
+    source: { name: 'HomeGoods', kind: 'merchant' }, fetchedAt: iso(-4),
+    code: 'HOME15', expiresAt: iso(48), productCategory: 'home-kitchen',
+  },
+  {
+    id: 'demo-6', demo: true, category: 'amazon', title: 'Robot vacuum cleaner',
+    merchant: 'Amazon', url: 'https://www.amazon.com/dp/B0DEMO123',
+    source: { name: 'Amazon', kind: 'amazon' }, fetchedAt: iso(-2),
+    priceCents: 18999, listPriceCents: 24999, productCategory: 'home-kitchen',
+  },
+  {
+    id: 'demo-7', demo: true, category: 'discounts', title: 'Kids winter jacket sale',
+    merchant: 'Little Steps', url: 'https://example.com/deals/jacket',
+    source: { name: 'Little Steps', kind: 'merchant' }, fetchedAt: iso(-6),
+    priceCents: 3499, listPriceCents: 5999, productCategory: 'baby-kids',
+  },
+  {
+    id: 'demo-8', demo: true, category: 'rewards', title: '$10 sign-up bonus at FreshMart',
+    merchant: 'FreshMart', url: 'https://example.com/rewards/freshmart',
+    source: { name: 'FreshMart', kind: 'affiliate-network' }, fetchedAt: iso(-2),
+    priceCents: null, productCategory: 'home-kitchen',
+  },
+  {
+    id: 'demo-9', demo: true, category: 'affiliate', title: 'Yoga mat, non-slip, extra thick',
+    merchant: 'FitLife', url: 'https://example.com/deals/yogamat',
+    source: { name: 'FitLife', kind: 'affiliate-network' }, fetchedAt: iso(-3),
+    priceCents: 2999, listPriceCents: 4499, productCategory: 'sports',
+  },
+  {
+    id: 'demo-10', demo: true, category: 'merchants', title: 'Handmade ceramic mug set',
+    merchant: 'Clay & Co', url: 'https://example.com/deals/mugs',
+    source: { name: 'Clay & Co', kind: 'merchant' }, fetchedAt: iso(-8),
+    priceCents: 2400, listPriceCents: 3600, productCategory: 'home-kitchen',
+  },
+];
+
+// Demo offers through the same visibility rules as real ones (fresh, live, valid).
+export function demoOffers({ category, now = Date.now() } = {}) {
+  return visibleOffers(DEMO_OFFERS, { category, now });
+}
+
+export function demoDeal(id, now = Date.now()) {
+  return demoOffers({ now }).find((o) => o.id === id) || null;
+}

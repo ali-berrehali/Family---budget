@@ -27,7 +27,15 @@ import Split from './pages/Split';
 import Advisor from './pages/Advisor';
 import Guide from './pages/Guide';
 import Market from './pages/Market';
+import MarketCategories from './pages/MarketCategories';
+import MarketDeal from './pages/MarketDeal';
+import MarketCoupons from './pages/MarketCoupons';
+import MarketRewards from './pages/MarketRewards';
+import MarketFavorites from './pages/MarketFavorites';
+import MarketSearch from './pages/MarketSearch';
+import MarketPreview from './pages/MarketPreview';
 import { MARKET_ENABLED } from './market/config';
+import './market/market.css';
 import LockScreen from './components/LockScreen';
 import Welcome from './components/Welcome';
 import IOSInstallBanner from './components/IOSInstall';
@@ -94,6 +102,14 @@ export default function App() {
           <Route path="/advisor" element={<Advisor />} />
           <Route path="/guide" element={<Guide />} />
           <Route path="/market" element={MARKET_ENABLED ? <Market /> : <Navigate to="/" replace />} />
+          <Route path="/market/categories" element={MARKET_ENABLED ? <MarketCategories /> : <Navigate to="/" replace />} />
+          <Route path="/market/deal/:id" element={MARKET_ENABLED ? <MarketDeal /> : <Navigate to="/" replace />} />
+          <Route path="/market/coupons" element={MARKET_ENABLED ? <MarketCoupons /> : <Navigate to="/" replace />} />
+          <Route path="/market/rewards" element={MARKET_ENABLED ? <MarketRewards /> : <Navigate to="/" replace />} />
+          <Route path="/market/favorites" element={MARKET_ENABLED ? <MarketFavorites /> : <Navigate to="/" replace />} />
+          <Route path="/market/search" element={MARKET_ENABLED ? <MarketSearch /> : <Navigate to="/" replace />} />
+          <Route path="/market/preview" element={MARKET_ENABLED ? <MarketPreview /> : <Navigate to="/" replace />} />
+          <Route path="/market/preview/:id" element={MARKET_ENABLED ? <MarketPreview /> : <Navigate to="/" replace />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Layout>
