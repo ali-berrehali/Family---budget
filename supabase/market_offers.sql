@@ -7,7 +7,8 @@
 -- (VITE_SUPABASE_ANON_KEY) already used by sync, and mk_offers is the only read path.
 --
 -- The owner inserts curated offers directly in Supabase until the admin phase (Phase 11) adds a
--- managed insert path. There is deliberately NO insert RPC in Phase 3.
+-- managed insert path (mk_insert below, plus the moderation RPCs mk_admin_offers,
+-- mk_reports, mk_set_hidden). There is deliberately NO insert RPC in Phase 3.
 --
 -- Tables are closed to direct API access (RLS on, no policies). All access goes through the
 -- security-definer functions below. Abuse limits: 500 reads per network per day, auto-hide
@@ -146,5 +147,86 @@ begin
   return json_build_object('reported', true);
 end $$;
 
+-- Admin path (Phase 11): the managed insert / moderation path for the local owner
+-- dashboard (app/src/pages/MarketAdmin.jsx). These functions are SQL only — the
+-- migration is NOT applied, so nothing here runs until the owner applies it AND
+-- flips VITE_MK_CURATED=1. Access model, documented not hidden: they are granted
+-- exactly like mk_report (anon + authenticated), because the app has no Supabase
+-- Auth login and the dashboard could not call them otherwise. The dashboard is a
+-- LOCAL owner tool, not a remote admin panel; stronger protection
+-- (authenticated-only + owner login) is Phase 12 (QA & Security) work.
+
+-- Insert one owner-entered offer. The app validates the offer with the same engine
+-- rules first (validateInsertOffer); the table CHECK constraints are the second gate.
+-- The id is always generated here — a client-supplied id is ignored. Returns the id.
+create or replace function public.mk_insert(p_offer jsonb)
+returns json language plpgsql security definer set search_path = '' as $$
+declare v_id uuid;
+begin
+  insert into public.market_offers (
+    title, merchant, category, price_cents, list_price_cents, currency, url, image,
+    fetched_at, expires_at, starts_at, code, verified_at,
+    reward_type, reward_value, progress_current, progress_target, area,
+    source_name, source_kind
+  ) values (
+    left(p_offer->>'title', 140), left(p_offer->>'merchant', 80), p_offer->>'category',
+    nullif(p_offer->>'priceCents', '')::int, nullif(p_offer->>'listPriceCents', '')::int,
+    coalesce(left(p_offer->>'currency', 3), 'USD'), p_offer->>'url',
+    coalesce(p_offer->>'image', ''),
+    coalesce((p_offer->>'fetchedAt')::timestamptz, now()),
+    (p_offer->>'expiresAt')::timestamptz, (p_offer->>'startsAt')::timestamptz,
+    p_offer->>'code', (p_offer->>'verifiedAt')::timestamptz,
+    p_offer->>'rewardType', nullif(p_offer->>'rewardValue', '')::numeric,
+    nullif(p_offer->'progress'->>'current', '')::int, nullif(p_offer->'progress'->>'target', '')::int,
+    left(p_offer->>'area', 120),
+    coalesce(left(p_offer->>'sourceName', 80), 'Curated'),
+    coalesce(p_offer->>'sourceKind', 'curated')
+  ) returning id into v_id;
+  return json_build_object('id', v_id);
+end $$;
+
+-- All curated offers, visible AND hidden, for the admin panel (approve / hide).
+-- mk_offers only returns visible ones — the admin list needs the hidden ones too.
+create or replace function public.mk_admin_offers()
+returns json language plpgsql stable security definer set search_path = '' as $$
+begin
+  return (
+    select coalesce(json_agg(json_build_object(
+      'id', o.id, 'title', o.title, 'merchant', o.merchant, 'category', o.category,
+      'hidden', o.hidden, 'reports', o.reports, 'created_at', o.created_at
+    ) order by o.created_at desc), '[]'::json)
+    from (select * from public.market_offers order by created_at desc limit 100) o
+  );
+end $$;
+
+-- Offers with at least one report, for the reports panel (review + hide / unhide).
+-- Reasons are the distinct reasons reporters gave, newest first.
+create or replace function public.mk_reports()
+returns json language plpgsql stable security definer set search_path = '' as $$
+begin
+  return (
+    select coalesce(json_agg(json_build_object(
+      'id', o.id, 'title', o.title, 'merchant', o.merchant, 'category', o.category,
+      'hidden', o.hidden, 'reports', o.reports,
+      'reasons', coalesce((select json_agg(r.reason order by r.created_at desc)
+        from (select distinct on (reason) reason, created_at
+          from public.market_offer_reports where offer_id = o.id) r), '[]'::json),
+      'created_at', o.created_at
+    ) order by o.reports desc, o.created_at desc), '[]'::json)
+    from public.market_offers o where o.reports > 0
+  );
+end $$;
+
+-- Hide (p_hidden true) or approve / unhide (p_hidden false) one curated offer.
+-- Unhiding does not reset the report count — the owner can see it was reported.
+create or replace function public.mk_set_hidden(p_id uuid, p_hidden boolean)
+returns json language plpgsql security definer set search_path = '' as $$
+begin
+  update public.market_offers set hidden = p_hidden, updated_at = now() where id = p_id;
+  if not found then raise exception 'Offer not found'; end if;
+  return json_build_object('ok', true, 'hidden', p_hidden);
+end $$;
+
 revoke all on function public.mk_caller(), public.mk_public(public.market_offers) from public, anon, authenticated;
 grant execute on function public.mk_offers(text, integer), public.mk_report(uuid, text) to anon, authenticated;
+grant execute on function public.mk_insert(jsonb), public.mk_admin_offers(), public.mk_reports(), public.mk_set_hidden(uuid, boolean) to anon, authenticated;

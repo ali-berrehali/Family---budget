@@ -94,6 +94,52 @@ const CATS = ['deals', 'discounts', 'coupons', 'flash', 'amazon', 'affiliate', '
   // Invalid link goes Home (Phase 2 rule).
   await P.goto(L.BASE + '#/nope'); await P.waitForTimeout(400);
   check('invalid link goes Home', P.url().endsWith('#/') && (await P.locator('[data-testid=balance]').isVisible()));
+
+  // ---- Phase 11: Admin Dashboard — local owner tool, honest empty states ----
+  // Market home links to the dashboard; the page renders all five panels.
+  await P.goto(L.BASE + '#/market'); await P.waitForTimeout(350);
+  check('market home links to the admin dashboard', (await P.locator('[data-testid=market-admin-link]').count()) === 1);
+  await P.locator('[data-testid=market-admin-link]').click(); await P.waitForTimeout(400);
+  check('admin link opens #/market/admin', P.url().endsWith('#/market/admin') && (await P.locator('[data-testid=market-admin]').isVisible()));
+  for (const panel of ['admin-sources', 'admin-stats', 'admin-curated', 'admin-reports', 'admin-settings']) {
+    check(`admin page renders the ${panel} panel`, await P.locator(`[data-testid=${panel}]`).isVisible());
+  }
+  check('admin page says it is a local owner tool, not a remote panel',
+    /local owner tool/.test(await P.locator('[data-testid=market-admin]').innerText()));
+  // Sources: the curated source is not configured, so its switch is disabled — the
+  // toggle only works for a configured source (unit-tested in market-admin.mjs).
+  check('sources panel shows the curated source as not configured',
+    /Not configured/.test(await P.locator('[data-testid=admin-sources]').innerText()));
+  check('source toggle is disabled while the source is not configured',
+    await P.locator('[data-testid=admin-source-toggle-curated]').isDisabled());
+  // Curated + reports: honest "not configured", no fake offers, no insert form.
+  check('curated panel shows an honest not-configured state (no fake offers)',
+    (await P.locator('[data-testid=admin-curated-not-configured]').isVisible()) &&
+    (await P.locator('[data-testid=admin-curated-offer]').count()) === 0 &&
+    (await P.locator('[data-testid=admin-insert-form]').count()) === 0);
+  check('reports panel shows an honest not-configured state (no fake reports)',
+    (await P.locator('[data-testid=admin-reports-not-configured]').isVisible()) &&
+    (await P.locator('[data-testid=admin-report-offer]').count()) === 0);
+  // Stats: nothing live, nothing hidden, nothing cached — all zeroes, honestly.
+  check('stats panel shows zero live offers', (await P.locator('[data-testid=admin-live-count]').innerText()) === '0');
+  check('stats panel shows nothing cached yet',
+    /Nothing cached yet/.test(await P.locator('[data-testid=admin-stats]').innerText()));
+  // Settings: Market on, Amazon tag not set (display only), Amazon network listed.
+  check('settings panel shows Market enabled and the Amazon tag as not set',
+    /Market enabled/.test(await P.locator('[data-testid=admin-settings]').innerText()) &&
+    /Not set/.test(await P.locator('[data-testid=admin-settings]').innerText()) &&
+    /Amazon Associates/.test(await P.locator('[data-testid=admin-settings]').innerText()));
+  // Manual refresh works and the page stays up.
+  await P.locator('[data-testid=admin-refresh]').first().click(); await P.waitForTimeout(400);
+  check('manual refresh on the admin page works', await P.locator('[data-testid=market-admin]').isVisible());
+  check('admin page shows no offers anywhere (no fake data)',
+    (await P.locator('[data-testid=offer]').count()) === 0 &&
+    !/\$\s?\d/.test(await P.locator('[data-testid=market-admin]').innerText()));
+  // Cold start: a deep link lands on the admin page.
+  await P.goto('about:blank'); await P.goto(L.BASE + '#/market/admin'); await P.waitForTimeout(400);
+  check('deep link from a cold start opens the admin page',
+    /#\/market\/admin/.test(P.url()) && (await P.locator('[data-testid=market-admin]').isVisible()));
+
   // Offline: the Home Market section still renders with its honest empty state.
   await P.goto(L.BASE + '#/'); await P.waitForTimeout(350);
   await P.context().setOffline(true); await P.waitForTimeout(400);

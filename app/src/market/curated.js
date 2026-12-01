@@ -76,5 +76,69 @@ export function createCuratedSource({ rpc = supabaseRpc } = {}) {
   };
 }
 
+// ---------- Admin path (Phase 11) ----------
+// The managed insert / moderation path Phase 3 promised for the admin phase. These
+// functions call the admin RPCs added to supabase/market_offers.sql (mk_insert,
+// mk_admin_offers, mk_reports, mk_set_hidden) — SQL only, the migration is NOT
+// applied, so nothing here runs until the owner applies it AND flips the flag.
+// The dashboard gates every call on curatedAdminEnabled(); the functions themselves
+// take an injected rpc so tests run them with a fake server and no network.
+//
+// Access model (documented, not hidden): the admin RPCs are granted exactly like
+// mk_report (anon + authenticated), because the app has no Supabase Auth login —
+// the dashboard could not call them otherwise. The dashboard is a LOCAL owner tool,
+// not a remote admin panel; stronger protection (authenticated-only + owner login)
+// is Phase 12 (QA & Security) work. See docs/FAMILY_MARKET.md, Phase 11.
+import { mapOfferToInsertRow } from './admin.js';
+
+// Insert one owner-entered offer. The offer must already pass the engine rules
+// (validateInsertOffer in admin.js); the database CHECK constraints are the second
+// gate. Returns the new offer's id.
+export async function insertCuratedOffer(offer, { rpc = supabaseRpc } = {}) {
+  const row = mapOfferToInsertRow(offer);
+  const res = await rpc('mk_insert', { p_offer: row });
+  if (!res || typeof res !== 'object' || !res.id) throw new Error('Bad response from mk_insert');
+  return res.id;
+}
+
+// All curated offers, visible AND hidden, for the admin panel (approve / hide).
+// mk_offers only returns visible ones — the admin list needs the hidden ones too.
+export async function listAdminOffers({ rpc = supabaseRpc } = {}) {
+  const rows = await rpc('mk_admin_offers', {});
+  if (!Array.isArray(rows)) throw new Error('Bad response from mk_admin_offers');
+  return rows.map((r) => ({
+    id: r.id,
+    title: r.title,
+    merchant: r.merchant,
+    category: r.category,
+    hidden: r.hidden === true,
+    reports: typeof r.reports === 'number' ? r.reports : 0,
+    createdAt: r.created_at || null,
+  }));
+}
+
+// Offers with at least one report, for the reports panel (review + hide / unhide).
+export async function listReportedOffers({ rpc = supabaseRpc } = {}) {
+  const rows = await rpc('mk_reports', {});
+  if (!Array.isArray(rows)) throw new Error('Bad response from mk_reports');
+  return rows.map((r) => ({
+    id: r.id,
+    title: r.title,
+    merchant: r.merchant,
+    category: r.category,
+    hidden: r.hidden === true,
+    reports: typeof r.reports === 'number' ? r.reports : 0,
+    reasons: Array.isArray(r.reasons) ? r.reasons : [],
+    createdAt: r.created_at || null,
+  }));
+}
+
+// Hide (hidden = true) or approve / unhide (hidden = false) one curated offer.
+export async function setOfferHidden(id, hidden, { rpc = supabaseRpc } = {}) {
+  const res = await rpc('mk_set_hidden', { p_id: id, p_hidden: hidden === true });
+  if (!res || typeof res !== 'object' || res.ok !== true) throw new Error('Bad response from mk_set_hidden');
+  return res.hidden === true;
+}
+
 // The one live instance. It joins SOURCES in sources.js but never runs while the flag is off.
 export const curatedSource = createCuratedSource();

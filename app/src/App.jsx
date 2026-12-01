@@ -35,6 +35,7 @@ import MarketMerchants from './pages/MarketMerchants';
 import MarketFavorites from './pages/MarketFavorites';
 import MarketSearch from './pages/MarketSearch';
 import MarketPreview from './pages/MarketPreview';
+import MarketAdmin from './pages/MarketAdmin';
 import { MARKET_ENABLED } from './market/config';
 import './market/market.css';
 import LockScreen from './components/LockScreen';
@@ -113,6 +114,7 @@ export default function App() {
           <Route path="/market/preview" element={MARKET_ENABLED ? <MarketPreview /> : <Navigate to="/" replace />} />
           <Route path="/market/preview/:id" element={MARKET_ENABLED ? <MarketPreview /> : <Navigate to="/" replace />} />
           <Route path="/market/preview/merchant/:name" element={MARKET_ENABLED ? <MarketPreview /> : <Navigate to="/" replace />} />
+          <Route path="/market/admin" element={MARKET_ENABLED ? <MarketAdmin /> : <Navigate to="/" replace />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Layout>

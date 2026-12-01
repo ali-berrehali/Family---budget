@@ -19,6 +19,10 @@ import {
   runEngine, isCacheFresh, buildCacheEntry, pruneCache,
   resolveInitialCache, resolveAfterFetch, deriveStatus,
 } from './engine.js';
+import {
+  DISABLED_FIELD, SOURCE_STATUS_FIELD, toggleSourceId, isSourceDisabled,
+  recordSourceStatus,
+} from './admin.js';
 
 const CACHE_FIELD = 'marketCache';
 const USED_FIELD = 'marketUsedCoupons';
@@ -55,6 +59,49 @@ export function useOnline() {
   return online;
 }
 
+// ---------- Disabled sources (Phase 11, admin dashboard) ----------
+// Per-phone list of source ids the owner switched off, kept in the EXISTING device
+// prefs key (family_budget_device_v1) as the `marketDisabledSources` field — the
+// market adds NO new localStorage key (checked by market-ui.cjs). A toggle affects
+// THIS PHONE ONLY; other phones in the family are untouched. Disabling a source
+// means its offers never load on this phone until it is switched back on.
+export function readDisabledSources() {
+  try {
+    const list = getPrefs()[DISABLED_FIELD];
+    return Array.isArray(list) ? list : [];
+  } catch { return []; }
+}
+
+// Returns { disabled, isDisabled(id), toggle(id) }. Re-renders when the prefs change.
+export function useDisabledSources() {
+  const prefs = usePrefs();
+  const disabled = Array.isArray(prefs[DISABLED_FIELD]) ? prefs[DISABLED_FIELD] : [];
+  const toggle = useCallback((id) => setPrefs({ [DISABLED_FIELD]: toggleSourceId(disabled, id) }), [disabled]);
+  return { disabled, isDisabled: (id) => isSourceDisabled(disabled, id), toggle };
+}
+
+// ---------- Per-source check status (Phase 11, admin dashboard) ----------
+// Last check per source, kept in the EXISTING device prefs key as the
+// `marketSourceStatus` field — { [sourceId]: { at, ok, error?, offers } }. Recorded
+// by useMarketOffers after every load; the admin dashboard only reads it. No user
+// data — only the pipeline's own check results.
+export function readSourceStatus() {
+  try {
+    const s = getPrefs()[SOURCE_STATUS_FIELD];
+    return s && typeof s === 'object' ? s : {};
+  } catch { return {}; }
+}
+
+// Merges the per-source load results into the stored status; writes only when
+// something actually changed, so a load with no configured sources writes nothing.
+export function recordSourceStatusNow(results, now = Date.now()) {
+  try {
+    const prev = readSourceStatus();
+    const next = recordSourceStatus(prev, results, now);
+    if (next !== prev) setPrefs({ [SOURCE_STATUS_FIELD]: next });
+  } catch {}
+}
+
 // Loads real offers for one section (or all).
 // Returns { loading, refreshing, offers, configured, failed, offline, stale, lastCheckedAt,
 // hidden, status, refresh }. `reload` is an opaque counter: bump it to fetch again.
@@ -66,6 +113,11 @@ export function useMarketOffers({ category, reload = 0 } = {}) {
     offline: false, stale: false, lastCheckedAt: null, hidden: emptyHidden(), status: 'loading',
   });
   const online = useOnline();
+  // Per-phone disabled sources (Phase 11): a toggle refetches without them. The key is
+  // in the effect deps so switching a source off/on reloads every Market screen.
+  const prefs = usePrefs();
+  const disabled = Array.isArray(prefs[DISABLED_FIELD]) ? prefs[DISABLED_FIELD] : [];
+  const disabledKey = disabled.join(',');
   const refresh = useCallback(() => setSeq((s) => s + 1), []);
   const key = keyFor(category);
 
@@ -97,8 +149,11 @@ export function useMarketOffers({ category, reload = 0 } = {}) {
       if (cached && alive) setState((s) => ({ ...s, refreshing: true }));
       let result = null;
       let error = null;
-      try { result = await loadOffers({ category }); } catch (e) { error = e; }
+      try { result = await loadOffers({ category, disabled: readDisabledSources() }); } catch (e) { error = e; }
       if (!alive) return;
+      // Record each source's last check for the admin dashboard (no-op when nothing
+      // was configured — the write is skipped, so an empty market stays silent).
+      if (result) recordSourceStatusNow(result.results);
       const resolved = resolveAfterFetch({ cached, result, error, online: navigator.onLine, category });
       if (resolved.shouldCache) writeMarketCache(key, buildCacheEntry(result));
       setState((s) => ({
@@ -118,7 +173,7 @@ export function useMarketOffers({ category, reload = 0 } = {}) {
     go();
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [category, reload, seq, online]);
+  }, [category, reload, seq, online, disabledKey]);
 
   return { ...state, refresh };
 }
@@ -157,8 +212,9 @@ export function useMarketDeal(id) {
       if (cached && alive) setState((s) => ({ ...s, refreshing: true }));
       let result = null;
       let error = null;
-      try { result = await loadOffers({}); } catch (e) { error = e; }
+      try { result = await loadOffers({ disabled: readDisabledSources() }); } catch (e) { error = e; }
       if (!alive) return;
+      if (result) recordSourceStatusNow(result.results);
       const resolved = resolveAfterFetch({ cached, result, error, online: navigator.onLine });
       if (resolved.shouldCache) writeMarketCache('all', buildCacheEntry(result));
       setState((s) => ({

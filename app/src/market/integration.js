@@ -32,6 +32,7 @@ export function parseMarketHash(hash) {
     return cat ? { kind: 'category', category: cat.id } : { kind: 'home' };
   }
   if (seg[1] === 'categories' && seg.length === 2) return { kind: 'categories' };
+  if (seg[1] === 'admin' && seg.length === 2) return { kind: 'admin' };
   if (seg[1] === 'coupons' && seg.length === 2) return { kind: 'coupons' };
   if (seg[1] === 'rewards' && seg.length === 2) return { kind: 'rewards' };
   if (seg[1] === 'favorites' && seg.length === 2) return { kind: 'favorites' };

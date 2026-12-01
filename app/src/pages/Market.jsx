@@ -5,7 +5,7 @@
 import React, { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
-  Flame, Percent, Ticket, Zap, ShoppingCart, Handshake, Gift, Building2, Store, ExternalLink, ChevronRight, Camera, Scale, LayoutGrid,
+  Flame, Percent, Ticket, Zap, ShoppingCart, Handshake, Gift, Building2, Store, ExternalLink, ChevronRight, Camera, Scale, LayoutGrid, Shield,
 } from 'lucide-react';
 import { Card } from '@/components/ui';
 import { IconTile } from '@/components/icons';
@@ -161,6 +161,10 @@ function MarketHome({ t, lang, setLang, location, onLocation }) {
             <span className="text-sm font-medium">{t('home.howDealsWork')}</span>
           </Link>
         </div>
+        <Link to="/market/admin" data-testid="market-admin-link" className="flex items-center gap-3 rounded-2xl bg-card border border-line p-3 mb-2">
+          <IconTile icon={Shield} tint="violet" size={38} />
+          <span className="text-sm font-medium">{t('admin.open')}</span>
+        </Link>
       </div>
     </div>
   );
