@@ -1,0 +1,27 @@
+// Family Market settings. Everything the market needs from outside (affiliate IDs, deal feeds) is set here,
+// so the module can be switched off or reconfigured in one place.
+//
+// MARKET_ENABLED: false hides the Home tile and the #/market screen (instant rollback, no data touched).
+// AFFILIATE: IDs the owner gets by signing up to each program themselves. Empty means "not set up yet":
+// the app then shows no affiliate offers at all (never placeholder or sample deals).
+export const MARKET_ENABLED = true;
+
+export const AFFILIATE = Object.freeze({
+  // Amazon Associates tracking ID, for example "yourname-20". Leave empty until the account is approved.
+  amazonTag: '',
+});
+
+// The nine market sections, in the order they appear.
+export const CATEGORIES = Object.freeze([
+  { id: 'deals', label: "Today's best deals", short: 'Best deals', tint: 'teal', blurb: 'The strongest verified price drops of the day.' },
+  { id: 'discounts', label: 'Discounts & promotions', short: 'Discounts', tint: 'emerald', blurb: 'Store-wide sales and seasonal promotions.' },
+  { id: 'coupons', label: 'Coupons & promo codes', short: 'Coupons', tint: 'amber', blurb: 'Codes you can paste at checkout, each with an end date.' },
+  { id: 'flash', label: 'Flash sales', short: 'Flash sales', tint: 'rose', blurb: 'Short sales that end within hours.' },
+  { id: 'amazon', label: 'Amazon offers', short: 'Amazon', tint: 'orange', blurb: 'Amazon deals with prices from Amazon itself.' },
+  { id: 'affiliate', label: 'Other affiliate programs', short: 'Partner stores', tint: 'violet', blurb: 'Offers from partner stores we may earn from.' },
+  { id: 'rewards', label: 'Rewards & bonuses', short: 'Rewards', tint: 'lime', blurb: 'Cash back, sign-up bonuses and loyalty rewards.' },
+  { id: 'property', label: 'Property deals', short: 'Property', tint: 'indigo', blurb: 'Homes for rent, from the Find a home board.' },
+  { id: 'merchants', label: 'Merchant offers', short: 'Local stores', tint: 'sky', blurb: 'Offers posted by stores and businesses.' },
+]);
+
+export const categoryById = (id) => CATEGORIES.find((c) => c.id === id) || null;

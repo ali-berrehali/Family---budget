@@ -13,7 +13,8 @@ permissions:
 
 jobs:
   web-and-backend:
-    runs-on: ubuntu-latest
+    # Pinned: Playwright 1.49's --with-deps installs font packages that ubuntu-latest (26.04) no longer has.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -46,6 +47,8 @@ jobs:
             if "$@" > "$OUT_DIR/$name.txt" 2>&1; then r=0; else r=1; status=1; fi
             cat "$OUT_DIR/$name.txt"; grep -E "PASS|FAIL|CRASH|checks" "$OUT_DIR/$name.txt" >> $GITHUB_STEP_SUMMARY || true; echo '```' >> $GITHUB_STEP_SUMMARY; }
           run smoke-routes node app/tests/smoke-routes.cjs
+          run market-offers node app/tests/market-offers.mjs
+          run market-ui node app/tests/market-ui.cjs
           run router-redirect node app/tests/router-redirect.cjs
           run encryption-web node app/tests/encryption-web.cjs
           run designs node app/tests/designs.cjs

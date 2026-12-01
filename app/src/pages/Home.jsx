@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BellRing, BarChart3, Cloud, CloudOff, Settings as SettingsIcon, ArrowUpRight, ArrowDownRight, CalendarClock, ShieldCheck, AlertTriangle, PiggyBank, Landmark, Receipt, ChevronRight, Building2, Camera, MapPin, ScanLine, Repeat, Trophy, Split, Palette, Lightbulb, HelpCircle, MinusCircle, PlusCircle, History, Users } from 'lucide-react';
+import { BellRing, BarChart3, Cloud, CloudOff, Settings as SettingsIcon, ArrowUpRight, ArrowDownRight, CalendarClock, ShieldCheck, AlertTriangle, PiggyBank, Landmark, Receipt, ChevronRight, Building2, Camera, MapPin, ScanLine, Repeat, Trophy, Split, Palette, Sun, Moon, Lightbulb, HelpCircle, MinusCircle, PlusCircle, History, Users, ShoppingBag, Ticket, Gift } from 'lucide-react';
 import { useDB } from '@/api/store';
 import { getAvailableBalanceCents, getBills, getCategories, getTransactions, CATEGORY_META } from '@/api/selectors';
 import { buildHomeViewModel } from '@/components/domain/homeViewModel';
@@ -15,6 +15,7 @@ import { InsightCard } from './Advisor';
 import { createPageUrl, todayISO } from '@/utils';
 import { useSyncStatus } from '@/sync/sync';
 import { BillIcon, CategoryIcon, IconTile } from '@/components/icons';
+import { MARKET_ENABLED } from '@/market/config';
 
 export default function Home() {
   const db = useDB();
@@ -70,6 +71,11 @@ export default function Home() {
       { label: 'Accounts', icon: Landmark, to: createPageUrl('BankAccounts'), tint: 'teal' },
       { label: 'Reminders', icon: BellRing, to: createPageUrl('Bills'), tint: 'rose' },
     ] },
+    ...(MARKET_ENABLED ? [{ title: 'Shop & save', items: [
+      { label: 'Family Market', icon: ShoppingBag, to: '/market', tint: 'amber' },
+      { label: 'Coupons', icon: Ticket, to: '/market?c=coupons', tint: 'orange' },
+      { label: 'Rewards', icon: Gift, to: '/market?c=rewards', tint: 'lime' },
+    ] }] : []),
   ];
 
   return (
