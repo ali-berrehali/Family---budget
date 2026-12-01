@@ -8,7 +8,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   Globe, MapPin, Search, Heart, Copy, Clock, ExternalLink, Info, ChevronRight, RefreshCw, WifiOff,
   Tv, CookingPot, Laptop, Armchair, Baby, Sparkles, Shirt, Dumbbell, Plane, Building2,
-  ShoppingBag, FlaskConical,
+  ShoppingBag, FlaskConical, BadgeCheck, Check, Ticket,
 } from 'lucide-react';
 import { PageHeader, Card, Empty, Button, Chip, Sheet, SectionTitle } from '@/components/ui';
 import { IconTile } from '@/components/icons';
@@ -18,7 +18,8 @@ import { AFFILIATE, LOCATIONS, locationByCountry } from './config';
 import { marketLang, marketDir, t as translate } from './i18n';
 import { earnsCommission, outboundUrl } from './offers';
 import { hotDeals, rankOffers } from './engine';
-import { useMarketOffers } from './data';
+import { couponStatus, isExpiringSoon, copyCouponCode, expiringFavorites } from './coupons';
+import { useMarketOffers, useUsedCoupons } from './data';
 import { isFavorite, toggleFavorite, useFavorites } from './favorites';
 
 // Per-screen hook: translated strings + document direction while on a Market screen.
@@ -80,8 +81,124 @@ export function ProductArt({ productCategory, className = 'h-24' }) {
 
 const when = (iso, lang) => new Date(iso).toLocaleString(lang === 'ar' ? 'ar' : 'en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
-export function OfferCard({ o, t, lang }) {
+// ---------- Coupons (Phase 4) ----------
+// Verification badge. "Verified" is shown ONLY when the source confirmed the code works
+// AND that confirmation is fresh (< 24h) — couponStatus() enforces both conditions, so
+// this component never has to decide on its own. An unverified coupon is labelled as such,
+// never badged as verified.
+export function CouponStatusBadge({ o, t, lang }) {
+  const status = couponStatus(o);
+  const soon = isExpiringSoon(o);
+  return (
+    <span className="flex flex-wrap items-center gap-1.5" data-testid="coupon-status">
+      {status === 'verified' ? (
+        <span className="mk-badge-verified" data-testid="coupon-verified">
+          <BadgeCheck className="w-3.5 h-3.5" aria-hidden="true" /> {t('coupons.verified')}
+        </span>
+      ) : (
+        <span className="mk-badge-unverified" data-testid="coupon-unverified">
+          {t('coupons.notVerified')}
+        </span>
+      )}
+      {soon && (
+        <span className="mk-badge-soon" data-testid="coupon-expiring-soon">
+          <Clock className="w-3.5 h-3.5" aria-hidden="true" /> {t('coupons.expiresSoon')}
+        </span>
+      )}
+      {status === 'verified' && o.verifiedAt && (
+        <span className="text-[11px] text-gray-500">{t('coupons.verifiedText', { time: when(o.verifiedAt, lang) })}</span>
+      )}
+      {status === 'unverified' && <span className="text-[11px] text-gray-500">{t('coupons.notVerifiedText')}</span>}
+    </span>
+  );
+}
+
+// One-tap copy of the coupon code + "used" state + redemption instructions. Used by
+// OfferCard and DealDetails so a coupon behaves the same everywhere. Copy feedback and
+// expiry are announced to screen readers (role="status", aria-live polite).
+export function CouponCodeBlock({ o, t, lang, showInstructions }) {
   const [copied, setCopied] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
+  const { isUsed, markUsed } = useUsedCoupons();
+  const used = isUsed(o.id);
+  const onCopy = async () => {
+    const ok = await copyCouponCode(o.code);
+    setCopied(ok);
+    setCopyFailed(!ok);
+  };
+  return (
+    <div className="space-y-1.5">
+      <CouponStatusBadge o={o} t={t} lang={lang} />
+      <div className="flex items-center gap-2">
+        <button
+          onClick={onCopy}
+          className="flex items-center gap-2 rounded-lg border border-dashed border-amber-400/60 px-3 py-1.5 text-sm font-mono"
+          aria-label={`${t('coupons.copy')} ${o.code}`}
+          data-testid="coupon-copy"
+        >
+          <span className={used ? 'mk-coupon-used-code' : ''}>{o.code}</span>
+          <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+          <span className="font-sans text-xs text-gray-400">{copied ? t('coupons.copied') : t('coupons.copy')}</span>
+        </button>
+        {used ? (
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-400" data-testid="coupon-used">
+            <Check className="w-3.5 h-3.5" aria-hidden="true" /> {t('coupons.used')}
+          </span>
+        ) : (
+          <button
+            type="button"
+            onClick={() => markUsed(o.id)}
+            className="text-xs font-semibold text-gray-300 underline underline-offset-2"
+            data-testid="coupon-mark-used"
+          >
+            {t('coupons.markUsed')}
+          </button>
+        )}
+      </div>
+      <span role="status" aria-live="polite" className="sr-only">
+        {copied ? t('coupons.copied') : copyFailed ? t('coupons.copyFailed') : ''}
+      </span>
+      {copyFailed && <p className="text-xs text-amber-400">{t('coupons.copyFailed')}</p>}
+      {used && <p className="text-xs text-gray-500">{t('coupons.usedNote')}</p>}
+      {showInstructions && <p className="text-xs text-gray-400">{t('coupons.instructions', { merchant: o.merchant })}</p>}
+    </div>
+  );
+}
+
+// In-app expiry alert (Phase 4): saved (favorited) coupons ending within 48h, shown when
+// the market opens. In-app only — no push infrastructure. Favorites are session-only
+// (Phase 2), so this only ever lists coupons saved on this visit. Renders nothing when
+// there is nothing expiring soon.
+export function CouponExpiryAlert({ t, lang }) {
+  const favIds = useFavorites();
+  const { loading, offers } = useMarketOffers({});
+  if (loading) return null;
+  const expiring = expiringFavorites(offers, favIds);
+  if (!expiring.length) return null;
+  return (
+    <Card data-testid="coupon-expiry-alert" className="border-amber-400/50">
+      <div className="flex items-start gap-2">
+        <Ticket className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
+        <div className="min-w-0 flex-1">
+          <p className="font-semibold text-sm">{t('coupons.expiringAlert')}</p>
+          <p className="text-xs text-gray-400">{t('coupons.expiringAlertText')}</p>
+          <ul className="mt-2 space-y-1">
+            {expiring.map((o) => (
+              <li key={o.id} className="text-sm flex items-center justify-between gap-2">
+                <Link to={`/market/deal/${o.id}`} className="min-w-0 truncate text-accent">{o.title}</Link>
+                <span className="text-amber-400 whitespace-nowrap text-xs">
+                  {t('deal.expires')} {new Date(o.expiresAt).toLocaleDateString(lang === 'ar' ? 'ar' : 'en-US', { month: 'short', day: 'numeric' })}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+export function OfferCard({ o, t, lang }) {
   useFavorites(); // re-render this card when favorites change
   const href = outboundUrl(o, AFFILIATE);
   const paid = earnsCommission(o, AFFILIATE);
@@ -115,14 +232,8 @@ export function OfferCard({ o, t, lang }) {
           <span className="text-[11px] text-gray-500">{t('deal.checked')} {when(o.priceCheckedAt, lang)}</span>
         </div>
       )}
-      {o.code && (
-        <button
-          onClick={() => navigator.clipboard?.writeText(o.code).then(() => setCopied(true)).catch(() => {})}
-          className="mt-2 flex items-center gap-2 rounded-lg border border-dashed border-amber-400/60 px-3 py-1.5 text-sm font-mono"
-          aria-label={`${t('coupons.copy')} ${o.code}`}
-        >
-          {o.code} <Copy className="w-3.5 h-3.5" aria-hidden="true" /> <span className="font-sans text-xs text-gray-400">{copied ? t('coupons.copied') : t('coupons.copy')}</span>
-        </button>
+      {o.category === 'coupons' && o.code && (
+        <div className="mt-2"><CouponCodeBlock o={o} t={t} lang={lang} /></div>
       )}
       {o.expiresAt && <p className="mt-2 text-xs text-amber-400 flex items-center gap-1"><Clock className="w-3.5 h-3.5" aria-hidden="true" /> {t('deal.expires')} {when(o.expiresAt, lang)}</p>}
       {href && (
@@ -136,7 +247,6 @@ export function OfferCard({ o, t, lang }) {
 
 // Full deal details: image area, prices, coupon, expiration, merchant, disclosure, Visit Store.
 export function DealDetails({ o, t, lang }) {
-  const [copied, setCopied] = useState(false);
   useFavorites();
   const href = outboundUrl(o, AFFILIATE);
   const paid = earnsCommission(o, AFFILIATE);
@@ -169,16 +279,10 @@ export function DealDetails({ o, t, lang }) {
           </div>
         )}
         {o.priceCheckedAt && <p className="text-xs text-gray-500">{t('deal.checked')} {when(o.priceCheckedAt, lang)}</p>}
-        {o.code && (
+        {o.category === 'coupons' && o.code && (
           <div className="space-y-1.5">
             <p className="text-sm text-gray-400">{t('deal.couponCode')}</p>
-            <button
-              onClick={() => navigator.clipboard?.writeText(o.code).then(() => setCopied(true)).catch(() => {})}
-              className="flex items-center gap-2 rounded-lg border border-dashed border-amber-400/60 px-3 py-2 text-base font-mono"
-              aria-label={`${t('coupons.copy')} ${o.code}`}
-            >
-              {o.code} <Copy className="w-4 h-4" aria-hidden="true" /> <span className="font-sans text-xs text-gray-400">{copied ? t('coupons.copied') : t('coupons.copy')}</span>
-            </button>
+            <CouponCodeBlock o={o} t={t} lang={lang} showInstructions />
           </div>
         )}
         {o.expiresAt && <p className="text-sm text-amber-400 flex items-center gap-1.5"><Clock className="w-4 h-4" aria-hidden="true" /> {t('deal.expires')} {when(o.expiresAt, lang)}</p>}

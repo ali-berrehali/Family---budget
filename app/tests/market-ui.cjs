@@ -107,6 +107,10 @@ const CATS = ['deals', 'discounts', 'coupons', 'flash', 'amazon', 'affiliate', '
   check('refresh still works offline (no sources, nothing to fetch)', await P.locator('[data-testid=market-refresh]').first().isVisible());
   await P.context().setOffline(false); await P.waitForTimeout(300);
 
+  // ---- Phase 4: expiry alert stays hidden when no saved coupon is expiring soon ----
+  await P.goto(L.BASE + '#/market'); await P.waitForTimeout(350);
+  check('home shows no coupon expiry alert when no saved coupon expires soon', (await P.locator('[data-testid=coupon-expiry-alert]').count()) === 0);
+
   // Preview route: demo content only when the flag is on, never on real routes.
   await P.goto(L.BASE + '#/market/preview'); await P.waitForTimeout(350);
   if (demoOn) {
@@ -121,6 +125,27 @@ const CATS = ['deals', 'discounts', 'coupons', 'flash', 'amazon', 'affiliate', '
     check('saving a demo deal toggles its saved state on the preview card', (await P.locator('[data-testid="market-preview"] [data-testid="offer"] button[aria-label="Saved"]').count()) === 1);
     await P.goto(L.BASE + '#/market/favorites'); await P.waitForTimeout(300);
     check('a saved demo deal never leaks to the real Favorites route', (await P.locator('[data-testid=favorites-list] [data-testid=offer]').count()) === 0 && (await P.locator('[data-testid=favorites-empty]').count()) === 1);
+
+    // ---- Phase 4: coupons engine UI — verified badge, expiring soon, copy, used state ----
+    await P.goto(L.BASE + '#/market/preview'); await P.waitForTimeout(300);
+    const preview = P.locator('[data-testid="market-preview"]');
+    check('preview shows exactly 2 coupon cards (demo-4, demo-5)', (await preview.locator('[data-testid=coupon-copy]').count()) === 2);
+    const verifiedCard = preview.locator('[data-testid="offer"]', { hasText: 'STEP20' });
+    const unverifiedCard = preview.locator('[data-testid="offer"]', { hasText: 'HOME15' });
+    check('verified coupon shows the verified badge (fresh confirmation)', await verifiedCard.locator('[data-testid=coupon-verified]').isVisible());
+    check('unverified coupon shows "not verified", never a verified badge',
+      (await unverifiedCard.locator('[data-testid=coupon-unverified]').isVisible()) && (await unverifiedCard.locator('[data-testid=coupon-verified]').count()) === 0);
+    check('coupon ending in 48h shows the "ends soon" badge', await unverifiedCard.locator('[data-testid=coupon-expiring-soon]').isVisible());
+    check('coupon ending in 72h shows no "ends soon" badge', (await verifiedCard.locator('[data-testid=coupon-expiring-soon]').count()) === 0);
+    await verifiedCard.locator('[data-testid=coupon-copy]').click(); await P.waitForTimeout(300);
+    check('one-tap copy confirms "Copied"', /Copied/.test(await verifiedCard.locator('[data-testid=coupon-copy]').innerText()));
+    await verifiedCard.locator('[data-testid=coupon-mark-used]').click(); await P.waitForTimeout(300);
+    check('marking a coupon used shows the "Used" state', await verifiedCard.locator('[data-testid=coupon-used]').isVisible());
+    check('used coupons are stored per phone in the existing prefs key',
+      (await P.evaluate(() => JSON.parse(localStorage.getItem('family_budget_device_v1') || '{}').marketUsedCoupons || [])).includes('demo-4'));
+    await P.reload(); await P.waitForTimeout(400);
+    check('used state survives a reload (per-phone persistence)',
+      await preview.locator('[data-testid="offer"]', { hasText: 'STEP20' }).locator('[data-testid=coupon-used]').isVisible());
   } else {
     check('preview route is off by default (no sample content)', await P.locator('[data-testid=market-preview-off]').isVisible());
     check('preview route shows no offers when off', (await P.locator('[data-testid=offer]').count()) === 0);

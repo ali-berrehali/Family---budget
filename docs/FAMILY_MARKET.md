@@ -118,6 +118,64 @@ adapter with a fake rpc, display-state decisions) and new checks in `app/tests/m
 updated for the curated source (no source configured, not "no sources"). CI runs
 `market-engine` alongside the other market suites.
 
+## Phase 4 — Coupons Engine (done, not merged)
+
+The Coupons Engine sits on the Phase 3 engine and adds everything coupon-specific. It
+invents nothing: coupons come only from configured sources through the engine, and with no
+source configured the Coupons page stays honestly empty.
+
+**Coupon model + validation** (`app/src/market/offers.js`, unchanged, plus
+`app/src/market/coupons.js`): a coupon is an offer with category `coupons` — code 3–32
+alphanumerics/dashes, end date mandatory, named merchant, named source, price-check time,
+https only. A coupon with no code or no end date fails validation and is hidden by the
+engine. The curated adapter (`curated.js`) and the migration (`supabase/market_offers.sql`)
+carry the new `verifiedAt` field (column `verified_at`, included in `mk_public()`); the
+migration is still **NOT applied to the live project**.
+
+**Verification status** (`couponStatus`): four states — `verified`, `unverified`, `expired`,
+`invalid`. "Verified" means ONLY that the source confirmed the code works (`verifiedAt`)
+AND that confirmation is fresh (< 24h, the same freshness rule as prices). A coupon that
+fails either condition is shown as "not verified" — the verified badge is never shown on
+it. Expired coupons are hidden by the engine, never shown as expired.
+
+**Lifecycle + ordering:** active → expiring soon (ends within 48h, `EXPIRING_SOON_MS`, clear
+amber badge) → expired (auto-hidden by the engine). Coupons page order: ending soonest
+first, then biggest verified discount, then freshest price check, then id.
+
+**Grouping + filtering** (`filterCoupons`, `groupCouponsByMerchant`, through the engine's
+output — no duplicated logic): group by merchant (alphabetical), filters (verified only,
+expiring soon, by merchant), search within coupons (title, merchant or code). The
+"Expiring soon" section leads the page; its coupons are not repeated in the merchant groups
+below — one coupon appears once.
+
+**Copy + use:** one-tap copy of the code (`copyCouponCode`: Clipboard API with a hidden-
+textarea fallback; returns false, never throws, when the clipboard is unavailable — the UI
+then shows "Couldn't copy — long-press the code to copy it yourself"). Marking a coupon
+"used" is per-phone state in the EXISTING `family_budget_device_v1` prefs key
+(`marketUsedCoupons` field, at most 200 ids — `data.js` `useUsedCoupons()`; no new saved
+keys, no budget-data writes). Redemption instructions (copy code → visit store → paste at
+checkout) appear on the Coupons page and on Deal Details. Copy and expiry are announced to
+screen readers (`role="status"`, aria-live polite).
+
+**Expiry alert (in-app only):** an "Expiring soon" section on the Coupons page, plus a
+`CouponExpiryAlert` card on the Market home surfacing saved (favorited) coupons ending
+within 48h when the market opens. No push infrastructure. Favorites are session-only
+(Phase 2 decision), so the alert only ever lists coupons saved on this visit; persistence
+of saved deals is the planned Phase 5 work. The Favorites page's "Expiring soon" section
+now uses the same 48h rule (it previously listed any saved offer with an end date).
+
+**States:** loading skeleton, honest empty state (including per-filter empty text), source-
+error state (message + retry), offline state — the same Phase 3 status row.
+
+**Tests:** `app/tests/market-coupons.mjs` (39 checks: validation, verification states,
+expiry, ordering, filtering, grouping, used state, copy fallback) and new checks in
+`app/tests/market-ui.cjs` (demo preview: verified badge on the confirmed coupon, "not
+verified" + "ends soon" on the unconfirmed one ending in 48h, one-tap copy confirms
+"Copied", mark-as-used persists per phone across a reload, no expiry alert on the home
+when nothing saved is expiring soon). CI runs `market-coupons` alongside the other market
+suites. The expired-coupon-hides case is unit-tested (the engine drops it); it cannot be
+exercised in the browser suite because no real source is configured in the test env.
+
 ## Files
 | File | Purpose |
 | --- | --- |
@@ -127,6 +185,12 @@ updated for the curated source (no source configured, not "no sources"). CI runs
 | `app/src/pages/Market.jsx` | `#/market`, `#/market?c=<section>`, `#/market?c=about` |
 | `app/tests/market-offers.mjs` | Unit tests for the rules |
 | `app/tests/market-ui.cjs` | Browser tests for the screens |
+| `app/src/market/engine.js` | Phase 3 Deals Engine: ingest → validate → dedupe → rank, cache, display states |
+| `app/src/market/curated.js` | Phase 3 curated Supabase adapter (`mk_offers` RPC; OFF by default) |
+| `app/src/market/coupons.js` | Phase 4 Coupons Engine: verification status, expiring soon, ordering, grouping, used state, copy |
+| `app/tests/market-engine.mjs` | Unit tests for the Phase 3 engine |
+| `app/tests/market-coupons.mjs` | Unit tests for the Phase 4 coupons engine |
+| `supabase/market_offers.sql` | Phase 3 migration (NOT applied): RLS-closed tables + `mk_offers` / `mk_report` RPCs; Phase 4 adds `verified_at` |
 
 ## Phase 2 files (added)
 | File | Purpose |
@@ -158,7 +222,14 @@ No user data is involved, so nothing to migrate back.
    ending soonest; Hot ≥ 20%), 24h per-phone cache with stale-while-revalidate + manual refresh
    + offline "last checked", curated Supabase adapter (`mk_offers`, migration NOT applied —
    needs owner approval), states + aria-live on every screen, engine unit tests + UI tests.
-4. Coupons Engine.
+4. Coupons Engine (done, not merged): verification status (verified only when the source
+   confirmed the code works AND the confirmation is fresh < 24h), expiring-soon (48h) badge
+   + section, coupon order (ending soonest, then biggest verified discount), grouping by
+   merchant + filters (verified only / expiring soon / merchant) + search, one-tap copy
+   (clipboard API with textarea fallback), per-phone "used" state in the existing prefs key
+   (`marketUsedCoupons`, no new saved keys), in-app expiry alert for saved coupons ending
+   within 48h, curated adapter + migration carry `verifiedAt` (migration still NOT applied),
+   coupon unit tests (39) + UI tests.
 5. Amazon Associates.
 6. Affiliate Engine (multi-partner).
 7. Rewards & Bonuses.
