@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, lazy, Suspense } from 'react';
 import { HashRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Layout from './Layout';
 import { ConfirmHost } from './components/ui';
@@ -26,16 +26,20 @@ import Goals from './pages/Goals';
 import Split from './pages/Split';
 import Advisor from './pages/Advisor';
 import Guide from './pages/Guide';
-import Market from './pages/Market';
-import MarketCategories from './pages/MarketCategories';
-import MarketDeal from './pages/MarketDeal';
-import MarketCoupons from './pages/MarketCoupons';
-import MarketRewards from './pages/MarketRewards';
-import MarketMerchants from './pages/MarketMerchants';
-import MarketFavorites from './pages/MarketFavorites';
-import MarketSearch from './pages/MarketSearch';
-import MarketPreview from './pages/MarketPreview';
-import MarketAdmin from './pages/MarketAdmin';
+// Market pages are lazy-loaded (Phase 12): the main chunk was 543 kB, over the
+// 500 kB warning, and Market is ten routes the user may never open. React.lazy
+// is already in React — no new dependency. The demo preview code (demo.js) also
+// stays out of the initial bundle this way: it only loads on /market/preview.
+const Market = lazy(() => import('./pages/Market'));
+const MarketCategories = lazy(() => import('./pages/MarketCategories'));
+const MarketDeal = lazy(() => import('./pages/MarketDeal'));
+const MarketCoupons = lazy(() => import('./pages/MarketCoupons'));
+const MarketRewards = lazy(() => import('./pages/MarketRewards'));
+const MarketMerchants = lazy(() => import('./pages/MarketMerchants'));
+const MarketFavorites = lazy(() => import('./pages/MarketFavorites'));
+const MarketSearch = lazy(() => import('./pages/MarketSearch'));
+const MarketPreview = lazy(() => import('./pages/MarketPreview'));
+const MarketAdmin = lazy(() => import('./pages/MarketAdmin'));
 import { MARKET_ENABLED } from './market/config';
 import './market/market.css';
 import LockScreen from './components/LockScreen';
@@ -81,6 +85,11 @@ export default function App() {
       <LockScreen />
       <IOSInstallBanner />
       <Layout>
+        {/* Suspense covers the lazy Market routes (Phase 12); every other route is
+            statically imported, so this fallback only ever shows while a Market
+            chunk loads — including offline, where the chunk simply never arrives
+            and the fallback stays instead of a blank screen. */}
+        <Suspense fallback={<div className="p-6 text-center text-gray-400">Loading…</div>}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/bills" element={<Bills />} />
@@ -117,6 +126,7 @@ export default function App() {
           <Route path="/market/admin" element={MARKET_ENABLED ? <MarketAdmin /> : <Navigate to="/" replace />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </Suspense>
       </Layout>
     </HashRouter>
   );

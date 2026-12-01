@@ -569,6 +569,52 @@ to copying the internal link when Web Share is absent, share uses the Web Share
 API when present and shares the internal preview link). CI runs
 `market-integration` alongside the other market suites.
 
+## Phase 12 — QA & Security (done, not merged)
+
+Security review of the whole market module (Phases 01–11) + full regression +
+written report in `docs/MARKET_QA_SECURITY.md` (every check, its result, and the
+open items). Found and fixed: the admin RPCs had no rate limits — anyone holding
+the public anon key could spam inserts, hide every offer in a sweep, or flood
+reports — so the migration gains a `market_offer_limits` table + an internal-only
+`mk_limit()` helper (never granted): insert 50, set_hidden 100, report 50,
+admin-read 500 per network per day; `mk_caller()` now hashes the LAST
+X-Forwarded-For entry (the first entry is client-supplied and trivially
+spoofable — the gateway appends the real address last); `mk_insert` forces the
+source to Curated and rejects category `amazon` outright (no fake Amazon offers,
+no spoofed source). Client-side: `validateOffer` now rejects a non-https image
+and a merchant name over 80 chars, mirroring the database CHECKs (the image is
+never rendered today; validation happens at the boundary). No dangerouslySetInnerHTML,
+no innerHTML, no eval anywhere in the module; React escapes all text; every
+`target="_blank"` carries the right `rel`; no secrets in the client (only the
+public anon key, same as sync); no market module imports budget data (pinned by
+a static guard in the new `market-security.mjs`, 48 checks: URL gate, tag
+injection, inert XSS/SQL strings, share-link encoding, deep-link parsing as
+data, demo imported by the preview route only). Performance: the 10 Market
+routes are `React.lazy` (no new dependency) — the main chunk was 543 kB, over
+the 500 kB warning; it is now 487 kB and the warning is gone. Full regression:
+build + all unit suites (offers 34, design 38, engine 56, coupons 39, amazon
+27, affiliate 41, rewards 48, merchants 46, integration 41, admin 60, security
+48) + browser suites (default 96, demo 151, tagged demo 151, 0 failures) +
+smoke, router-redirect, encryption-web, sync-multiphone-mock + live
+`security-live.mjs` 51/51 on the clean run + rollback verified one-off (4/4
+checks with `MARKET_ENABLED=false`, flag reverted after). One test bug found
+and fixed: the admin settings check asserted the Amazon tag is "Not set"
+unconditionally and failed in the tagged demo build, where the tag IS set — the
+check now branches on `AMAZON_TAG` like the Phase 5 checks. Open items (see the
+QA report): O-1 white text on the accent teal-500 is 2.49:1 and fails WCAG AA —
+an app-wide token issue, not patched market-only; O-2 the hardened SQL has not
+been executed anywhere (no Postgres in this VM; migration still NOT applied —
+syntax must be checked in the Supabase SQL editor when the owner applies it);
+O-3 the admin RPCs remain granted to anon + authenticated (caps only bound the
+damage — true protection needs Supabase Auth + an owner login, follow-up after
+Phase 13); O-4 caller identity is best-effort (hashed XFF); O-5 the read RPCs
+are marked STABLE yet bump counters (the file's existing convention); O-6 Web
+Share on a real phone still needs a phone check; O-7 the source toggle and the
+admin actions only run live after the migration is applied; O-8 the rollback
+check is verified one-off, not automated in CI. No budget-data/sync/encryption
+change, no new dependencies, no new saved keys, no auth system invented; CI
+runs `market-security` with the other market suites.
+
 ## Files
 | File | Purpose |
 | --- | --- |
@@ -589,7 +635,8 @@ API when present and shares the internal preview link). CI runs
 | `app/tests/market-coupons.mjs` | Unit tests for the Phase 4 coupons engine |
 | `app/src/market/rewards.js` | Phase 7 Rewards Engine: validation, expiring soon, ordering, grouping, claimed state, progress honesty (pure) |
 | `app/tests/market-rewards.mjs` | Unit tests for the Phase 7 rewards engine |
-| `supabase/market_offers.sql` | Phase 3 migration (NOT applied): RLS-closed tables + `mk_offers` / `mk_report` RPCs; Phase 4 adds `verified_at`; Phase 7 adds `reward_type` / `reward_value` / `progress_current` / `progress_target` |
+| `app/tests/market-security.mjs` | Unit tests for the Phase 12 security review (URL gate, injection strings as inert text, share-link encoding, static guards) |
+| `supabase/market_offers.sql` | Phase 3 migration (NOT applied): RLS-closed tables + `mk_offers` / `mk_report` RPCs; Phase 4 adds `verified_at`; Phase 7 adds `reward_type` / `reward_value` / `progress_current` / `progress_target`; Phase 11 adds the admin RPCs (`mk_insert`, `mk_admin_offers`, `mk_reports`, `mk_set_hidden`); Phase 12 adds `market_offer_limits` + `mk_limit()` caps, last-entry `mk_caller()`, forced Curated source in `mk_insert` |
 
 ## Phase 2 files (added)
 | File | Purpose |
@@ -713,7 +760,15 @@ No user data is involved, so nothing to migrate back.
    could not call them otherwise; stronger protection (authenticated-only + owner
    login) is Phase 12 work. No fake data on any panel; demo stays preview-only.
    Admin unit tests (new) + UI tests (default + demo).
-12. QA & Security.
+12. QA & Security (done, not merged): full review + regression + written report
+   in `docs/MARKET_QA_SECURITY.md` — admin RPCs capped per network per day, caller
+   identity from the last XFF entry, `mk_insert` source forced to Curated, client
+   validation mirrors the DB CHECKs, no XSS sinks, no secrets, no family-data
+   leakage, demo isolated, lazy-loaded Market routes (main chunk 543 kB → 487 kB),
+   all suites green (unit 11 suites, browser default 96 + demo 151 + tagged 151,
+   live security 51/51, rollback verified one-off). Open items: accent-teal
+   contrast 2.49:1 (app-wide token), hardened SQL not yet executed anywhere,
+   admin RPCs still anon-granted until Supabase Auth exists (see the QA report).
 13. Final Release (after owner approval).
 
 Earlier phase notes (kept for reference): merchant offers + curated deals in Supabase (tables closed

@@ -28,8 +28,14 @@ export function validateOffer(o) {
   if (typeof o.id !== 'string' || !o.id) errors.push('id missing');
   if (!CATEGORY_IDS.includes(o.category)) errors.push('unknown category');
   if (typeof o.title !== 'string' || !o.title.trim() || o.title.length > 140) errors.push('title missing or too long');
-  if (typeof o.merchant !== 'string' || !o.merchant.trim()) errors.push('merchant missing');
+  // Merchant name mirrors the database CHECK (1–80 chars, supabase/market_offers.sql).
+  if (typeof o.merchant !== 'string' || !o.merchant.trim() || o.merchant.length > 80) errors.push('merchant missing or too long');
   if (!safeUrl(o.url)) errors.push('link must be https');
+  // Phase 12: an image, when present, must be an https URL with no credentials —
+  // the same rule as the link. An http/javascript:/data: image is never rendered,
+  // so a poisoned feed cannot smuggle one in (the image is not rendered anywhere
+  // today, but validation happens at the boundary, not at the renderer).
+  if (o.image != null && o.image !== '' && !safeUrl(o.image)) errors.push('image must be https');
   if (!o.source || typeof o.source.name !== 'string' || !o.source.name || !SOURCE_KINDS.includes(o.source.kind)) errors.push('source missing');
   if (Number.isNaN(time(o.fetchedAt))) errors.push('fetchedAt missing');
   if (o.priceCents != null && !isInt(o.priceCents)) errors.push('bad price');

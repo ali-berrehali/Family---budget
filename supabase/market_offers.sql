@@ -12,8 +12,10 @@
 --
 -- Tables are closed to direct API access (RLS on, no policies). All access goes through the
 -- security-definer functions below. Abuse limits: 500 reads per network per day, auto-hide
--- after 3 reports. The engine (app/src/market/engine.js) is the single source of truth for
--- staleness: this RPC returns live, non-hidden offers and the engine hides stale prices.
+-- after 3 reports, per-network daily caps on the admin/report RPCs (Phase 12:
+-- insert 50, set_hidden 100, report 50, admin-read 500). The engine (app/src/market/engine.js)
+-- is the single source of truth for staleness: this RPC returns live, non-hidden offers and the
+-- engine hides stale prices.
 -- Applied to the Supabase project "family-budget" as migration "market_offers" (when approved).
 
 create table public.market_offers (
@@ -75,20 +77,55 @@ create table public.market_offer_reads (
   primary key (caller_hash, day)
 );
 
+-- Per-network daily action counter for the admin/report RPCs (Phase 12).
+-- One row per network per action kind per day; mk_limit() bumps it and raises
+-- when the cap is hit, so a holder of the public anon key cannot spam inserts,
+-- hide every offer, or flood reports without bound.
+create table public.market_offer_limits (
+  caller_hash text not null,
+  kind text not null,
+  day date not null,
+  n integer not null default 0,
+  primary key (caller_hash, kind, day)
+);
+
 alter table public.market_offers enable row level security;
 alter table public.market_offer_reports enable row level security;
 alter table public.market_offer_reads enable row level security;
+alter table public.market_offer_limits enable row level security;
 revoke all on public.market_offers from anon, authenticated;
 revoke all on public.market_offer_reports from anon, authenticated;
 revoke all on public.market_offer_reads from anon, authenticated;
+revoke all on public.market_offer_limits from anon, authenticated;
 
--- Hash of the caller's network address (never stored in plain form).
+-- Hash of the caller's network address (never stored in plain form). The LAST
+-- X-Forwarded-For entry is used, not the first (Phase 12): the first entry is
+-- client-supplied and trivially spoofable, while the gateway appends the real
+-- client address last. This is best-effort rate-limit identity only — it is not
+-- authentication (see the admin-path note below).
 create or replace function public.mk_caller() returns text
 language sql stable set search_path = '' as $$
   select encode(sha256(convert_to(coalesce(
-    nullif(trim(split_part(current_setting('request.headers', true)::json->>'x-forwarded-for', ',', 1)), ''),
+    nullif(trim(regexp_replace(current_setting('request.headers', true)::json->>'x-forwarded-for', '^.*,', '')), ''),
     'unknown') || ':mk', 'UTF8')), 'hex');
 $$;
+
+-- Daily per-network cap for one action kind (Phase 12). Raises when the cap is
+-- hit; the caller sees 'Daily limit reached'. Internal only: never granted to
+-- any role, only called by the security-definer RPCs below. Caps:
+--   insert 50/day, set_hidden 100/day, report 50/day, admin-read 500/day.
+-- The caps bound abuse by a holder of the public anon key; they do not make the
+-- admin RPCs private — that needs Supabase Auth (see the admin-path note below).
+create or replace function public.mk_limit(p_kind text, p_max integer)
+returns void language plpgsql security definer set search_path = '' as $$
+declare v_n int;
+begin
+  insert into public.market_offer_limits (caller_hash, kind, day, n)
+  values (public.mk_caller(), p_kind, current_date, 1)
+  on conflict (caller_hash, kind, day) do update set n = public.market_offer_limits.n + 1
+  returning n into v_n;
+  if v_n > p_max then raise exception 'Daily limit reached for %.', p_kind; end if;
+end $$;
 
 -- Public shape of an offer, matching the app's offer object (app/src/market/offers.js).
 -- No internal fields (no report counts, no hidden flag). pctOff is computed by the app.
@@ -134,11 +171,13 @@ begin
   );
 end $$;
 
--- One report per network per offer; 3 reports hide it.
+-- One report per network per offer; 3 reports hide it. Capped at 50 reports per
+-- network per day (Phase 12) so one network cannot report every offer.
 create or replace function public.mk_report(p_id uuid, p_reason text)
 returns json language plpgsql security definer set search_path = '' as $$
 declare n int;
 begin
+  perform public.mk_limit('report', 50);
   insert into public.market_offer_reports (offer_id, reporter_hash, reason)
   values (p_id, public.mk_caller(), left(coalesce(p_reason, ''), 200))
   on conflict do nothing;
@@ -152,17 +191,29 @@ end $$;
 -- migration is NOT applied, so nothing here runs until the owner applies it AND
 -- flips VITE_MK_CURATED=1. Access model, documented not hidden: they are granted
 -- exactly like mk_report (anon + authenticated), because the app has no Supabase
--- Auth login and the dashboard could not call them otherwise. The dashboard is a
--- LOCAL owner tool, not a remote admin panel; stronger protection
--- (authenticated-only + owner login) is Phase 12 (QA & Security) work.
+-- Auth login and the dashboard could not call them otherwise. Phase 12 bounds the
+-- exposure without auth (per-network daily caps via mk_limit, caller identity from
+-- the last X-Forwarded-For entry, source forced to Curated in mk_insert) — but the
+-- RPCs remain callable by anyone holding the public anon key. True protection
+-- (authenticated-only grants + an owner login) is the documented follow-up in
+-- docs/MARKET_QA_SECURITY.md; the dashboard stays a LOCAL owner tool, not a
+-- remote admin panel.
 
 -- Insert one owner-entered offer. The app validates the offer with the same engine
 -- rules first (validateInsertOffer); the table CHECK constraints are the second gate.
--- The id is always generated here — a client-supplied id is ignored. Returns the id.
+-- The id is always generated here — a client-supplied id is ignored. The source is
+-- forced to Curated here (Phase 12): a caller cannot smuggle in a different source
+-- name or kind, and category 'amazon' is rejected outright — an Amazon offer must
+-- come from Amazon, never from the curated source. Capped at 50 inserts per
+-- network per day (Phase 12). Returns the id.
 create or replace function public.mk_insert(p_offer jsonb)
 returns json language plpgsql security definer set search_path = '' as $$
 declare v_id uuid;
 begin
+  if p_offer->>'category' = 'amazon' then
+    raise exception 'Amazon offers must come from Amazon, not the curated source.';
+  end if;
+  perform public.mk_limit('insert', 50);
   insert into public.market_offers (
     title, merchant, category, price_cents, list_price_cents, currency, url, image,
     fetched_at, expires_at, starts_at, code, verified_at,
@@ -179,17 +230,18 @@ begin
     p_offer->>'rewardType', nullif(p_offer->>'rewardValue', '')::numeric,
     nullif(p_offer->'progress'->>'current', '')::int, nullif(p_offer->'progress'->>'target', '')::int,
     left(p_offer->>'area', 120),
-    coalesce(left(p_offer->>'sourceName', 80), 'Curated'),
-    coalesce(p_offer->>'sourceKind', 'curated')
+    'Curated', 'curated'
   ) returning id into v_id;
   return json_build_object('id', v_id);
 end $$;
 
 -- All curated offers, visible AND hidden, for the admin panel (approve / hide).
 -- mk_offers only returns visible ones — the admin list needs the hidden ones too.
+-- Capped at 500 reads per network per day (Phase 12), like mk_offers.
 create or replace function public.mk_admin_offers()
 returns json language plpgsql stable security definer set search_path = '' as $$
 begin
+  perform public.mk_limit('admin-read', 500);
   return (
     select coalesce(json_agg(json_build_object(
       'id', o.id, 'title', o.title, 'merchant', o.merchant, 'category', o.category,
@@ -201,9 +253,11 @@ end $$;
 
 -- Offers with at least one report, for the reports panel (review + hide / unhide).
 -- Reasons are the distinct reasons reporters gave, newest first.
+-- Capped at 500 reads per network per day (Phase 12), like mk_offers.
 create or replace function public.mk_reports()
 returns json language plpgsql stable security definer set search_path = '' as $$
 begin
+  perform public.mk_limit('admin-read', 500);
   return (
     select coalesce(json_agg(json_build_object(
       'id', o.id, 'title', o.title, 'merchant', o.merchant, 'category', o.category,
@@ -219,14 +273,17 @@ end $$;
 
 -- Hide (p_hidden true) or approve / unhide (p_hidden false) one curated offer.
 -- Unhiding does not reset the report count — the owner can see it was reported.
+-- Capped at 100 actions per network per day (Phase 12) so one network cannot
+-- hide (or unhide) every offer in a sweep.
 create or replace function public.mk_set_hidden(p_id uuid, p_hidden boolean)
 returns json language plpgsql security definer set search_path = '' as $$
 begin
+  perform public.mk_limit('set_hidden', 100);
   update public.market_offers set hidden = p_hidden, updated_at = now() where id = p_id;
   if not found then raise exception 'Offer not found'; end if;
   return json_build_object('ok', true, 'hidden', p_hidden);
 end $$;
 
-revoke all on function public.mk_caller(), public.mk_public(public.market_offers) from public, anon, authenticated;
+revoke all on function public.mk_caller(), public.mk_public(public.market_offers), public.mk_limit(text, integer) from public, anon, authenticated;
 grant execute on function public.mk_offers(text, integer), public.mk_report(uuid, text) to anon, authenticated;
 grant execute on function public.mk_insert(jsonb), public.mk_admin_offers(), public.mk_reports(), public.mk_set_hidden(uuid, boolean) to anon, authenticated;

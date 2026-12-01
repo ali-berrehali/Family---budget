@@ -124,10 +124,13 @@ const CATS = ['deals', 'discounts', 'coupons', 'flash', 'amazon', 'affiliate', '
   check('stats panel shows zero live offers', (await P.locator('[data-testid=admin-live-count]').innerText()) === '0');
   check('stats panel shows nothing cached yet',
     /Nothing cached yet/.test(await P.locator('[data-testid=admin-stats]').innerText()));
-  // Settings: Market on, Amazon tag not set (display only), Amazon network listed.
-  check('settings panel shows Market enabled and the Amazon tag as not set',
+  // Settings: Market on, Amazon tag state follows the build (display only),
+  // Amazon network listed. In the tagged demo build the tag IS set (teststore-20),
+  // so the expectation branches on AMAZON_TAG like the Phase 5 checks below.
+  const settingsTag = process.env.AMAZON_TAG || '';
+  check(settingsTag ? 'settings panel shows Market enabled and the Amazon tag as set' : 'settings panel shows Market enabled and the Amazon tag as not set',
     /Market enabled/.test(await P.locator('[data-testid=admin-settings]').innerText()) &&
-    /Not set/.test(await P.locator('[data-testid=admin-settings]').innerText()) &&
+    (settingsTag ? /Amazon links carry the tag/.test(await P.locator('[data-testid=admin-settings]').innerText()) : /Not set/.test(await P.locator('[data-testid=admin-settings]').innerText())) &&
     /Amazon Associates/.test(await P.locator('[data-testid=admin-settings]').innerText()));
   // Manual refresh works and the page stays up.
   await P.locator('[data-testid=admin-refresh]').first().click(); await P.waitForTimeout(400);
