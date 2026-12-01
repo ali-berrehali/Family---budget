@@ -30,7 +30,7 @@ const list = [
   { ...base, id: 'expired', expiresAt: iso(-1) },
   { ...base, id: 'future', startsAt: iso(2) },
   { ...base, id: 'bad', url: 'ftp://x' },
-  { ...base, id: 'other', category: 'rewards' },
+  { ...base, id: 'other', category: 'rewards', rewardType: 'points', rewardValue: 50, expiresAt: iso(72) },
 ];
 const vis = visibleOffers(list, { now: NOW });
 check('expired, not-started and invalid offers are hidden', vis.map((o) => o.id).sort().join() === 'o1,other', vis.map((o) => o.id).join());

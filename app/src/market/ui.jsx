@@ -8,7 +8,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   Globe, MapPin, Search, Heart, Copy, Clock, ExternalLink, Info, ChevronRight, RefreshCw, WifiOff,
   Tv, CookingPot, Laptop, Armchair, Baby, Sparkles, Shirt, Dumbbell, Plane, Building2,
-  ShoppingBag, FlaskConical, BadgeCheck, Check, Ticket,
+  ShoppingBag, FlaskConical, BadgeCheck, Check, Ticket, Gift,
 } from 'lucide-react';
 import { PageHeader, Card, Empty, Button, Chip, Sheet, SectionTitle } from '@/components/ui';
 import { IconTile } from '@/components/icons';
@@ -20,7 +20,8 @@ import { earnsCommission, outboundUrl } from './offers';
 import { networkById, networkForUrl, tagForNetwork, validTag, validAmazonTag } from './affiliate';
 import { hotDeals, rankOffers } from './engine';
 import { couponStatus, isExpiringSoon, copyCouponCode, expiringFavorites } from './coupons';
-import { useMarketOffers, useUsedCoupons } from './data';
+import { rewardProgress, isRewardExpiringSoon } from './rewards';
+import { useMarketOffers, useUsedCoupons, useClaimedRewards } from './data';
 import { isFavorite, toggleFavorite, useFavorites } from './favorites';
 
 // Per-screen hook: translated strings + document direction while on a Market screen.
@@ -255,6 +256,127 @@ export function CouponExpiryAlert({ t, lang }) {
   );
 }
 
+// ---------- Rewards (Phase 7) ----------
+// The reward's value, in its own units: points are points, cashback is US dollars,
+// bonus is bonus units (see app/src/market/rewards.js). Never a price, never invented.
+export function rewardValueText(o, t) {
+  if (o.rewardType === 'cashback') return `${formatMoney(o.rewardValue * 100, '$')} ${t('rewards.typeCashback')}`;
+  if (o.rewardType === 'bonus') return `${o.rewardValue} ${t('rewards.typeBonus')}`;
+  return `${o.rewardValue} ${t('rewards.points')}`;
+}
+
+export function RewardTypeBadge({ o, t }) {
+  const label = o.rewardType === 'cashback' ? t('rewards.typeCashback') : o.rewardType === 'bonus' ? t('rewards.typeBonus') : t('rewards.typePoints');
+  return (
+    <span className="mk-badge-gold" data-testid="reward-type">
+      <Gift className="w-3.5 h-3.5" aria-hidden="true" /> {label}
+    </span>
+  );
+}
+
+// Progress bar — rendered ONLY when the source provided a real { current, target } pair.
+// rewardProgress() returns null otherwise, and this component then renders nothing: no
+// bar, no percentage, no invented progress. The bar is a real progressbar for screen
+// readers (aria-valuenow), with the "40 of 100 points" text next to it.
+export function RewardProgress({ o, t }) {
+  const p = rewardProgress(o);
+  if (!p) return null;
+  const isCash = o.rewardType === 'cashback';
+  const cur = isCash ? formatMoney(p.current * 100, '$') : p.current;
+  const tgt = isCash ? formatMoney(p.target * 100, '$') : p.target;
+  const unit = isCash ? '' : o.rewardType === 'bonus' ? ` ${t('rewards.typeBonus')}` : ` ${t('rewards.points')}`;
+  return (
+    <div data-testid="reward-progress">
+      <div
+        className="mk-progress"
+        role="progressbar"
+        aria-valuenow={p.pct}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-label={`${t('rewards.progressOf', { current: cur, target: tgt })}${unit}`}
+      >
+        <div className="mk-progress-fill" style={{ width: `${p.pct}%` }} />
+      </div>
+      <p className="text-xs text-gray-400 mt-1">{t('rewards.progressOf', { current: cur, target: tgt })}{unit}</p>
+    </div>
+  );
+}
+
+// Claim a reward: one tap marks it claimed on this phone AND opens the redemption
+// instructions (copy the code if there is one, visit the store, follow the merchant's
+// steps). Undo removes the claimed mark. Claim state is announced to screen readers
+// (role="status", aria-live polite). The claim is per-phone only — redeeming happens
+// at the merchant, never in this app.
+export function RewardClaimBlock({ o, t, lang, showInstructions }) {
+  const [copied, setCopied] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
+  const { isClaimed, markClaimed, unmarkClaimed } = useClaimedRewards();
+  const claimed = isClaimed(o.id);
+  const soon = isRewardExpiringSoon(o);
+  const onCopy = async () => {
+    const ok = await copyCouponCode(o.code);
+    setCopied(ok);
+    setCopyFailed(!ok);
+  };
+  return (
+    <div className="space-y-1.5">
+      <span className="flex flex-wrap items-center gap-1.5" data-testid="reward-status">
+        <RewardTypeBadge o={o} t={t} />
+        {soon && (
+          <span className="mk-badge-soon" data-testid="reward-expiring-soon">
+            <Clock className="w-3.5 h-3.5" aria-hidden="true" /> {t('rewards.expiresSoon')}
+          </span>
+        )}
+        {claimed && (
+          <span className="mk-badge-claimed" data-testid="reward-claimed">
+            <Check className="w-3.5 h-3.5" aria-hidden="true" /> {t('rewards.claimed')}
+          </span>
+        )}
+      </span>
+      <RewardProgress o={o} t={t} />
+      {claimed ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs text-gray-400">{t('rewards.claimedNote')}</span>
+          <button
+            type="button"
+            onClick={() => unmarkClaimed(o.id)}
+            className="text-xs font-semibold text-gray-300 underline underline-offset-2"
+            data-testid="reward-unclaim"
+          >
+            {t('rewards.unclaim')}
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => markClaimed(o.id)}
+          className="flex items-center gap-1.5 rounded-lg bg-teal-500 px-3 py-1.5 text-sm font-semibold text-white"
+          data-testid="reward-claim"
+        >
+          <Gift className="w-4 h-4" aria-hidden="true" /> {t('rewards.claim')}
+        </button>
+      )}
+      {claimed && o.code && (
+        <button
+          onClick={onCopy}
+          className="flex items-center gap-2 rounded-lg border border-dashed border-amber-400/60 px-3 py-1.5 text-sm font-mono"
+          aria-label={`${t('coupons.copy')} ${o.code}`}
+          data-testid="reward-copy"
+        >
+          <span>{o.code}</span>
+          <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+          <span className="font-sans text-xs text-gray-400">{copied ? t('coupons.copied') : t('coupons.copy')}</span>
+        </button>
+      )}
+      <span role="status" aria-live="polite" className="sr-only">
+        {claimed ? t('rewards.claimed') : copyFailed ? t('coupons.copyFailed') : ''}
+      </span>
+      {copyFailed && <p className="text-xs text-amber-400">{t('coupons.copyFailed')}</p>}
+      {claimed && showInstructions && <p className="text-xs text-gray-400">{t('rewards.instructions', { merchant: o.merchant })}</p>}
+    </div>
+  );
+}
+
 export function OfferCard({ o, t, lang }) {
   useFavorites(); // re-render this card when favorites change
   const href = outboundUrl(o, AFFILIATE);
@@ -289,6 +411,12 @@ export function OfferCard({ o, t, lang }) {
           {o.listPriceCents != null && <span className="text-sm text-gray-500 line-through">{formatMoney(o.listPriceCents, '$')}</span>}
           <span className="text-[11px] text-gray-500">{t('deal.checked')} {when(o.priceCheckedAt, lang)}</span>
         </div>
+      )}
+      {o.category === 'rewards' && (
+        <p className="mt-2 text-xl font-bold mk-price" data-testid="reward-value">{rewardValueText(o, t)}</p>
+      )}
+      {o.category === 'rewards' && (
+        <div className="mt-2"><RewardClaimBlock o={o} t={t} lang={lang} /></div>
       )}
       {o.category === 'coupons' && o.code && (
         <div className="mt-2"><CouponCodeBlock o={o} t={t} lang={lang} /></div>
@@ -339,6 +467,12 @@ export function DealDetails({ o, t, lang }) {
           </div>
         )}
         {o.priceCheckedAt && <p className="text-xs text-gray-500">{t('deal.checked')} {when(o.priceCheckedAt, lang)}</p>}
+        {o.category === 'rewards' && (
+          <div className="space-y-1.5">
+            <p className="text-3xl font-bold mk-price" data-testid="reward-value">{rewardValueText(o, t)}</p>
+            <RewardClaimBlock o={o} t={t} lang={lang} showInstructions />
+          </div>
+        )}
         {o.category === 'coupons' && o.code && (
           <div className="space-y-1.5">
             <p className="text-sm text-gray-400">{t('deal.couponCode')}</p>

@@ -46,6 +46,13 @@ export function mapRowToOffer(row) {
     listPriceCents: row.list_price_cents,
     code: row.code,
     verifiedAt: row.verified_at,
+    // Rewards (Phase 7): type + value + progress pair. A missing pair means the source
+    // gave no progress data — the UI then shows no bar and no percentage (never invented).
+    rewardType: row.reward_type || undefined,
+    rewardValue: row.reward_value == null ? undefined : Number(row.reward_value),
+    progress: row.progress_current != null && row.progress_target != null
+      ? { current: Number(row.progress_current), target: Number(row.progress_target) }
+      : undefined,
     expiresAt: row.expires_at,
     startsAt: row.starts_at,
     productCategory: row.product_category || undefined,

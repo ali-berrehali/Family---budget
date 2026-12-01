@@ -71,13 +71,19 @@ const CATS = ['deals', 'discounts', 'coupons', 'flash', 'amazon', 'affiliate', '
   check('category tile opens filtered search', /#\/market\/search\?pc=electronics/.test(P.url()));
   check('filtered search with no sources shows an honest empty state', await P.locator('[data-testid=search-empty]').isVisible());
 
-  for (const [path, testid] of [['#/market/coupons', 'market-empty'], ['#/market/rewards', 'rewards-balance'], ['#/market/favorites', 'favorites-empty']]) {
+  for (const [path, testid] of [['#/market/coupons', 'market-empty'], ['#/market/rewards', 'rewards-no-balance'], ['#/market/favorites', 'favorites-empty']]) {
     await P.goto(L.BASE + path); await P.waitForTimeout(350);
     check(`${path} renders with an honest empty state`, await P.locator(`[data-testid=${testid}]`).isVisible());
     check(`${path} shows no offers`, (await P.locator('[data-testid=offer]').count()) === 0);
   }
   await P.goto(L.BASE + '#/market/rewards'); await P.waitForTimeout(300);
   check('rewards history is empty', await P.locator('[data-testid=rewards-history]').isVisible());
+
+  // ---- Phase 7: no invented balances — the rewards page shows no points balance ----
+  check('rewards page shows no points balance (no invented balance)',
+    (await P.locator('[data-testid=rewards-no-balance]').isVisible()) &&
+    (await P.locator('[data-testid=rewards-balance]').count()) === 0 &&
+    !/0 points|Points balance/.test(await P.locator('#root').innerText()));
 
   await P.goto(L.BASE + '#/market/search'); await P.waitForTimeout(350);
   check('search page shows the filters toggle', await P.locator('[data-testid=search-filters-toggle]').isVisible());
@@ -204,6 +210,37 @@ const CATS = ['deals', 'discounts', 'coupons', 'flash', 'amazon', 'affiliate', '
     check('affiliate deal details show the network disclosure', await P.locator('[data-testid=amazon-disclosure]').isVisible());
     check('affiliate deal details show the price-checked time',
       /Price checked/.test(await P.locator('[data-testid=market-deal]').innerText()));
+
+    // ---- Phase 7: Rewards & Bonuses — claim, progress honesty, expiring soon ----
+    // The real Rewards page is fed by real sources only, so it stays honestly empty
+    // here; the demo rewards live on the preview route.
+    await P.goto(L.BASE + '#/market/preview'); await P.waitForTimeout(300);
+    check('preview shows exactly 3 reward cards (demo-8, demo-12, demo-13)', (await preview.locator('[data-testid=reward-claim]').count()) === 3);
+    const progressCard = preview.locator('[data-testid="offer"]', { hasText: 'Earn 100 points at Coffee Corner' });
+    const noProgressCard = preview.locator('[data-testid="offer"]', { hasText: '$10 sign-up bonus at FreshMart' });
+    const cashbackCard = preview.locator('[data-testid="offer"]', { hasText: '$5 cashback on your first order at GreenGrocer' });
+    check('reward with real progress from the source shows the progress bar', await progressCard.locator('[data-testid=reward-progress]').isVisible());
+    check('progress bar shows "40 of 100 points" from the source', /40 of 100 points/.test(await progressCard.locator('[data-testid=reward-progress]').innerText()));
+    check('reward with no progress data shows no progress bar and no percentage',
+      (await noProgressCard.locator('[data-testid=reward-progress]').count()) === 0 && !/%/.test(await noProgressCard.innerText()));
+    check('reward ending in 24h shows the "ends soon" badge', await progressCard.locator('[data-testid=reward-expiring-soon]').isVisible());
+    check('reward ending in 120h shows no "ends soon" badge', (await noProgressCard.locator('[data-testid=reward-expiring-soon]').count()) === 0);
+    check('cashback reward shows its value', /\$5/.test(await cashbackCard.innerText()) && /Cashback/.test(await cashbackCard.innerText()));
+    await progressCard.locator('[data-testid=reward-claim]').click(); await P.waitForTimeout(300);
+    check('claiming a reward shows the "Claimed" state', await progressCard.locator('[data-testid=reward-claimed]').isVisible());
+    check('claiming a reward shows the copy-code step', await progressCard.locator('[data-testid=reward-copy]').isVisible());
+    check('claimed rewards are stored per phone in the existing prefs key',
+      (await P.evaluate(() => JSON.parse(localStorage.getItem('family_budget_device_v1') || '{}').marketClaimedRewards || [])).includes('demo-12'));
+    await P.reload(); await P.waitForTimeout(400);
+    check('claimed state survives a reload (per-phone persistence)',
+      await preview.locator('[data-testid="offer"]', { hasText: 'Earn 100 points at Coffee Corner' }).locator('[data-testid=reward-claimed]').isVisible());
+    await P.goto(L.BASE + '#/market/preview/demo-12'); await P.waitForTimeout(350);
+    check('reward deal details show the claimed state and redemption instructions',
+      await P.locator('[data-testid=reward-claimed]').isVisible() && /follow the merchant/.test(await P.locator('[data-testid=market-deal]').innerText()));
+    await P.goto(L.BASE + '#/market/preview'); await P.waitForTimeout(300);
+    await preview.locator('[data-testid="offer"]', { hasText: 'Earn 100 points at Coffee Corner' }).locator('[data-testid=reward-unclaim]').click(); await P.waitForTimeout(300);
+    check('undo removes the claimed mark',
+      (await preview.locator('[data-testid="offer"]', { hasText: 'Earn 100 points at Coffee Corner' }).locator('[data-testid=reward-claimed]').count()) === 0);
   } else {
     check('preview route is off by default (no sample content)', await P.locator('[data-testid=market-preview-off]').isVisible());
     check('preview route shows no offers when off', (await P.locator('[data-testid=offer]').count()) === 0);

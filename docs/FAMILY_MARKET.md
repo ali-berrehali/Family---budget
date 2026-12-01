@@ -316,6 +316,78 @@ configured — tagged in the tagged demo run — new tab + aria-label, network d
 alongside the other market suites; the tagged demo run now also asserts the demo
 affiliate link carries the configured tag.
 
+## Phase 7 — Rewards & Bonuses (done, not merged)
+
+The Coupons Engine pattern, for rewards: a pure rewards engine on top of the Phase 3
+Deals Engine — real rewards from real sources only.
+
+**Reward model + validation** (`app/src/market/rewards.js`, pure; rules in
+`app/src/market/offers.js`): a reward is an offer with category `rewards` — id, title,
+merchant, type (`points` | `cashback` | `bonus`), value, end date, source, fetchedAt.
+Validation requires a named source + price-check time, an end date (mandatory, like
+coupons/flash), a real type, a real value > 0, and https only. A reward with no end
+date or no real value fails validation and is hidden by the engine. `rewardValue` is a
+plain number in the reward's own units, decided by its type: points are points (100 =
+100 points), cashback is US dollars (5 = $5 cashback), bonus is bonus units. It is
+never a price and never mixed with `priceCents`.
+
+**THE HONESTY RULE — no invented balances:** the app NEVER shows a points balance or
+a cash balance it made up. There is no balance number anywhere in the app: the Rewards
+page shows a "No points program yet" note instead of a balance card, and the old "0
+points" display is gone. A progress bar appears ONLY when the source itself provided a
+real `{ current, target }` pair — `rewardProgress()` returns `{ current, target, pct }`
+for a valid pair (both finite numbers, target > 0, 0 ≤ current ≤ target) and `null`
+otherwise. With no progress data from the source — or malformed progress data
+(missing/partial/non-numeric/negative/current above target) — the UI renders NO
+progress bar and NO percentage: the reward is shown as-is, with no progress. Progress
+is display-only data: a malformed progress pair never hides the reward itself.
+
+**Lifecycle:** active → expiring soon (< 48h, clear badge, same 48h rule as coupons) →
+expired (auto-hidden by the Phase 3 engine). Rewards page order: ending soonest
+first, then biggest value, then freshest check.
+
+**Claim** (`RewardClaimBlock` in `ui.jsx`): one tap on "Claim reward" marks the reward
+claimed on this phone AND opens the redemption instructions (copy the code if there is
+one — clipboard API with the Phase 4 textarea fallback — visit the store, follow the
+merchant's steps). The claimed mark is per-phone, in the EXISTING device prefs key as
+the `marketClaimedRewards` field (capped at 200 ids) — no new localStorage key, no
+budget-data writes. An "Undo" button removes the mark. Claiming only marks the reward
+on this phone; redeeming happens at the merchant, never in this app. Claim and expiry
+are announced to screen readers (aria-live).
+
+**Grouping + filtering:** grouped by merchant (alphabetical), filters (expiring soon,
+claimed / unclaimed, by merchant, by type, search over title/merchant/code) — through
+the Phase 3 engine's output, no duplicated logic. An "Expiring soon" section leads the
+Rewards page; its rewards are not repeated in the merchant groups below.
+
+**Sources:** rewards come only from configured sources via the Phase 3 engine; the
+curated Supabase adapter carries the reward fields (`reward_type`, `reward_value`,
+`progress_current`, `progress_target` in `mk_public()`) once the migration is applied
+(it is NOT applied — stays off). No fake rewards, no new sources.
+
+**States:** loading, honest empty, source error (message + retry), offline — the same
+Phase 3 status row.
+
+**What this phase does NOT do:** no points program is created or connected, no balance
+is tracked anywhere, no reward is ever redeemed inside the app.
+
+**Tests:** `app/tests/market-rewards.mjs` (48 checks: validation — no end date / no
+value / value 0 or negative / non-numeric value / bad type / non-https / expired hidden
+by the engine; status; the no-invented-progress rule — absent, partial, target 0,
+negative, current above target, non-numeric progress all return null, and malformed
+progress never hides the reward; expiring soon — within 48h, exactly 48h, 49h, expired,
+no end date; ordering — soonest first, then biggest value, then freshest check;
+filtering — expiring soon / merchant / type / claimed / unclaimed / search / combined;
+grouping; claimed state — mark, dedupe, cap, undo) and new checks in
+`app/tests/market-ui.cjs` (rewards page shows the no-balance note and no balance
+number; demo preview: exactly 3 reward cards, progress bar with "40 of 100 points"
+only on the reward with real progress, no bar and no percentage on the reward without
+progress data, "ends soon" badge at 24h and none at 120h, cashback value shown, claim
+shows the "Claimed" state + copy-code step, claimed ids stored in the existing prefs
+key, claimed state survives a reload, deal details show the claimed state and the
+redemption instructions, undo removes the claimed mark). CI runs `market-rewards`
+alongside the other market suites.
+
 ## Files
 | File | Purpose |
 | --- | --- |
@@ -334,7 +406,9 @@ affiliate link carries the configured tag.
 | `app/tests/market-affiliate.mjs` | Unit tests for the Phase 6 registry + generic builder + engine rules |
 | `app/tests/market-engine.mjs` | Unit tests for the Phase 3 engine |
 | `app/tests/market-coupons.mjs` | Unit tests for the Phase 4 coupons engine |
-| `supabase/market_offers.sql` | Phase 3 migration (NOT applied): RLS-closed tables + `mk_offers` / `mk_report` RPCs; Phase 4 adds `verified_at` |
+| `app/src/market/rewards.js` | Phase 7 Rewards Engine: validation, expiring soon, ordering, grouping, claimed state, progress honesty (pure) |
+| `app/tests/market-rewards.mjs` | Unit tests for the Phase 7 rewards engine |
+| `supabase/market_offers.sql` | Phase 3 migration (NOT applied): RLS-closed tables + `mk_offers` / `mk_report` RPCs; Phase 4 adds `verified_at`; Phase 7 adds `reward_type` / `reward_value` / `progress_current` / `progress_target` |
 
 ## Phase 2 files (added)
 | File | Purpose |
@@ -395,7 +469,18 @@ No user data is involved, so nothing to migrate back.
    consent, not built); no new network signup, no API keys, no automatic price fetching;
    adding a network later is a registry entry + an env var. Affiliate unit tests (41) +
    UI tests (default + demo 91 + tagged demo 91).
-7. Rewards & Bonuses.
+7. Rewards & Bonuses (done, not merged): reward model (type points/cashback/bonus,
+   real value > 0, end date mandatory) + validation in offers.js; THE HONESTY RULE — no
+   invented balances: no balance number anywhere (the "0 points" display is gone, the
+   Rewards page shows a "No points program yet" note), progress bar ONLY when the source
+   provided a real { current, target } pair (malformed/absent progress = no bar, no
+   percentage, reward still shown); lifecycle active → expiring soon (48h) → expired
+   auto-hidden; order ending soonest, then biggest value; claim (one tap marks claimed
+   per phone in the existing prefs key `marketClaimedRewards` + opens redemption
+   instructions, with undo), grouping by merchant + filters (expiring soon / claimed /
+   unclaimed / merchant / type) + search; curated adapter + migration carry the reward
+   fields (migration still NOT applied); reward unit tests (48) + UI tests (default +
+   demo 105).
 8. Merchant & Property.
 10. App Integration.
 11. Admin Dashboard.
