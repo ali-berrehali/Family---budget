@@ -42,6 +42,10 @@ export function validateOffer(o) {
   // (see app/src/market/rewards.js) — a malformed progress pair never invalidates the reward.
   if (o.category === 'rewards' && !REWARD_TYPES.includes(o.rewardType)) errors.push('reward type missing');
   if (o.category === 'rewards' && !(typeof o.rewardValue === 'number' && Number.isFinite(o.rewardValue) && o.rewardValue > 0)) errors.push('reward value missing');
+  // Property (Phase 8): the area/location is shown exactly as the source provided it —
+  // never invented. When present it must be a short non-empty string; when absent, no
+  // location is shown at all. A malformed area invalidates the offer.
+  if (o.area != null && (typeof o.area !== 'string' || !o.area.trim() || o.area.length > 120)) errors.push('bad area');
   if (o.expiresAt != null && Number.isNaN(time(o.expiresAt))) errors.push('bad end date');
   if (o.startsAt != null && Number.isNaN(time(o.startsAt))) errors.push('bad start date');
   if (o.category === 'amazon' && (o.source?.kind !== 'amazon' || !AMAZON_HOSTS.test(safeUrl(o.url)?.hostname || ''))) errors.push('amazon offer must come from amazon');

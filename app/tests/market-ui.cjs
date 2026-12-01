@@ -53,6 +53,18 @@ const CATS = ['deals', 'discounts', 'coupons', 'flash', 'amazon', 'affiliate', '
   await P.getByRole('link', { name: /Find a home/ }).click(); await P.waitForTimeout(400);
   check('Find a home opens the existing rentals board', /#\/locationinsights\?tab=rentals/.test(P.url()));
 
+  // ---- Phase 8: merchant directory + property gateway honesty (no real sources) ----
+  await P.goto(L.BASE + '#/market?c=merchants'); await P.waitForTimeout(350);
+  check('merchants section with no offers shows an honest empty state and no merchant cards',
+    (await P.locator('[data-testid=market-empty]').isVisible()) && (await P.locator('[data-testid=merchant]').count()) === 0);
+  await P.goto(L.BASE + '#/market/merchant/Nobody'); await P.waitForTimeout(350);
+  check('unknown merchant shows "not found", not a made-up merchant', await P.locator('[data-testid=market-merchant-missing]').isVisible());
+  await P.goto(L.BASE + '#/market?c=property'); await P.waitForTimeout(350);
+  check('property section with no offers shows the gateway and no invented rent prices',
+    (await P.locator('[data-testid=property-links] a[href*="locationinsights"]').count()) === 3 &&
+    (await P.locator('[data-testid=property-no-offers]').isVisible()) &&
+    !/\$\s?\d/.test(await P.locator('#root').innerText()));
+
   await P.goto(L.BASE + '#/market?c=about'); await P.waitForTimeout(300);
   check('"How deals work" page explains affiliate links and price checks', /commission/.test(await P.locator('[data-testid=market-about]').innerText()));
   await P.goto(L.BASE + '#/market?c=nope'); await P.waitForTimeout(300);
@@ -136,7 +148,10 @@ const CATS = ['deals', 'discounts', 'coupons', 'flash', 'amazon', 'affiliate', '
   await P.goto(L.BASE + '#/market/preview'); await P.waitForTimeout(350);
   if (demoOn) {
     check('preview route shows demo content when the flag is on', await P.locator('[data-testid=market-preview]').isVisible());
-    check('every demo card carries the demo badge', (await P.locator('[data-testid=demo-badge]').count()) >= 1 && (await P.locator('[data-testid=demo-badge]').count()) === (await P.locator('[data-testid=market-preview] [data-testid=offer]').count()));
+    check('every demo offer card carries the demo badge',
+      (await P.locator('[data-testid="market-preview"] [data-testid=offer] [data-testid=demo-badge]').count()) === (await P.locator('[data-testid="market-preview"] [data-testid=offer]').count()));
+    check('every demo merchant card carries the demo badge',
+      (await P.locator('[data-testid="market-preview"] [data-testid=merchant] [data-testid=demo-badge]').count()) === (await P.locator('[data-testid="market-preview"] [data-testid=merchant]').count()));
     await P.locator('[data-testid=demo-offer-link]').first().click(); await P.waitForTimeout(300);
     check('demo deal details open under the preview route', await P.locator('[data-testid=market-deal]').isVisible() && await P.locator('[data-testid=demo-badge]').first().isVisible());
     await P.goto(L.BASE + '#/market/deal/demo-1'); await P.waitForTimeout(350);
@@ -241,6 +256,31 @@ const CATS = ['deals', 'discounts', 'coupons', 'flash', 'amazon', 'affiliate', '
     await preview.locator('[data-testid="offer"]', { hasText: 'Earn 100 points at Coffee Corner' }).locator('[data-testid=reward-unclaim]').click(); await P.waitForTimeout(300);
     check('undo removes the claimed mark',
       (await preview.locator('[data-testid="offer"]', { hasText: 'Earn 100 points at Coffee Corner' }).locator('[data-testid=reward-claimed]').count()) === 0);
+
+    // ---- Phase 8: Merchant & Property — directory, merchant page, property rents ----
+    // The real merchant directory and property section are fed by real sources only,
+    // so they stay honestly empty here; the demo merchants and property offers live on
+    // the preview route.
+    await P.goto(L.BASE + '#/market/preview'); await P.waitForTimeout(300);
+    check('preview shows the merchant directory section', await P.locator('[data-testid=preview-merchants]').isVisible());
+    check('preview merchant directory lists all 13 demo merchants', (await preview.locator('[data-testid=merchant]').count()) === 13);
+    const shoeCard = preview.locator('[data-testid="merchant"]', { hasText: 'Shoe Store' });
+    const cityCard = preview.locator('[data-testid="merchant"]', { hasText: 'City Rentals' });
+    check('verified merchant shows the verified badge (fresh source confirmation)', await shoeCard.locator('[data-testid=merchant-verified]').isVisible());
+    check('unverified merchant shows "not verified", never a verified badge',
+      (await cityCard.locator('[data-testid=merchant-unverified]').isVisible()) && (await cityCard.locator('[data-testid=merchant-verified]').count()) === 0);
+    check('merchant card shows its live offer count', /2 live offers/.test(await cityCard.innerText()));
+    await cityCard.locator('a').first().click(); await P.waitForTimeout(350);
+    check('merchant card opens the preview merchant page', /#\/market\/preview\/merchant\/City%20Rentals/.test(P.url()));
+    check('preview merchant page shows both property offers', (await P.locator('[data-testid="market-preview-merchant"] [data-testid=offer]').count()) === 2);
+    check('preview merchant page shows the fresh rent ($1,200) and the area',
+      /\$1,200/.test(await P.locator('[data-testid="market-preview-merchant"]').innerText()) &&
+      /Downtown/.test(await P.locator('[data-testid="market-preview-merchant"]').innerText()));
+    check('preview merchant page hides the stale rent ($900) but keeps the offer and area',
+      !/\$900/.test(await P.locator('[data-testid="market-preview-merchant"]').innerText()) &&
+      /Old Town/.test(await P.locator('[data-testid="market-preview-merchant"]').innerText()));
+    await P.goto(L.BASE + '#/market/merchant/City%20Rentals'); await P.waitForTimeout(350);
+    check('demo merchants never appear on the real merchant route', await P.locator('[data-testid=market-merchant-missing]').isVisible());
   } else {
     check('preview route is off by default (no sample content)', await P.locator('[data-testid=market-preview-off]').isVisible());
     check('preview route shows no offers when off', (await P.locator('[data-testid=offer]').count()) === 0);

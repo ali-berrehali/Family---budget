@@ -77,9 +77,9 @@ if (fav) {
   check('favorites: no localStorage, no storage writes (session only)', !/localStorage|sessionStorage|secureStore/.test(favSrc));
 }
 
-// ---- routes: all Phase 2 routes exist in App.jsx ----
+// ---- routes: all Phase 2 routes exist in App.jsx, plus the Phase 8 merchant routes ----
 const appSrc = fs.readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
-for (const r of ['/market', '/market/categories', '/market/deal/:id', '/market/coupons', '/market/rewards', '/market/favorites', '/market/search', '/market/preview', '/market/preview/:id']) {
+for (const r of ['/market', '/market/categories', '/market/deal/:id', '/market/coupons', '/market/rewards', '/market/merchant/:name', '/market/favorites', '/market/search', '/market/preview', '/market/preview/:id', '/market/preview/merchant/:name']) {
   check(`route ${r} is registered`, appSrc.includes(`path="${r}"`));
 }
 check('market.css is imported', appSrc.includes("market.css"));
