@@ -24,8 +24,7 @@ html.light .text-sky-300 { color: #0369a1; }
 html.light .text-violet-300, html.light .text-violet-400 { color: #6d28d9; }
 html.light .placeholder-gray-500::placeholder, html.light input::placeholder, html.light textarea::placeholder { color: #94a3b8; }
 html.light .shadow-lg { --tw-shadow-color: rgb(15 23 42 / 0.08); }
-/* Keep white text on colored surfaces. */
-html.light .bg-accent, html.light .bg-accent *, html.light .bg-teal-500, html.light .bg-teal-500 *,
+/* Keep white text on colored surfaces (accent fills use --on-accent, see themes.css). */
 html.light [class*="bg-gradient-to"], html.light [class*="bg-gradient-to"] .text-white,
 html.light [class*="bg-black"], html.light [class*="bg-black"] * { color: #fff; }
 html.light [class*="bg-gradient-to"] .text-teal-50 { color: #f0fdfa; }
