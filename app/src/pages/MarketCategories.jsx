@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { IconTile } from '@/components/icons';
 import { PRODUCT_CATEGORIES } from '@/market/config';
-import { useMarketScreen, MarketHeader, LocationSheet } from '@/market/ui';
+import { useMarketScreen, MarketHeader } from '@/market/ui';
 
 const PC_ICONS = {
   electronics: Tv, 'home-kitchen': CookingPot, computers: Laptop, furniture: Armchair,
@@ -17,12 +17,10 @@ const PC_ICONS = {
 };
 
 export default function MarketCategories() {
-  const { lang, t, setLang, location, setLocation } = useMarketScreen();
-  const [locOpen, setLocOpen] = useState(false);
-  void lang;
+  const { t } = useMarketScreen();
   return (
     <div className="mk-root">
-      <MarketHeader title={t('categories.title')} subtitle={t('categories.subtitle')} t={t} lang={lang} setLang={setLang} location={location} onLocation={() => setLocOpen(true)} />
+      <MarketHeader title={t('categories.title')} subtitle={t('categories.subtitle')} t={t} />
       <div className="px-4 space-y-4">
         <p className="text-sm text-gray-400">{t('categories.note')}</p>
         <div className="grid grid-cols-2 gap-2" data-testid="market-product-categories">
@@ -34,7 +32,6 @@ export default function MarketCategories() {
           ))}
         </div>
       </div>
-      <LocationSheet open={locOpen} onClose={() => setLocOpen(false)} t={t} location={location} setLocation={setLocation} />
     </div>
   );
 }

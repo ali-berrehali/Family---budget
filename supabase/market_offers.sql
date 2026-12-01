@@ -13,7 +13,21 @@
 -- Tables are closed to direct API access (RLS on, no policies). All access goes through the
 -- security-definer functions below. Abuse limits: 500 reads per network per day, auto-hide
 -- after 3 reports, per-network daily caps on the admin/report RPCs (Phase 12:
--- insert 50, set_hidden 100, report 50, admin-read 500). The engine (app/src/market/engine.js)
+-- insert 50, set_hidden 100, report 50, admin-read 500).
+--
+-- Blocker fixes (30 Nov 2026, owner review):
+--   * mk_offers is VOLATILE (it bumps the read counter). As STABLE it failed on every
+--     call with "INSERT is not allowed in a non-volatile function". All counters now go
+--     through mk_limit(); the separate market_offer_reads table is gone.
+--   * New offers start HIDDEN (column default and mk_insert). The owner approves them.
+--   * mk_insert ignores caller-supplied verifiedAt / fetchedAt / source: verified_at is
+--     always null, fetched_at is the server time, source is Curated.
+--   * The admin RPCs (mk_insert, mk_admin_offers, mk_reports, mk_set_hidden) require the
+--     OWNER KEY: a long secret whose sha256 is stored in market_admin. The public anon key
+--     alone can no longer use them. Set the key once in the SQL editor:
+--       select public.mk_set_admin_key('<a long random secret, 24+ characters>');
+--     Wrong keys are capped at 20 per network per day. This is not a login: see the
+--     admin-path note below. The engine (app/src/market/engine.js)
 -- is the single source of truth for staleness: this RPC returns live, non-hidden offers and the
 -- engine hides stale prices.
 -- Applied to the Supabase project "family-budget" as migration "market_offers" (when approved).
@@ -50,7 +64,8 @@ create table public.market_offers (
   source_name text not null default 'Curated' check (length(source_name) between 1 and 80),
   source_kind text not null default 'curated' check (source_kind in ('amazon', 'affiliate-network', 'merchant', 'curated')),
   reports integer not null default 0,
-  hidden boolean not null default false,
+  -- New offers start hidden: nothing is public until the owner approves it.
+  hidden boolean not null default true,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   check (list_price_cents is null or price_cents is null or list_price_cents > price_cents),
@@ -69,15 +84,7 @@ create table public.market_offer_reports (
   primary key (offer_id, reporter_hash)
 );
 
--- Per-network daily read counter (one row per network per day).
-create table public.market_offer_reads (
-  caller_hash text not null,
-  day date not null,
-  reads integer not null default 0,
-  primary key (caller_hash, day)
-);
-
--- Per-network daily action counter for the admin/report RPCs (Phase 12).
+-- Per-network daily action counter for the read/admin/report RPCs (Phase 12).
 -- One row per network per action kind per day; mk_limit() bumps it and raises
 -- when the cap is hit, so a holder of the public anon key cannot spam inserts,
 -- hide every offer, or flood reports without bound.
@@ -91,11 +98,18 @@ create table public.market_offer_limits (
 
 alter table public.market_offers enable row level security;
 alter table public.market_offer_reports enable row level security;
-alter table public.market_offer_reads enable row level security;
 alter table public.market_offer_limits enable row level security;
+
+-- The owner key (sha256 hex only, never the key itself). One row at most.
+create table public.market_admin (
+  id boolean primary key default true check (id),
+  key_hash text not null check (key_hash ~ '^[0-9a-f]{64}$'),
+  updated_at timestamptz not null default now()
+);
+alter table public.market_admin enable row level security;
+revoke all on public.market_admin from anon, authenticated;
 revoke all on public.market_offers from anon, authenticated;
 revoke all on public.market_offer_reports from anon, authenticated;
-revoke all on public.market_offer_reads from anon, authenticated;
 revoke all on public.market_offer_limits from anon, authenticated;
 
 -- Hash of the caller's network address (never stored in plain form). The LAST
@@ -147,16 +161,9 @@ $$;
 -- Read live, non-hidden curated offers (newest first). At most 500 reads per network per day.
 -- p_category null means all categories. Limit is capped at 100.
 create or replace function public.mk_offers(p_category text default null, p_limit integer default 60)
-returns json language plpgsql stable security definer set search_path = '' as $$
-declare
-  v_caller text := public.mk_caller();
-  v_reads int;
+returns json language plpgsql volatile security definer set search_path = '' as $$
 begin
-  insert into public.market_offer_reads (caller_hash, day, reads)
-  values (v_caller, current_date, 1)
-  on conflict (caller_hash, day) do update set reads = public.market_offer_reads.reads + 1
-  returning reads into v_reads;
-  if v_reads > 500 then raise exception 'Daily read limit reached. Try again tomorrow.'; end if;
+  perform public.mk_limit('read', 500);
   return (
     select coalesce(json_agg(public.mk_public(o) order by o.created_at desc), '[]'::json)
     from (
@@ -186,18 +193,49 @@ begin
   return json_build_object('reported', true);
 end $$;
 
--- Admin path (Phase 11): the managed insert / moderation path for the local owner
--- dashboard (app/src/pages/MarketAdmin.jsx). These functions are SQL only — the
--- migration is NOT applied, so nothing here runs until the owner applies it AND
--- flips VITE_MK_CURATED=1. Access model, documented not hidden: they are granted
--- exactly like mk_report (anon + authenticated), because the app has no Supabase
--- Auth login and the dashboard could not call them otherwise. Phase 12 bounds the
--- exposure without auth (per-network daily caps via mk_limit, caller identity from
--- the last X-Forwarded-For entry, source forced to Curated in mk_insert) — but the
--- RPCs remain callable by anyone holding the public anon key. True protection
--- (authenticated-only grants + an owner login) is the documented follow-up in
--- docs/MARKET_QA_SECURITY.md; the dashboard stays a LOCAL owner tool, not a
--- remote admin panel.
+-- Admin path (Phase 11, owner key since 30 Nov 2026): the insert / moderation path for
+-- the owner dashboard (app/src/pages/MarketAdmin.jsx). The app has no Supabase Auth
+-- login, so these functions stay executable by anon (PostgREST could not reach them
+-- otherwise), but every one of them first checks the OWNER KEY with mk_admin_ok() and
+-- does nothing without it. The public anon key shipped in the app is not enough.
+-- What this is NOT: a login. The owner key is one shared secret typed into the
+-- dashboard; anyone who learns it can moderate until the owner sets a new one with
+-- mk_set_admin_key(). There are no per-person accounts and no audit trail. The real
+-- fix is Supabase Auth with an owner login and authenticated-only grants (follow-up).
+
+-- Set or rotate the owner key. Run in the Supabase SQL editor only: never granted to
+-- anon/authenticated. Stores only the sha256 of the key.
+create or replace function public.mk_set_admin_key(p_key text)
+returns void language plpgsql volatile security definer set search_path = '' as $$
+begin
+  if p_key is null or length(p_key) < 24 then
+    raise exception 'The owner key must be at least 24 characters.';
+  end if;
+  insert into public.market_admin (id, key_hash, updated_at)
+  values (true, encode(sha256(convert_to(p_key, 'UTF8')), 'hex'), now())
+  on conflict (id) do update set key_hash = excluded.key_hash, updated_at = now();
+end $$;
+
+-- True when p_key is the owner key. A wrong key counts toward a cap of 20 per network
+-- per day (it returns false instead of raising, so the count is kept); past the cap
+-- every attempt from that network is refused until tomorrow. Internal only.
+create or replace function public.mk_admin_ok(p_key text)
+returns boolean language plpgsql volatile security definer set search_path = '' as $$
+declare v_hash text; v_fails int;
+begin
+  select l.n into v_fails from public.market_offer_limits l
+    where l.caller_hash = public.mk_caller() and l.kind = 'admin-fail' and l.day = current_date;
+  if coalesce(v_fails, 0) >= 20 then
+    raise exception 'Too many wrong owner keys from this network today.';
+  end if;
+  select a.key_hash into v_hash from public.market_admin a where a.id;
+  if v_hash is not null and p_key is not null and length(p_key) >= 24
+     and encode(sha256(convert_to(p_key, 'UTF8')), 'hex') = v_hash then
+    return true;
+  end if;
+  perform public.mk_limit('admin-fail', 20);
+  return false;
+end $$;
 
 -- Insert one owner-entered offer. The app validates the offer with the same engine
 -- rules first (validateInsertOffer); the table CHECK constraints are the second gate.
@@ -206,41 +244,45 @@ end $$;
 -- name or kind, and category 'amazon' is rejected outright — an Amazon offer must
 -- come from Amazon, never from the curated source. Capped at 50 inserts per
 -- network per day (Phase 12). Returns the id.
-create or replace function public.mk_insert(p_offer jsonb)
-returns json language plpgsql security definer set search_path = '' as $$
+create or replace function public.mk_insert(p_admin_key text, p_offer jsonb)
+returns json language plpgsql volatile security definer set search_path = '' as $$
 declare v_id uuid;
 begin
+  if not public.mk_admin_ok(p_admin_key) then return json_build_object('error', 'not_allowed'); end if;
   if p_offer->>'category' = 'amazon' then
     raise exception 'Amazon offers must come from Amazon, not the curated source.';
   end if;
   perform public.mk_limit('insert', 50);
+  -- Never trusted from the caller: verified_at (always null: no source confirmed it),
+  -- fetched_at (server time), source (Curated), hidden (true until the owner approves).
   insert into public.market_offers (
     title, merchant, category, price_cents, list_price_cents, currency, url, image,
     fetched_at, expires_at, starts_at, code, verified_at,
     reward_type, reward_value, progress_current, progress_target, area,
-    source_name, source_kind
+    source_name, source_kind, hidden
   ) values (
     left(p_offer->>'title', 140), left(p_offer->>'merchant', 80), p_offer->>'category',
     nullif(p_offer->>'priceCents', '')::int, nullif(p_offer->>'listPriceCents', '')::int,
-    coalesce(left(p_offer->>'currency', 3), 'USD'), p_offer->>'url',
+    'USD', p_offer->>'url',
     coalesce(p_offer->>'image', ''),
-    coalesce((p_offer->>'fetchedAt')::timestamptz, now()),
+    now(),
     (p_offer->>'expiresAt')::timestamptz, (p_offer->>'startsAt')::timestamptz,
-    p_offer->>'code', (p_offer->>'verifiedAt')::timestamptz,
+    p_offer->>'code', null,
     p_offer->>'rewardType', nullif(p_offer->>'rewardValue', '')::numeric,
     nullif(p_offer->'progress'->>'current', '')::int, nullif(p_offer->'progress'->>'target', '')::int,
     left(p_offer->>'area', 120),
-    'Curated', 'curated'
+    'Curated', 'curated', true
   ) returning id into v_id;
-  return json_build_object('id', v_id);
+  return json_build_object('id', v_id, 'hidden', true);
 end $$;
 
 -- All curated offers, visible AND hidden, for the admin panel (approve / hide).
 -- mk_offers only returns visible ones — the admin list needs the hidden ones too.
 -- Capped at 500 reads per network per day (Phase 12), like mk_offers.
-create or replace function public.mk_admin_offers()
-returns json language plpgsql stable security definer set search_path = '' as $$
+create or replace function public.mk_admin_offers(p_admin_key text)
+returns json language plpgsql volatile security definer set search_path = '' as $$
 begin
+  if not public.mk_admin_ok(p_admin_key) then return json_build_object('error', 'not_allowed'); end if;
   perform public.mk_limit('admin-read', 500);
   return (
     select coalesce(json_agg(json_build_object(
@@ -254,9 +296,10 @@ end $$;
 -- Offers with at least one report, for the reports panel (review + hide / unhide).
 -- Reasons are the distinct reasons reporters gave, newest first.
 -- Capped at 500 reads per network per day (Phase 12), like mk_offers.
-create or replace function public.mk_reports()
-returns json language plpgsql stable security definer set search_path = '' as $$
+create or replace function public.mk_reports(p_admin_key text)
+returns json language plpgsql volatile security definer set search_path = '' as $$
 begin
+  if not public.mk_admin_ok(p_admin_key) then return json_build_object('error', 'not_allowed'); end if;
   perform public.mk_limit('admin-read', 500);
   return (
     select coalesce(json_agg(json_build_object(
@@ -275,15 +318,21 @@ end $$;
 -- Unhiding does not reset the report count — the owner can see it was reported.
 -- Capped at 100 actions per network per day (Phase 12) so one network cannot
 -- hide (or unhide) every offer in a sweep.
-create or replace function public.mk_set_hidden(p_id uuid, p_hidden boolean)
-returns json language plpgsql security definer set search_path = '' as $$
+create or replace function public.mk_set_hidden(p_admin_key text, p_id uuid, p_hidden boolean)
+returns json language plpgsql volatile security definer set search_path = '' as $$
 begin
+  if not public.mk_admin_ok(p_admin_key) then return json_build_object('error', 'not_allowed'); end if;
   perform public.mk_limit('set_hidden', 100);
   update public.market_offers set hidden = p_hidden, updated_at = now() where id = p_id;
   if not found then raise exception 'Offer not found'; end if;
   return json_build_object('ok', true, 'hidden', p_hidden);
 end $$;
 
-revoke all on function public.mk_caller(), public.mk_public(public.market_offers), public.mk_limit(text, integer) from public, anon, authenticated;
+revoke all on function public.mk_caller(), public.mk_public(public.market_offers), public.mk_limit(text, integer),
+  public.mk_admin_ok(text), public.mk_set_admin_key(text) from public, anon, authenticated;
+revoke all on function public.mk_offers(text, integer), public.mk_report(uuid, text),
+  public.mk_insert(text, jsonb), public.mk_admin_offers(text), public.mk_reports(text),
+  public.mk_set_hidden(text, uuid, boolean) from public;
 grant execute on function public.mk_offers(text, integer), public.mk_report(uuid, text) to anon, authenticated;
-grant execute on function public.mk_insert(jsonb), public.mk_admin_offers(), public.mk_reports(), public.mk_set_hidden(uuid, boolean) to anon, authenticated;
+-- Executable by anon only so the dashboard can reach them; each one refuses without the owner key.
+grant execute on function public.mk_insert(text, jsonb), public.mk_admin_offers(text), public.mk_reports(text), public.mk_set_hidden(text, uuid, boolean) to anon, authenticated;

@@ -122,13 +122,13 @@ check('amazon-category rule still requires an amazon source + amazon.com link',
 
 // ---------- disclosure strings name the network ----------
 check('generic disclosure names the network',
-  t('en', 'affiliate.disclosure', { network: 'Amazon Associates' }).includes('Amazon Associates') &&
-  t('en', 'affiliate.disclosure', { network: 'Amazon Associates' }).includes('commission'));
+  t('affiliate.disclosure', { network: 'Amazon Associates' }).includes('Amazon Associates') &&
+  t('affiliate.disclosure', { network: 'Amazon Associates' }).includes('commission'));
 check('generic no-tag disclosure names the network and says no commission yet',
-  t('en', 'affiliate.noTag', { network: 'Amazon Associates' }).includes('Amazon Associates') &&
-  /plain links/.test(t('en', 'affiliate.noTag', { network: 'Amazon Associates' })));
-check('general affiliate disclosure exists in both languages',
-  t('en', 'affiliate.general').includes('commission') && t('ar', 'affiliate.general').includes('عمولة'));
+  t('affiliate.noTag', { network: 'Amazon Associates' }).includes('Amazon Associates') &&
+  /plain links/.test(t('affiliate.noTag', { network: 'Amazon Associates' })));
+check('general affiliate disclosure exists',
+  t('affiliate.general').includes('commission'));
 
 console.log(failures ? `\n${failures} check(s) FAILED` : '\nAll checks passed');
 process.exitCode = failures ? 1 : 0;

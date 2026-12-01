@@ -12,7 +12,7 @@ import { Card } from '@/components/ui';
 import { useMarketOffers, merchantsOf } from '@/market/data';
 import { sortCoupons, filterCoupons, groupCouponsByMerchant, expiringSoonCoupons, couponStatus } from '@/market/coupons';
 import {
-  useMarketScreen, MarketHeader, LocationSheet, Disclosure,
+  useMarketScreen, MarketHeader, Disclosure,
   OfferCard, OfferSkeletonList, MarketEmpty, MarketStatus,
 } from '@/market/ui';
 
@@ -41,8 +41,7 @@ function FilterChips({ filter, setFilter, t }) {
 }
 
 export default function MarketCoupons() {
-  const { lang, t, setLang, location, setLocation } = useMarketScreen();
-  const [locOpen, setLocOpen] = useState(false);
+  const { t } = useMarketScreen();
   const [filter, setFilter] = useState('all');
   const [merchant, setMerchant] = useState('');
   const [q, setQ] = useState('');
@@ -75,10 +74,10 @@ export default function MarketCoupons() {
 
   return (
     <div className="mk-root">
-      <MarketHeader title={t('coupons.title')} subtitle={t('coupons.subtitle')} t={t} lang={lang} setLang={setLang} location={location} onLocation={() => setLocOpen(true)} />
+      <MarketHeader title={t('coupons.title')} subtitle={t('coupons.subtitle')} t={t} />
       <div className="px-4 space-y-3">
         <Disclosure t={t} compact />
-        <MarketStatus status={status} lastCheckedAt={lastCheckedAt} refreshing={refreshing} onRefresh={refresh} t={t} lang={lang} />
+        <MarketStatus status={status} lastCheckedAt={lastCheckedAt} refreshing={refreshing} onRefresh={refresh} t={t} />
         <FilterChips filter={filter} setFilter={setFilter} t={t} />
         <div className="flex gap-2">
           <div className="flex flex-1 items-center gap-2 rounded-xl bg-card border border-line px-3 py-2.5">
@@ -118,7 +117,7 @@ export default function MarketCoupons() {
                   <div className="space-y-3">
                     {soon.map((o) => (
                       <div key={o.id} className="space-y-2">
-                        <OfferCard o={o} t={t} lang={lang} />
+                        <OfferCard o={o} t={t} />
                         <Card className="text-sm text-gray-300 space-y-1">
                           <p className="flex items-center gap-1.5 font-medium text-white">
                             {couponStatus(o) === 'verified' ? t('coupons.verified') : t('coupons.notVerified')} · {o.source.name}
@@ -136,7 +135,7 @@ export default function MarketCoupons() {
                   <div className="space-y-3">
                     {g.coupons.map((o) => (
                       <div key={o.id} className="space-y-2">
-                        <OfferCard o={o} t={t} lang={lang} />
+                        <OfferCard o={o} t={t} />
                         <Card className="text-sm text-gray-300 space-y-1">
                           <p className="flex items-center gap-1.5 font-medium text-white">
                             {couponStatus(o) === 'verified' ? t('coupons.verified') : t('coupons.notVerified')} · {o.source.name}
@@ -172,7 +171,6 @@ export default function MarketCoupons() {
           />
         )}
       </div>
-      <LocationSheet open={locOpen} onClose={() => setLocOpen(false)} t={t} location={location} setLocation={setLocation} />
     </div>
   );
 }

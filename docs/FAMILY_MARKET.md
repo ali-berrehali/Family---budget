@@ -2,6 +2,48 @@
 
 Deals, coupons, affiliate offers, rewards and property deals inside Family Budget.
 
+## Blocker fixes (30 Nov 2026, owner review)
+
+Branch `claude/project-thread-84h8ci`, on top of Phase 13. Nothing merged, published,
+tagged or applied. These supersede the matching notes elsewhere in this file.
+
+1. **Old Android WebViews no longer blank the app.** `t()` in `app/src/market/i18n.js`
+   fills variables with `split/join` instead of `String.prototype.replaceAll` (missing
+   before Chrome 85). Since Phase 10 the Home Market section ran it on app start, so the
+   whole app rendered nothing there (the Android emulator CI job failed from PR #20).
+2. **Market is English only (owner decision).** No Arabic strings, no language toggle,
+   no RTL / `dir` handling, US/USD only (the country/currency picker and the other
+   locations are gone). An old saved `marketLang: 'ar'` is ignored. This replaces the
+   Phase 02 EN+AR spec.
+3. **Migration (`supabase/market_offers.sql`, still NOT applied):**
+   - `mk_offers` is `VOLATILE`; as `STABLE` it failed on every call ("INSERT is not
+     allowed in a non-volatile function"). All counters go through `mk_limit()`;
+     the `market_offer_reads` table is gone. Closes O-5.
+   - New offers start **hidden** (column default and `mk_insert`); the owner approves.
+   - `mk_insert` ignores caller `verifiedAt` (always null), `fetchedAt` (server time)
+     and source (Curated).
+   - The admin RPCs need the **owner key**: `mk_insert(p_admin_key, p_offer)`,
+     `mk_admin_offers(p_admin_key)`, `mk_reports(p_admin_key)`,
+     `mk_set_hidden(p_admin_key, p_id, p_hidden)`. Without it they return
+     `{error:'not_allowed'}`. The owner sets it once in the SQL editor:
+     `select public.mk_set_admin_key('<random secret, 24+ characters>');` (only its
+     sha256 is stored; not callable by anon). Wrong keys: 20 per network per day.
+     The dashboard asks for the key, keeps it in memory for the visit only (never
+     saved), and sends it only to these RPCs.
+   - Tested on a throwaway Postgres 16: `supabase/tests/market_offers_test.sql`
+     (23 checks), now run in CI. Closes O-2 for syntax; still check in the Supabase
+     SQL editor when the owner applies it.
+   - **O-3 is reduced, not closed.** The functions are still executable by anon (the
+     app has no Supabase Auth, so PostgREST could not reach them otherwise), but they
+     do nothing without the owner key. The owner key is one shared secret, not a
+     login: whoever learns it can moderate until it is rotated with
+     `mk_set_admin_key`, and there are no per-person accounts or audit trail. The real
+     fix is still Supabase Auth with an owner login and authenticated-only grants.
+4. **CI:** the demo/tagged browser tests ran `node app/tests/...` after `cd app` and never
+   ran; they now run from the repo root. New CI steps: owner-dashboard test against a
+   mocked Supabase (`app/tests/market-admin-ui.cjs`, curated build) and the migration
+   test on the runner's Postgres.
+
 ## Rules the module follows
 - No fake data. Offers appear only from a configured, real source. Each offer needs a named source and the time
   its price was checked. Prices older than 24 hours are hidden. Expired offers are hidden. "Was" prices must be

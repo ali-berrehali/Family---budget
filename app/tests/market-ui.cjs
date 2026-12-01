@@ -159,7 +159,7 @@ const CATS = ['deals', 'discounts', 'coupons', 'flash', 'amazon', 'affiliate', '
   check('budget data unchanged by the market', JSON.stringify(await L.readStore(P, 'family_budget_db_v1')) === dbBefore);
   check('market adds no saved keys on the phone', (await P.evaluate(() => Object.keys(localStorage).sort().join())) === keysBefore);
 
-  // ---- Phase 2: new screens, language + RTL, location, preview gating, favorites ----
+  // ---- Phase 2: new screens, preview gating, favorites ----
   const demoOn = process.env.MARKET_DEMO === '1';
 
   await P.goto(L.BASE + '#/market/categories'); await P.waitForTimeout(350);
@@ -192,20 +192,16 @@ const CATS = ['deals', 'discounts', 'coupons', 'flash', 'amazon', 'affiliate', '
   await P.goto(L.BASE + '#/market/deal/nope'); await P.waitForTimeout(350);
   check('unknown deal id shows "not available", not a made-up deal', await P.locator('[data-testid=market-deal-missing]').isVisible());
 
-  // Language toggle switches the Market UI and the document direction.
-  await P.goto(L.BASE + '#/market'); await P.waitForTimeout(300);
-  await P.locator('[data-testid=market-lang-toggle]').click(); await P.waitForTimeout(300);
-  check('language toggle switches to Arabic RTL', (await P.evaluate(() => `${document.documentElement.dir}|${document.documentElement.lang}`)) === 'rtl|ar');
-  check('market title is Arabic after toggle', /سوق العائلة/.test(await P.locator('h1').first().innerText()));
-  await P.locator('[data-testid=market-lang-toggle]').click(); await P.waitForTimeout(300);
-  check('language toggle switches back to English LTR', (await P.evaluate(() => `${document.documentElement.dir}|${document.documentElement.lang}`)) === 'ltr|en');
-
-  // Location selector stores the choice in the existing per-phone prefs key.
-  await P.locator('[data-testid=market-location-button]').click(); await P.waitForTimeout(200);
-  check('location sheet opens', await P.locator('[data-testid=market-location-sheet]').isVisible());
-  await P.getByRole('button', { name: /United Arab Emirates/ }).click(); await P.waitForTimeout(300);
-  check('location button shows the chosen country', /AE/.test(await P.locator('[data-testid=market-location-button]').innerText()));
-  check('location choice is stored as a per-phone pref', (await P.evaluate(() => JSON.parse(localStorage.getItem('family_budget_device_v1') || '{}').marketLocation?.country)) === 'AE');
+  // English only (owner, 30 Nov 2026): no language toggle, no location picker, no RTL —
+  // even when an old phone still has marketLang 'ar' saved from an earlier build.
+  await P.evaluate(() => { const k = 'family_budget_device_v1'; const v = JSON.parse(localStorage.getItem(k) || '{}'); v.marketLang = 'ar'; v.marketLocation = { country: 'AE', currency: 'AED' }; localStorage.setItem(k, JSON.stringify(v)); });
+  await P.goto(L.BASE + '#/market'); await P.reload(); await P.waitForTimeout(400);
+  check('Market has no language toggle', (await P.locator('[data-testid=market-lang-toggle]').count()) === 0);
+  check('Market has no location picker', (await P.locator('[data-testid=market-location-button]').count()) === 0);
+  check('Market stays English left-to-right even with an old saved Arabic pref', (await P.evaluate(() => document.documentElement.dir)) !== 'rtl' && !/[\u0600-\u06FF]/.test(await P.locator('#root').innerText()));
+  await P.goto(L.BASE + '#/'); await P.waitForTimeout(400);
+  check('Home stays English left-to-right with the Market section', (await P.evaluate(() => document.documentElement.dir)) !== 'rtl' && !/[\u0600-\u06FF]/.test(await P.locator('#root').innerText()));
+  await P.evaluate(() => { const k = 'family_budget_device_v1'; const v = JSON.parse(localStorage.getItem(k) || '{}'); delete v.marketLang; delete v.marketLocation; localStorage.setItem(k, JSON.stringify(v)); });
 
   // ---- Phase 3: deals engine states — refresh, aria-live status, offline honesty ----
   await P.goto(L.BASE + '#/market'); await P.waitForTimeout(350);

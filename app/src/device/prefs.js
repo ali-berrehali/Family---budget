@@ -7,7 +7,7 @@ const listeners = new Set();
 let prefs = load();
 
 function load() {
-  try { return { theme: 'dark', design: 'classic', lock: null, marketLang: 'en', marketLocation: { country: 'US', currency: 'USD' }, ...(JSON.parse(localStorage.getItem(KEY)) || {}) }; } catch { return { theme: 'dark', design: 'classic', lock: null, marketLang: 'en', marketLocation: { country: 'US', currency: 'USD' } }; }
+  try { return { theme: 'dark', design: 'classic', lock: null, ...(JSON.parse(localStorage.getItem(KEY)) || {}) }; } catch { return { theme: 'dark', design: 'classic', lock: null }; }
 }
 export function getPrefs() { return prefs; }
 export function setPrefs(patch) {

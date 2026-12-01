@@ -11,23 +11,21 @@ import { Card, Empty } from '@/components/ui';
 import { MARKET_DEMO, CATEGORIES } from '@/market/config';
 import { demoOffers, demoDeal } from '@/market/demo';
 import { merchantsFromOffers, merchantOffers, groupMerchantOffersByCategory } from '@/market/merchants';
-import { useMarketScreen, MarketHeader, LocationSheet, Disclosure, OfferCard, DealDetails, MerchantCard, MerchantVerifiedBadge } from '@/market/ui';
+import { useMarketScreen, MarketHeader, Disclosure, OfferCard, DealDetails, MerchantCard, MerchantVerifiedBadge } from '@/market/ui';
 
 export default function MarketPreview() {
   const { id, name } = useParams();
-  const { lang, t, setLang, location, setLocation } = useMarketScreen();
-  const [locOpen, setLocOpen] = useState(false);
+  const { t } = useMarketScreen();
 
   if (!MARKET_DEMO) {
     return (
       <div className="mk-root">
-        <MarketHeader title={t('preview.title')} subtitle={t('preview.subtitle')} t={t} lang={lang} setLang={setLang} location={location} onLocation={() => setLocOpen(true)} />
+        <MarketHeader title={t('preview.title')} subtitle={t('preview.subtitle')} t={t} />
         <div className="px-4">
           <Card data-testid="market-preview-off">
             <Empty icon={FlaskConical} title={t('preview.off')} text={t('preview.offText')} />
           </Card>
         </div>
-        <LocationSheet open={locOpen} onClose={() => setLocOpen(false)} t={t} location={location} setLocation={setLocation} />
       </div>
     );
   }
@@ -43,7 +41,7 @@ export default function MarketPreview() {
     const groups = groupMerchantOffersByCategory(merchantOffers(offers, merchantName));
     return (
       <div className="mk-root">
-        <MarketHeader title={merchantName} subtitle={t('merchants.pageSubtitle')} t={t} lang={lang} setLang={setLang} location={location} onLocation={() => setLocOpen(true)} />
+        <MarketHeader title={merchantName} subtitle={t('merchants.pageSubtitle')} t={t} />
         <div className="px-4 space-y-5" data-testid="market-preview-merchant">
           <Card data-testid="preview-note" className="text-sm text-gray-300">{t('preview.note')}</Card>
           {entry ? (
@@ -51,7 +49,7 @@ export default function MarketPreview() {
               <Card className="mk-card space-y-2">
                 <div className="flex items-start justify-between gap-2">
                   <h2 className="text-lg font-bold leading-snug">{entry.merchant}</h2>
-                  <MerchantVerifiedBadge m={entry} t={t} lang={lang} />
+                  <MerchantVerifiedBadge m={entry} t={t} />
                 </div>
                 <p className="text-sm text-gray-400">
                   {t('merchants.offers', { count: entry.offerCount })}
@@ -63,7 +61,7 @@ export default function MarketPreview() {
                 <section key={g.category} aria-label={t(`section.${g.category}`)} data-testid="merchant-category-group">
                   <h2 className="text-base font-semibold mb-3">{t(`section.${g.category}`)}</h2>
                   <div className="space-y-3">
-                    {g.offers.map((o) => <OfferCard key={o.id} o={o} t={t} lang={lang} />)}
+                    {g.offers.map((o) => <OfferCard key={o.id} o={o} t={t} />)}
                   </div>
                 </section>
               ))}
@@ -75,7 +73,6 @@ export default function MarketPreview() {
           )}
           <Link to="/market/preview" className="block text-center text-sm text-accent py-2">{t('market.back')}</Link>
         </div>
-        <LocationSheet open={locOpen} onClose={() => setLocOpen(false)} t={t} location={location} setLocation={setLocation} />
       </div>
     );
   }
@@ -84,11 +81,11 @@ export default function MarketPreview() {
     const deal = demoDeal(id);
     return (
       <div className="mk-root">
-        <MarketHeader title={t('preview.title')} subtitle={t('preview.subtitle')} t={t} lang={lang} setLang={setLang} location={location} onLocation={() => setLocOpen(true)} />
+        <MarketHeader title={t('preview.title')} subtitle={t('preview.subtitle')} t={t} />
         <div className="px-4 space-y-3">
           <Card data-testid="preview-note" className="text-sm text-gray-300">{t('preview.note')}</Card>
           {deal ? (
-            <DealDetails o={deal} t={t} lang={lang} />
+            <DealDetails o={deal} t={t} />
           ) : (
             <Card data-testid="market-deal-missing">
               <Empty icon={FlaskConical} title={t('deal.notFound')} text={t('deal.notFoundText')} />
@@ -96,7 +93,6 @@ export default function MarketPreview() {
           )}
           <Link to="/market/preview" className="block text-center text-sm text-accent py-2">{t('market.back')}</Link>
         </div>
-        <LocationSheet open={locOpen} onClose={() => setLocOpen(false)} t={t} location={location} setLocation={setLocation} />
       </div>
     );
   }
@@ -104,7 +100,7 @@ export default function MarketPreview() {
   const merchants = merchantsFromOffers(offers);
   return (
     <div className="mk-root">
-      <MarketHeader title={t('preview.title')} subtitle={t('preview.subtitle')} t={t} lang={lang} setLang={setLang} location={location} onLocation={() => setLocOpen(true)} />
+      <MarketHeader title={t('preview.title')} subtitle={t('preview.subtitle')} t={t} />
       <div className="px-4 space-y-5" data-testid="market-preview">
         <Card data-testid="preview-note" className="text-sm text-gray-300">{t('preview.note')}</Card>
         {CATEGORIES.map((c) => {
@@ -116,7 +112,7 @@ export default function MarketPreview() {
               <div className="space-y-3">
                 {list.map((o) => (
                   <div key={o.id}>
-                    <OfferCard o={o} t={t} lang={lang} />
+                    <OfferCard o={o} t={t} />
                     <Link to={`/market/preview/${o.id}`} className="block text-center text-sm text-accent py-2" data-testid="demo-offer-link">
                       {t('deal.details')} — {o.title}
                     </Link>
@@ -135,7 +131,7 @@ export default function MarketPreview() {
                   key={m.merchant}
                   m={m}
                   t={t}
-                  lang={lang}
+                 
                   to={`/market/preview/merchant/${encodeURIComponent(m.merchant)}`}
                 />
               ))}
@@ -144,7 +140,6 @@ export default function MarketPreview() {
         )}
         <Disclosure t={t} />
       </div>
-      <LocationSheet open={locOpen} onClose={() => setLocOpen(false)} t={t} location={location} setLocation={setLocation} />
     </div>
   );
 }

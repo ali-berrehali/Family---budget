@@ -16,20 +16,20 @@ import { SOURCES } from '@/market/sources';
 import { AFFILIATE_NETWORKS, validTag, tagForNetwork } from '@/market/affiliate';
 import { validAmazonTag } from '@/market/offers';
 import { useMarketOffers, useDisabledSources } from '@/market/data';
-import { useMarketScreen, MarketHeader, MarketStatus, LocationSheet } from '@/market/ui';
+import { useMarketScreen, MarketHeader, MarketStatus } from '@/market/ui';
 import {
   SOURCE_STATUS_FIELD, curatedAdminEnabled, sourceHealth, aggregateStats,
   buildInsertOffer, validateInsertOffer, applyAdminAction, INSERT_CATEGORIES,
 } from '@/market/admin';
 import {
-  insertCuratedOffer, listAdminOffers, listReportedOffers, setOfferHidden,
+  insertCuratedOffer, listAdminOffers, listReportedOffers, setOfferHidden, OwnerKeyError,
 } from '@/market/curated';
 
-const fmtTime = (iso, lang) => (iso
-  ? new Date(iso).toLocaleString(lang === 'ar' ? 'ar' : 'en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+const fmtTime = (iso) => (iso
+  ? new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
   : '');
 
-function HealthLabel({ health, t, status, lang }) {
+function HealthLabel({ health, t, status }) {
   if (health === 'ok') return <span className="text-emerald-400">{t('admin.sourceEnabled')}</span>;
   if (health === 'disabled') return <span className="text-gray-400">{t('admin.sourceDisabled')}</span>;
   if (health === 'not-configured') return <span className="text-amber-400">{t('admin.sourceNotConfigured')}</span>;
@@ -39,7 +39,7 @@ function HealthLabel({ health, t, status, lang }) {
 }
 
 // Panel 1 — configured sources with status + per-phone enable/disable + manual refresh.
-function SourcesPanel({ t, lang, onRefresh, refreshing }) {
+function SourcesPanel({ t, onRefresh, refreshing }) {
   const { disabled, isDisabled, toggle } = useDisabledSources();
   const prefs = usePrefs();
   const statuses = (prefs[SOURCE_STATUS_FIELD] && typeof prefs[SOURCE_STATUS_FIELD] === 'object')
@@ -58,12 +58,12 @@ function SourcesPanel({ t, lang, onRefresh, refreshing }) {
             <Card key={s.id} className="space-y-1">
               <div className="flex items-center justify-between gap-2">
                 <p className="font-medium capitalize">{s.id}</p>
-                <HealthLabel health={health} t={t} status={status} lang={lang} />
+                <HealthLabel health={health} t={t} status={status} />
               </div>
               {configured ? (
                 <>
                   <p className="text-xs text-gray-400">
-                    {status?.at ? t('admin.sourceLastChecked', { time: fmtTime(status.at, lang) }) : t('admin.sourceNeverChecked')}
+                    {status?.at ? t('admin.sourceLastChecked', { time: fmtTime(status.at) }) : t('admin.sourceNeverChecked')}
                     {status?.ok ? ` · ${t('admin.sourceOffers', { count: status.offers || 0 })}` : ''}
                   </p>
                   {!status?.ok && status?.error ? (
@@ -96,7 +96,7 @@ function SourcesPanel({ t, lang, onRefresh, refreshing }) {
 }
 
 // Panel 5 — live stats from the engine diagnostics + source statuses + cache.
-function StatsPanel({ t, lang, offers, hidden, lastCheckedAt }) {
+function StatsPanel({ t, offers, hidden, lastCheckedAt }) {
   const prefs = usePrefs();
   const statuses = (prefs[SOURCE_STATUS_FIELD] && typeof prefs[SOURCE_STATUS_FIELD] === 'object')
     ? prefs[SOURCE_STATUS_FIELD] : {};
@@ -112,7 +112,7 @@ function StatsPanel({ t, lang, offers, hidden, lastCheckedAt }) {
       <SectionTitle>{t('admin.stats')}</SectionTitle>
       <Card className="space-y-2 text-sm">
         <div className="flex justify-between"><span className="text-gray-400">{t('admin.liveOffers')}</span><strong data-testid="admin-live-count">{stats.live}</strong></div>
-        <div className="flex justify-between"><span className="text-gray-400">{t('admin.lastRefresh')}</span><span>{lastCheckedAt ? fmtTime(lastCheckedAt, lang) : t('admin.never')}</span></div>
+        <div className="flex justify-between"><span className="text-gray-400">{t('admin.lastRefresh')}</span><span>{lastCheckedAt ? fmtTime(lastCheckedAt) : t('admin.never')}</span></div>
         <div className="flex justify-between"><span className="text-gray-400">{t('admin.cacheAge')}</span><span>{ageText}</span></div>
         <p className="font-medium pt-1">{t('admin.hiddenReasons')}</p>
         <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
@@ -174,28 +174,78 @@ function SettingsPanel({ t }) {
 
 // Shared list loader for the curated / reports panels: honest "not configured" when the
 // adapter is off, loading / error / empty states otherwise. No fake data anywhere.
-function useAdminList(loader) {
+// Every admin call needs the owner key; without one nothing is requested.
+function useAdminList(loader, adminKey, onKeyRejected) {
   const [state, setState] = useState({ loading: true, error: false, items: [] });
   const [tick, setTick] = useState(0);
   const reload = useCallback(() => setTick((x) => x + 1), []);
   useEffect(() => {
     let alive = true;
-    if (!curatedAdminEnabled()) {
+    if (!curatedAdminEnabled() || !adminKey) {
       setState({ loading: false, error: false, items: [] });
       return undefined;
     }
     setState((s) => ({ ...s, loading: true, error: false }));
-    loader()
+    loader({ adminKey })
       .then((items) => { if (alive) setState({ loading: false, error: false, items }); })
-      .catch(() => { if (alive) setState({ loading: false, error: true, items: [] }); });
+      .catch((e) => {
+        if (e instanceof OwnerKeyError) onKeyRejected();
+        if (alive) setState({ loading: false, error: true, items: [] });
+      });
     return () => { alive = false; };
-  }, [loader, tick]);
+  }, [loader, tick, adminKey, onKeyRejected]);
   return { ...state, reload };
 }
 
+// Owner key (blocker fix, 30 Nov 2026): the admin RPCs refuse the public app key. The
+// owner types the key the database was given with mk_set_admin_key(). It is kept in
+// memory for this visit only — never saved on the phone — and sent only to the admin
+// RPCs over HTTPS. It is not a login (no accounts); see docs/MARKET_QA_SECURITY.md.
+function OwnerKeyPanel({ t, adminKey, setAdminKey, rejected }) {
+  const [value, setValue] = useState('');
+  if (!curatedAdminEnabled()) return null;
+  if (adminKey) {
+    return (
+      <Card className="flex items-center justify-between gap-2 text-sm" data-testid="admin-owner-key-set">
+        <span>{t('admin.ownerKeySet')}</span>
+        <Button variant="soft" onClick={() => setAdminKey('')}>{t('admin.ownerKeyLock')}</Button>
+      </Card>
+    );
+  }
+  return (
+    <Card data-testid="admin-owner-key">
+      <form
+        className="space-y-2"
+        onSubmit={(e) => { e.preventDefault(); const k = value.trim(); if (k) { setAdminKey(k); setValue(''); } }}
+      >
+        <label htmlFor="mk-owner-key" className="block text-sm font-medium">{t('admin.ownerKey')}</label>
+        <input
+          id="mk-owner-key"
+          type="password"
+          autoComplete="off"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          className="w-full rounded-xl border border-line bg-card px-3 py-2 text-sm"
+        />
+        <p className="text-xs text-gray-400">{t('admin.ownerKeyHint')}</p>
+        {rejected ? <p role="status" aria-live="polite" className="text-sm text-rose-400">{t('admin.ownerKeyRejected')}</p> : null}
+        <Button type="submit">{t('admin.ownerKeyUnlock')}</Button>
+      </form>
+    </Card>
+  );
+}
+
+function NeedsOwnerKey({ t, testid }) {
+  return (
+    <Card data-testid={testid}>
+      <Empty icon={Shield} title={t('admin.ownerKeyNeeded')} text="" />
+    </Card>
+  );
+}
+
 // Panel 2 — curated offers (approve / hide) + owner insert form.
-function CuratedPanel({ t, lang }) {
-  const { loading, error, items, reload } = useAdminList(listAdminOffers);
+function CuratedPanel({ t, adminKey, onKeyRejected }) {
+  const { loading, error, items, reload } = useAdminList(listAdminOffers, adminKey, onKeyRejected);
   const [list, setList] = useState(items);
   const [actionError, setActionError] = useState('');
   useEffect(() => { setList(items); }, [items]);
@@ -204,9 +254,10 @@ function CuratedPanel({ t, lang }) {
     const prev = list;
     setList(applyAdminAction(list, id, action));
     try {
-      await setOfferHidden(id, action === 'hide');
-    } catch {
+      await setOfferHidden(id, action === 'hide', { adminKey });
+    } catch (e) {
       setList(prev);
+      if (e instanceof OwnerKeyError) onKeyRejected();
       setActionError(t('admin.actionFailed'));
     }
   };
@@ -217,6 +268,14 @@ function CuratedPanel({ t, lang }) {
         <Card data-testid="admin-curated-not-configured">
           <Empty icon={Shield} title={t('admin.curatedNotConfigured')} text={t('admin.curatedNotConfiguredText')} />
         </Card>
+      </section>
+    );
+  }
+  if (!adminKey) {
+    return (
+      <section aria-label={t('admin.curated')} data-testid="admin-curated">
+        <SectionTitle>{t('admin.curated')}</SectionTitle>
+        <NeedsOwnerKey t={t} testid="admin-curated-needs-key" />
       </section>
     );
   }
@@ -252,14 +311,14 @@ function CuratedPanel({ t, lang }) {
           <Empty icon={Shield} title={t('admin.curatedEmpty')} text="" />
         </Card>
       )}
-      <InsertForm t={t} lang={lang} onAdded={reload} />
+      <InsertForm t={t} onAdded={reload} adminKey={adminKey} onKeyRejected={onKeyRejected} />
     </section>
   );
 }
 
 // Panel 4 — reported offers for review (hide / show again).
-function ReportsPanel({ t }) {
-  const { loading, error, items, reload } = useAdminList(listReportedOffers);
+function ReportsPanel({ t, adminKey, onKeyRejected }) {
+  const { loading, error, items, reload } = useAdminList(listReportedOffers, adminKey, onKeyRejected);
   const [list, setList] = useState(items);
   const [actionError, setActionError] = useState('');
   useEffect(() => { setList(items); }, [items]);
@@ -268,9 +327,10 @@ function ReportsPanel({ t }) {
     const prev = list;
     setList(applyAdminAction(list, id, action));
     try {
-      await setOfferHidden(id, action === 'hide');
-    } catch {
+      await setOfferHidden(id, action === 'hide', { adminKey });
+    } catch (e) {
       setList(prev);
+      if (e instanceof OwnerKeyError) onKeyRejected();
       setActionError(t('admin.actionFailed'));
     }
   };
@@ -281,6 +341,14 @@ function ReportsPanel({ t }) {
         <Card data-testid="admin-reports-not-configured">
           <Empty icon={Shield} title={t('admin.reportsNotConfigured')} text={t('admin.reportsNotConfiguredText')} />
         </Card>
+      </section>
+    );
+  }
+  if (!adminKey) {
+    return (
+      <section aria-label={t('admin.reports')} data-testid="admin-reports">
+        <SectionTitle>{t('admin.reports')}</SectionTitle>
+        <NeedsOwnerKey t={t} testid="admin-reports-needs-key" />
       </section>
     );
   }
@@ -325,14 +393,14 @@ function ReportsPanel({ t }) {
 
 // Owner insert form (Phase 3: "the owner inserts directly until Phase 11" — this is
 // the managed insert path). Validated with the same engine rules as every offer;
-// the database CHECK constraints are the second gate. FetchedAt is now (the owner
-// just checked the price); the source is always the curated source.
+// the database CHECK constraints are the second gate. The server stores the offer
+// hidden, with its own time and the curated source; the owner approves it above.
 const EMPTY_FORM = {
   title: '', merchant: '', category: 'deals', url: '', price: '', listPrice: '',
   expiresAt: '', code: '', rewardType: 'points', rewardValue: '', area: '', image: '',
 };
 
-function InsertForm({ t, lang, onAdded }) {
+function InsertForm({ t, onAdded, adminKey, onKeyRejected }) {
   const [form, setForm] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState([]);
   const [notice, setNotice] = useState('');
@@ -347,11 +415,12 @@ function InsertForm({ t, lang, onAdded }) {
     if (!v.ok) { setErrors(v.errors); return; }
     setBusy(true);
     try {
-      await insertCuratedOffer(offer);
+      await insertCuratedOffer(offer, { adminKey });
       setForm(EMPTY_FORM);
       setNotice(t('admin.insertAdded'));
       onAdded();
-    } catch {
+    } catch (err) {
+      if (err instanceof OwnerKeyError) onKeyRejected();
       setErrors([t('admin.insertFailed')]);
     } finally {
       setBusy(false);
@@ -443,22 +512,25 @@ function InsertForm({ t, lang, onAdded }) {
 }
 
 export default function MarketAdmin() {
-  const { lang, t, setLang, location, setLocation } = useMarketScreen();
-  const [locOpen, setLocOpen] = useState(false);
+  const { t } = useMarketScreen();
   const { loading, offers, hidden, status, lastCheckedAt, refreshing, refresh } = useMarketOffers({});
+  const [adminKey, setAdminKeyState] = useState('');
+  const [keyRejected, setKeyRejected] = useState(false);
+  const setAdminKey = useCallback((k) => { setKeyRejected(false); setAdminKeyState(k); }, []);
+  const onKeyRejected = useCallback(() => { setAdminKeyState(''); setKeyRejected(true); }, []);
   return (
     <div className="mk-root">
-      <MarketHeader title={t('admin.title')} subtitle={t('admin.subtitle')} t={t} lang={lang} setLang={setLang} location={location} onLocation={() => setLocOpen(true)} />
-      <LocationSheet open={locOpen} onClose={() => setLocOpen(false)} t={t} location={location} setLocation={setLocation} />
+      <MarketHeader title={t('admin.title')} subtitle={t('admin.subtitle')} t={t} />
       <div className="px-4 space-y-5 pb-6" data-testid="market-admin">
         <Card className="text-sm text-gray-300">
           <p>{t('admin.localNote')}</p>
         </Card>
-        <MarketStatus status={status} lastCheckedAt={lastCheckedAt} refreshing={refreshing || loading} onRefresh={refresh} t={t} lang={lang} />
-        <SourcesPanel t={t} lang={lang} onRefresh={refresh} refreshing={refreshing} />
-        <StatsPanel t={t} lang={lang} offers={offers} hidden={hidden} lastCheckedAt={lastCheckedAt} />
-        <CuratedPanel t={t} lang={lang} />
-        <ReportsPanel t={t} />
+        <MarketStatus status={status} lastCheckedAt={lastCheckedAt} refreshing={refreshing || loading} onRefresh={refresh} t={t} />
+        <SourcesPanel t={t} onRefresh={refresh} refreshing={refreshing} />
+        <StatsPanel t={t} offers={offers} hidden={hidden} lastCheckedAt={lastCheckedAt} />
+        <OwnerKeyPanel t={t} adminKey={adminKey} setAdminKey={setAdminKey} rejected={keyRejected} />
+        <CuratedPanel t={t} adminKey={adminKey} onKeyRejected={onKeyRejected} />
+        <ReportsPanel t={t} adminKey={adminKey} onKeyRejected={onKeyRejected} />
         <SettingsPanel t={t} />
       </div>
     </div>

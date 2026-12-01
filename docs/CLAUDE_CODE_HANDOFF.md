@@ -12,6 +12,11 @@ feature branch per phase, one PR per phase. **Nothing has been merged to `main`.
 Nothing has been published or tagged. The migration has NOT been applied.**
 Merging / publishing is the owner's decision — do NOT merge anything yourself.
 
+## Update 30 Nov 2026
+
+The owner's review found four merge blockers; they are fixed on `claude/project-thread-84h8ci`
+(see "Blocker fixes" at the top of `docs/MARKET_RELEASE.md`). Market is now English only.
+
 ## The roadmap and where it stands
 
 | Phase | What | Branch | PR | Status |
