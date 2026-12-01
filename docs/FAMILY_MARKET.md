@@ -59,6 +59,65 @@ Design system + all Market screens, no new data sources, no backend changes.
   saved keys, no outside requests). CI also builds a demo preview and runs `market-ui` against it
   (`MARKET_DEMO=1`, port 4174).
 
+## Phase 3 — Deals Engine (done, not merged)
+
+The engine feeds every Market page with real offers, from ingestion to display. It invents
+nothing: with no source configured the market stays honestly empty, and a failing source never
+breaks the others or the app.
+
+**Pipeline** (`app/src/market/engine.js`, pure functions, no React/storage/network):
+ingest → validate (Phase 1 `offers.js` rules, unchanged) → display (stale price hidden, offer
+kept) → dedupe → rank → show. `runEngine` returns `{ offers, hidden }` where `hidden` counts
+why offers never reached the screen — `{ invalid, expired, stalePrice, duplicate, total }`,
+diagnostics only, no user data. A stale-priced offer is shown without a price, so it is counted
+in `stalePrice` but not in `total`.
+
+**Dedupe:** identity is merchant + normalized URL (lowercased, trailing slash stripped, tracking
+parameters `tag`, `utm_*`, `fbclid`, `gclid`, `msclkid`, `ref`, `ref_*` removed, other parameters
+sorted). Winner: freshest price check, then biggest verified discount, then ending soonest,
+then lowest id.
+
+**Ranking:** one deterministic order for both ranked sections — biggest verified discount first,
+then freshest price check, then ending soonest (no end date sorts last), then id. "Today's Best
+Deals" is that order over the deals category; "Hot Deals" is the same order over verified
+discounts of at least 20% (`HOT_MIN_PCT`).
+
+**Cache + refresh** (`app/src/market/data.js`): per-phone cache with a 24h TTL (matches
+`PRICE_MAX_AGE_HOURS`), kept inside the existing `family_budget_device_v1` prefs key
+(`marketCache` field — no new saved keys), at most 8 categories / 100 offers each.
+Stale-while-revalidate: saved deals show immediately (re-run through the engine so expired ones
+hide), a background fetch refreshes them, and a failed fetch never clears the saved deals.
+When nothing is configured, nothing is cached — the market never shows a fabricated
+"last checked" time for a check that never happened. A configured source returning zero
+offers is real data and is cached.
+Every screen has a manual refresh button and shows the last-checked time; offline, the saved
+deals stay on screen with a clearly shown "last checked" time. With nothing configured and
+nothing saved, the market never shows a misleading offline banner — the state is "empty".
+
+**Deal lifecycle:** ingest → validate → display → expire (automatic hiding on expiry or stale
+price), with the hidden-reason counter above.
+
+**Curated deals** (`app/src/market/curated.js`, `supabase/market_offers.sql`): the adapter reads
+owner-curated offers through the `mk_offers` RPC (same POST pattern as family sync) and joins
+`SOURCES`, but it is OFF by default (`MK_CURATED_ENABLED`, flipped only with
+`VITE_MK_CURATED=1`). The migration follows the `rental_listings.sql` pattern (RLS-closed
+tables, no direct policies, security-definer functions, `mk_caller()` network hash,
+`mk_public()` offer shape, `mk_offers()` read — live, non-hidden, newest first, limit ≤ 100,
+500 reads per network per day — and `mk_report()`, 3 reports hide). It is **read-only in Phase 3:
+there is no insert RPC** — the owner inserts offers directly in Supabase until the admin phase
+(Phase 11). **The migration is NOT applied to the live project; applying it needs the owner's
+explicit approval.** No secrets or keys were added.
+
+**States on every Market screen:** loading skeleton, honest empty state, source-error state
+(message + retry), offline state. Status updates are announced to screen readers (`role="status"`,
+aria-live polite) and every button has a clear label.
+
+**Tests:** `app/tests/market-engine.mjs` (55 checks: ingest, filter, rank, cache, expiry, curated
+adapter with a fake rpc, display-state decisions) and new checks in `app/tests/market-ui.cjs`
+(refresh control, aria-live status, offline-with-no-sources honesty); `market-offers.mjs`
+updated for the curated source (no source configured, not "no sources"). CI runs
+`market-engine` alongside the other market suites.
+
 ## Files
 | File | Purpose |
 | --- | --- |
@@ -94,7 +153,11 @@ No user data is involved, so nothing to migrate back.
 ## Phases (owner's roadmap, as sent — no Phase 09 was listed)
 1. Project Audit (done, PR #8): module, screens, honest empty states, rules, tests. No network, no backend.
 2. UI/UX Design (this work, not merged): design system, all screens, EN/AR + RTL, demo preview.
-3. Deals Engine.
+3. Deals Engine (done, not merged): ingestion pipeline with per-source isolation, validation +
+   lifecycle + hidden-reason counters, dedupe + ranking (biggest discount, freshest check,
+   ending soonest; Hot ≥ 20%), 24h per-phone cache with stale-while-revalidate + manual refresh
+   + offline "last checked", curated Supabase adapter (`mk_offers`, migration NOT applied —
+   needs owner approval), states + aria-live on every screen, engine unit tests + UI tests.
 4. Coupons Engine.
 5. Amazon Associates.
 6. Affiliate Engine (multi-partner).

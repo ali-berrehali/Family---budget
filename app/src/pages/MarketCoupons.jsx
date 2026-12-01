@@ -6,19 +6,19 @@ import { Card } from '@/components/ui';
 import { useMarketOffers } from '@/market/data';
 import {
   useMarketScreen, MarketHeader, LocationSheet, Disclosure,
-  OfferCard, OfferSkeletonList, MarketEmpty,
+  OfferCard, OfferSkeletonList, MarketEmpty, MarketStatus,
 } from '@/market/ui';
 
 export default function MarketCoupons() {
   const { lang, t, setLang, location, setLocation } = useMarketScreen();
   const [locOpen, setLocOpen] = useState(false);
-  const [tick, setTick] = useState(0);
-  const { loading, offers, failed } = useMarketOffers({ category: 'coupons', reload: tick });
+  const { loading, offers, failed, status, lastCheckedAt, refreshing, refresh } = useMarketOffers({ category: 'coupons' });
   return (
     <div className="mk-root">
       <MarketHeader title={t('coupons.title')} subtitle={t('coupons.subtitle')} t={t} lang={lang} setLang={setLang} location={location} onLocation={() => setLocOpen(true)} />
       <div className="px-4 space-y-3">
         <Disclosure t={t} compact />
+        <MarketStatus status={status} lastCheckedAt={lastCheckedAt} refreshing={refreshing} onRefresh={refresh} t={t} lang={lang} />
         {loading ? (
           <OfferSkeletonList count={3} />
         ) : offers.length ? (
@@ -42,7 +42,8 @@ export default function MarketCoupons() {
             title={t('states.empty')}
             text={failed > 0 ? undefined : t('coupons.empty')}
             failed={failed > 0}
-            onRetry={() => setTick((x) => x + 1)}
+            offline={status === 'offline'}
+            onRetry={refresh}
           />
         )}
       </div>

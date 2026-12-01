@@ -6,7 +6,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  Globe, MapPin, Search, Heart, Copy, Clock, ExternalLink, Info, ChevronRight,
+  Globe, MapPin, Search, Heart, Copy, Clock, ExternalLink, Info, ChevronRight, RefreshCw, WifiOff,
   Tv, CookingPot, Laptop, Armchair, Baby, Sparkles, Shirt, Dumbbell, Plane, Building2,
   ShoppingBag, FlaskConical,
 } from 'lucide-react';
@@ -17,6 +17,7 @@ import { getPrefs, setPrefs, usePrefs } from '@/device/prefs';
 import { AFFILIATE, LOCATIONS, locationByCountry } from './config';
 import { marketLang, marketDir, t as translate } from './i18n';
 import { earnsCommission, outboundUrl } from './offers';
+import { hotDeals, rankOffers } from './engine';
 import { useMarketOffers } from './data';
 import { isFavorite, toggleFavorite, useFavorites } from './favorites';
 
@@ -207,8 +208,48 @@ export function OfferSkeletonList({ count = 3 }) {
   return <div className="space-y-3">{Array.from({ length: count }, (_, i) => <OfferSkeleton key={i} />)}</div>;
 }
 
+// Status row for a Market screen (Phase 3 engine): manual refresh + last-checked time +
+// offline / error / stale note. The note lives in a role="status" region (aria-live polite)
+// so screen readers announce updates. One row per screen, never per section; `compact`
+// renders nothing while everything is fine (used inside home sections).
+export function MarketStatus({ status, lastCheckedAt, refreshing, onRefresh, t, lang, compact }) {
+  const when = (iso) => (iso ? new Date(iso).toLocaleString(lang === 'ar' ? 'ar' : 'en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '');
+  const note =
+    refreshing ? t('engine.refreshing') :
+    status === 'offline' ? (lastCheckedAt ? t('engine.offlineText', { time: when(lastCheckedAt) }) : t('engine.offlineEmpty')) :
+    status === 'error' ? t('states.error') :
+    status === 'stale' ? t('engine.staleNote') :
+    lastCheckedAt ? t('engine.lastChecked', { time: when(lastCheckedAt) }) : '';
+  if (compact && !refreshing && status !== 'offline' && status !== 'error' && status !== 'stale') return null;
+  return (
+    <div className="mk-status" data-testid="market-status">
+      <button
+        type="button"
+        onClick={onRefresh}
+        className="flex items-center gap-1.5 rounded-full border border-line bg-card px-3 py-1.5 text-sm shrink-0"
+        aria-label={t('engine.refresh')}
+        data-testid="market-refresh"
+      >
+        <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
+        {t('engine.refresh')}
+      </button>
+      <span role="status" aria-live="polite" className="text-xs text-gray-400 min-w-0">
+        {status === 'offline' ? <WifiOff className="w-3.5 h-3.5 inline-block me-1" aria-hidden="true" /> : null}
+        {note}
+      </span>
+    </div>
+  );
+}
+
 // Honest empty state for a section with no configured source (or a failed source + retry).
-export function MarketEmpty({ icon, title, text, failed, onRetry, t }) {
+export function MarketEmpty({ icon, title, text, failed, offline, onRetry, t }) {
+  if (offline) {
+    return (
+      <Card data-testid="market-offline">
+        <Empty icon={icon} title={t('engine.offline')} text={t('engine.offlineEmpty')} action={<Button variant="soft" onClick={onRetry}>{t('states.retry')}</Button>} />
+      </Card>
+    );
+  }
   if (failed) {
     return (
       <Card data-testid="market-error">
@@ -224,16 +265,17 @@ export function MarketEmpty({ icon, title, text, failed, onRetry, t }) {
 }
 
 // One home section: title + up to 3 offers (or skeleton / honest empty state) + See all link.
-// sort: 'new' (newest first) or 'hot' (biggest discount first).
-export function SectionPreview({ categoryId, title, icon: Icon, t, lang, to, limit = 3, sort = 'new' }) {
+// sort: 'ranked' (engine order: biggest discount, freshest check, ending soonest) or 'hot'
+// (verified discounts of at least 20%, same order). reloadKey lets the home refresh all
+// sections at once; the local tick retries just this section.
+export function SectionPreview({ categoryId, title, icon: Icon, t, lang, to, limit = 3, sort = 'ranked', reloadKey = 0 }) {
   const [tick, setTick] = useState(0);
-  const { loading, offers, failed } = useMarketOffers({ category: categoryId, reload: tick });
-  const shown = sort === 'hot'
-    ? [...offers].sort((a, b) => (b.pctOff || 0) - (a.pctOff || 0)).slice(0, limit)
-    : offers.slice(0, limit);
+  const { loading, offers, failed, status, lastCheckedAt, refreshing, refresh } = useMarketOffers({ category: categoryId, reload: tick + reloadKey });
+  const shown = sort === 'hot' ? hotDeals(offers, limit) : rankOffers(offers).slice(0, limit);
   return (
     <section aria-label={title}>
       <SectionTitle action={<Link to={to} className="text-sm text-accent flex items-center gap-0.5">{t('market.seeAll')} <ChevronRight className="w-4 h-4" aria-hidden="true" /></Link>}>{title}</SectionTitle>
+      <MarketStatus status={status} lastCheckedAt={lastCheckedAt} refreshing={refreshing} onRefresh={refresh} t={t} lang={lang} compact />
       {loading ? (
         <OfferSkeletonList count={2} />
       ) : offers.length ? (
@@ -241,7 +283,7 @@ export function SectionPreview({ categoryId, title, icon: Icon, t, lang, to, lim
           {shown.map((o) => <OfferCard key={o.id} o={o} t={t} lang={lang} />)}
         </div>
       ) : (
-        <MarketEmpty icon={Icon} t={t} failed={failed > 0} onRetry={() => setTick((x) => x + 1)} />
+        <MarketEmpty icon={Icon} t={t} failed={failed > 0} offline={status === 'offline'} onRetry={() => setTick((x) => x + 1)} />
       )}
     </section>
   );

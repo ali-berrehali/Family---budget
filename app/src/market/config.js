@@ -11,6 +11,11 @@ export const MARKET_ENABLED = true;
 // Demo data never appears on real routes (see src/market/demo.js).
 export const MARKET_DEMO = import.meta.env?.VITE_MARKET_DEMO === '1';
 
+// Curated-deals switch (Phase 3). Default off. Flip on ONLY after the owner applies
+// supabase/market_offers.sql to the live Supabase project AND approves it explicitly —
+// see docs/FAMILY_MARKET.md, Phase 3. While off, the curated source makes no request.
+export const MK_CURATED_ENABLED = import.meta.env?.VITE_MK_CURATED === '1';
+
 // Product browse taxonomy (Phase 2). These are product categories for browsing, separate from the
 // nine market sections above — the sections are deal sources, these are what you shop for.
 export const PRODUCT_CATEGORIES = Object.freeze([

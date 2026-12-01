@@ -49,6 +49,7 @@ jobs:
           run smoke-routes node app/tests/smoke-routes.cjs
           run market-offers node app/tests/market-offers.mjs
           run market-design node app/tests/market-design.mjs
+          run market-engine node app/tests/market-engine.mjs
           run market-ui node app/tests/market-ui.cjs
           run router-redirect node app/tests/router-redirect.cjs
           run encryption-web node app/tests/encryption-web.cjs

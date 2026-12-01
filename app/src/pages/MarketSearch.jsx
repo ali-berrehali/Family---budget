@@ -11,7 +11,7 @@ import { CATEGORIES, PRODUCT_CATEGORIES, LOCATIONS, locationByCountry } from '@/
 import { useMarketOffers, filterOffers, merchantsOf } from '@/market/data';
 import {
   useMarketScreen, MarketHeader, MarketSearchBar, LocationSheet, Disclosure,
-  OfferCard, OfferSkeletonList,
+  OfferCard, OfferSkeletonList, MarketStatus,
 } from '@/market/ui';
 
 export default function MarketSearch() {
@@ -26,7 +26,7 @@ export default function MarketSearch() {
   const [maxPrice, setMaxPrice] = useState('');
   const [merchant, setMerchant] = useState('');
   const q = params.get('q') || '';
-  const { loading, offers, failed } = useMarketOffers({});
+  const { loading, offers, failed, status, lastCheckedAt, refreshing, refresh } = useMarketOffers({});
 
   const results = useMemo(() => filterOffers(offers, {
     q,
@@ -120,11 +120,13 @@ export default function MarketSearch() {
           </Card>
         )}
 
+        <MarketStatus status={status} lastCheckedAt={lastCheckedAt} refreshing={refreshing} onRefresh={refresh} t={t} lang={lang} />
+
         {loading ? (
           <OfferSkeletonList count={3} />
         ) : failed > 0 && offers.length === 0 ? (
           <Card data-testid="market-error">
-            <Empty icon={SearchIcon} title={t('states.error')} text="" />
+            <Empty icon={SearchIcon} title={status === 'offline' ? t('engine.offline') : t('states.error')} text={status === 'offline' ? t('engine.offlineEmpty') : ''} action={<button type="button" onClick={refresh} className="rounded-xl px-4 py-3 font-semibold bg-accent/15 text-accent">{t('states.retry')}</button>} />
           </Card>
         ) : results.length ? (
           <div className="space-y-3">
