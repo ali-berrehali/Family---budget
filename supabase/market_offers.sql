@@ -112,15 +112,23 @@ revoke all on public.market_offers from anon, authenticated;
 revoke all on public.market_offer_reports from anon, authenticated;
 revoke all on public.market_offer_limits from anon, authenticated;
 
--- Hash of the caller's network address (never stored in plain form). The LAST
--- X-Forwarded-For entry is used, not the first (Phase 12): the first entry is
--- client-supplied and trivially spoofable, while the gateway appends the real
--- client address last. This is best-effort rate-limit identity only — it is not
--- authentication (see the admin-path note below).
+-- Hash of the caller's network address (never stored in plain form). Same order as
+-- rl_caller() in security_hardening.sql, which is live on the project:
+--   1. cf-connecting-ip: set by Cloudflare in front of Supabase to the real client
+--      address; a client cannot fake it.
+--   2. x-real-ip, then the first X-Forwarded-For entry: fallbacks only.
+-- (Fixed 1 Dec 2026, post-merge review O-2.) The previous version used the LAST
+-- X-Forwarded-For entry. Behind Supabase's gateway that hop can be a shared proxy
+-- address, which would put every user in one bucket: 500 feed reads a day would stop
+-- deals for everyone, and 20 wrong owner keys from anywhere would lock the owner out.
+-- This is best-effort rate-limit identity only, not authentication (see the
+-- admin-path note below).
 create or replace function public.mk_caller() returns text
 language sql stable set search_path = '' as $$
   select encode(sha256(convert_to(coalesce(
-    nullif(trim(regexp_replace(current_setting('request.headers', true)::json->>'x-forwarded-for', '^.*,', '')), ''),
+    nullif(trim(current_setting('request.headers', true)::json->>'cf-connecting-ip'), ''),
+    nullif(trim(current_setting('request.headers', true)::json->>'x-real-ip'), ''),
+    nullif(trim(split_part(current_setting('request.headers', true)::json->>'x-forwarded-for', ',', 1)), ''),
     'unknown') || ':mk', 'UTF8')), 'hex');
 $$;
 
