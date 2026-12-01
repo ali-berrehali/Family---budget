@@ -16,6 +16,7 @@ import { createPageUrl, todayISO } from '@/utils';
 import { useSyncStatus } from '@/sync/sync';
 import { BillIcon, CategoryIcon, IconTile } from '@/components/icons';
 import { MARKET_ENABLED } from '@/market/config';
+import { HomeMarketSection } from '@/market/ui';
 
 export default function Home() {
   const db = useDB();
@@ -144,6 +145,11 @@ export default function Home() {
           </div>
         </section>
       ))}
+
+      {/* Market deals on Home (Phase 10): the engine's top live deals, surfaced here
+          only, with a "See all" link to #/market. Honest empty state when there are
+          no offers — never fake ones. */}
+      {MARKET_ENABLED && <HomeMarketSection />}
 
       {!started.done && (
         <Card data-testid="get-started">

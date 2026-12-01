@@ -8,7 +8,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   Globe, MapPin, Search, Heart, Copy, Clock, ExternalLink, Info, ChevronRight, RefreshCw, WifiOff,
   Tv, CookingPot, Laptop, Armchair, Baby, Sparkles, Shirt, Dumbbell, Plane, Building2, Store,
-  ShoppingBag, FlaskConical, BadgeCheck, Check, Ticket, Gift,
+  ShoppingBag, FlaskConical, BadgeCheck, Check, Ticket, Gift, Share2,
 } from 'lucide-react';
 import { PageHeader, Card, Empty, Button, Chip, Sheet, SectionTitle } from '@/components/ui';
 import { IconTile } from '@/components/icons';
@@ -23,6 +23,7 @@ import { couponStatus, isExpiringSoon, copyCouponCode, expiringFavorites } from 
 import { rewardProgress, isRewardExpiringSoon } from './rewards';
 import { useMarketOffers, useUsedCoupons, useClaimedRewards } from './data';
 import { isFavorite, toggleFavorite, useFavorites } from './favorites';
+import { dealLink, previewDealLink, shareOffer } from './share';
 
 // Per-screen hook: translated strings + document direction while on a Market screen.
 // Restores the previous dir/lang when the screen unmounts (leaving Market).
@@ -489,6 +490,40 @@ export function OfferCard({ o, t, lang }) {
   );
 }
 
+// Share an offer (Phase 10): Web Share API when present, copy-link fallback when
+// absent. The shared link is the internal Market link only — no tracking, no new
+// external previews. Demo offers share their preview link (their real deal link
+// would open a "not available" page). The result is shown on the button and
+// announced to screen readers (role="status", aria-live polite).
+export function ShareOfferButton({ o, t }) {
+  const [state, setState] = useState('idle'); // idle | shared | copied | failed
+  const url = o.demo ? previewDealLink(o.id) : dealLink(o.id);
+  const onShare = async () => {
+    setState(await shareOffer({ title: o.title, text: o.title, url }));
+  };
+  const label =
+    state === 'shared' ? t('share.shared') :
+    state === 'copied' ? t('share.copied') :
+    state === 'failed' ? t('share.failed') : t('share.share');
+  return (
+    <span className="inline-flex items-center gap-2">
+      <button
+        type="button"
+        onClick={onShare}
+        className="flex items-center gap-1.5 rounded-lg border border-line bg-card px-3 py-2 text-sm font-semibold text-gray-100"
+        aria-label={t('share.share')}
+        data-testid="market-share"
+      >
+        <Share2 className="w-4 h-4" aria-hidden="true" />
+        {label}
+      </button>
+      <span role="status" aria-live="polite" className="sr-only">
+        {state === 'idle' ? '' : label}
+      </span>
+    </span>
+  );
+}
+
 // Full deal details: image area, prices, coupon, expiration, merchant, disclosure, Visit Store.
 export function DealDetails({ o, t, lang }) {
   useFavorites();
@@ -514,6 +549,7 @@ export function DealDetails({ o, t, lang }) {
         </div>
         {o.demo ? <DemoBadge t={t} /> : null}
         <p className="text-sm text-gray-400">{t('deal.merchant')}: {o.merchant} · {t('deal.source')}: {o.source.name}{paid ? ' · Affiliate link' : ''}</p>
+        <ShareOfferButton o={o} t={t} />
         {o.category === 'property' && o.area && (
           <p className="text-sm text-gray-400 flex items-center gap-1.5" data-testid="property-area">
             <MapPin className="w-4 h-4 shrink-0" aria-hidden="true" /> {t('property.area')}: {o.area}
@@ -648,6 +684,21 @@ export function SectionPreview({ categoryId, title, icon: Icon, t, lang, to, lim
         <MarketEmpty icon={Icon} t={t} failed={failed > 0} offline={status === 'offline'} onRetry={() => setTick((x) => x + 1)} />
       )}
     </section>
+  );
+}
+
+// "Market" section on the app Home (Phase 10): the engine's top live deals,
+// surfaced here only, with a "See all" link to #/market. The honest empty state
+// comes from SectionPreview — with no sources configured it shows no offers, never
+// fake ones. The section follows the Market language the user chose (default
+// English, the same as the rest of Home); useMarketScreen sets the document
+// direction from that preference while Home is shown, exactly as on Market screens.
+export function HomeMarketSection() {
+  const { lang, t } = useMarketScreen();
+  return (
+    <div data-testid="home-market">
+      <SectionPreview categoryId="deals" title={t('integration.homeSection')} icon={ShoppingBag} t={t} lang={lang} to="/market" limit={3} />
+    </div>
   );
 }
 
