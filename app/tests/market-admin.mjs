@@ -1,4 +1,4 @@
-// Family Market admin dashboard tests (Phase 11). Pure logic: source toggle,
+// Family Market admin dashboard tests (Phase 11, owner sign-in since O-3). Pure logic: source toggle,
 // per-source status, health, stats aggregation, insert validation + mapping,
 // admin list actions, curated admin adapter (injected rpc, no network), deep link.
 // Run: node app/tests/market-admin.mjs
@@ -8,7 +8,8 @@ import {
   applyAdminAction, INSERT_CATEGORIES, curatedAdminEnabled,
 } from '../src/market/admin.js';
 import {
-  insertCuratedOffer, listAdminOffers, listReportedOffers, setOfferHidden, OwnerKeyError,
+  insertCuratedOffer, listAdminOffers, listReportedOffers, setOfferHidden, listAuditLog, OwnerAuthError,
+  supabaseRpc,
 } from '../src/market/curated.js';
 import { parseMarketHash } from '../src/market/integration.js';
 
@@ -123,49 +124,78 @@ const fakeRpc = (fn, args) => {
     { id: 'b', title: 'B', merchant: 'M', category: 'coupons', hidden: true, reports: 3, reasons: ['wrong price', 'expired'], created_at: iso(-5) },
   ]);
   if (fn === 'mk_set_hidden') return Promise.resolve({ ok: true, hidden: args.p_hidden });
+  if (fn === 'mk_admin_audit') return Promise.resolve([
+    { id: 3, at: iso(-1), email: 'owner@example.com', action: 'hide', offerId: 'a', detail: {} },
+    { id: 2, at: iso(-2), email: 'owner@example.com', action: 'insert', offerId: 'a', detail: { title: 'A', merchant: 'M' } },
+    { id: 1, at: iso(-3), email: '', action: 'owner_added', offerId: null, detail: { email: 'owner@example.com' } },
+    { id: 0, at: iso(-4), email: 'x', action: 'drop_table', offerId: null, detail: {} },
+  ]);
   throw new Error(`unexpected ${fn}`);
 };
+const TOKEN = 'header.payload.signature';
 const rpc = (fn, args) => fakeRpc(fn, args);
-let inserted = await insertCuratedOffer(offer, { rpc });
+const T = { token: TOKEN };
+let inserted = await insertCuratedOffer(offer, { rpc, ...T });
 check('insert returns the new offer id', inserted === '11111111-1111-1111-1111-111111111111');
-let adminList = await listAdminOffers({ rpc });
+let adminList = await listAdminOffers({ rpc, ...T });
 check('admin list maps rows incl. hidden flag + report count', adminList.length === 2 && adminList[1].hidden === true && adminList[1].reports === 3);
 check('admin list includes hidden offers (mk_offers would not)', adminList.some((o) => o.hidden));
-let reports = await listReportedOffers({ rpc });
+let reports = await listReportedOffers({ rpc, ...T });
 check('reports list maps rows incl. reasons', reports.length === 1 && reports[0].reports === 3 && reports[0].reasons.length === 2);
-check('hide returns the new hidden state', (await setOfferHidden('a', true, { rpc })) === true);
-check('approve (unhide) returns the new hidden state', (await setOfferHidden('b', false, { rpc })) === false);
+check('hide returns the new hidden state', (await setOfferHidden('a', true, { rpc, ...T })) === true);
+check('approve (unhide) returns the new hidden state', (await setOfferHidden('b', false, { rpc, ...T })) === false);
 let threw = false;
-try { await insertCuratedOffer(offer, { rpc: async () => ({}) }); } catch { threw = true; }
+try { await insertCuratedOffer(offer, { rpc: async () => ({}), ...T }); } catch { threw = true; }
 check('insert throws on a bad response (never pretends it worked)', threw);
 threw = false;
-try { await listAdminOffers({ rpc: async () => ({ nope: true }) }); } catch { threw = true; }
+try { await listAdminOffers({ rpc: async () => ({ nope: true }), ...T }); } catch { threw = true; }
 check('admin list throws on a bad response', threw);
 threw = false;
-try { await setOfferHidden('a', true, { rpc: async () => ({ ok: false }) }); } catch { threw = true; }
+try { await setOfferHidden('a', true, { rpc: async () => ({ ok: false }), ...T }); } catch { threw = true; }
 check('hide throws on a bad response', threw);
 
-// ---------- owner key (blocker fix, 30 Nov 2026) ----------
+// ---------- owner sign-in (O-3) ----------
 const seen = [];
-const recRpc = (fn, args) => { seen.push({ fn, args }); return fakeRpc(fn, args); };
-await insertCuratedOffer(offer, { rpc: recRpc, adminKey: 'K'.repeat(30) });
-await listAdminOffers({ rpc: recRpc, adminKey: 'K'.repeat(30) });
-await listReportedOffers({ rpc: recRpc, adminKey: 'K'.repeat(30) });
-await setOfferHidden('a', true, { rpc: recRpc, adminKey: 'K'.repeat(30) });
-check('every admin RPC sends the owner key', seen.length === 4 && seen.every((c) => c.args.p_admin_key === 'K'.repeat(30)));
+const recRpc = (fn, args, opts) => { seen.push({ fn, args, opts }); return fakeRpc(fn, args); };
+await insertCuratedOffer(offer, { rpc: recRpc, ...T });
+await listAdminOffers({ rpc: recRpc, ...T });
+await listReportedOffers({ rpc: recRpc, ...T });
+await setOfferHidden('a', true, { rpc: recRpc, ...T });
+await listAuditLog({ rpc: recRpc, ...T });
+check('every admin RPC sends the signed-in token', seen.length === 5 && seen.every((c) => c.opts && c.opts.token === TOKEN));
+check('no admin RPC sends an owner key any more', seen.every((c) => !('p_admin_key' in c.args)));
 const insertRow = seen[0].args.p_offer;
 check('insert row does not send verifiedAt / fetchedAt / source (the server sets them)',
   !('verifiedAt' in insertRow) && !('fetchedAt' in insertRow) && !('sourceName' in insertRow) && !('sourceKind' in insertRow));
 for (const [name, call] of [
-  ['insert', (r) => insertCuratedOffer(offer, { rpc: r })],
-  ['admin list', (r) => listAdminOffers({ rpc: r })],
-  ['reports list', (r) => listReportedOffers({ rpc: r })],
-  ['hide', (r) => setOfferHidden('a', true, { rpc: r })],
+  ['insert', (r, o) => insertCuratedOffer(offer, { rpc: r, ...o })],
+  ['admin list', (r, o) => listAdminOffers({ rpc: r, ...o })],
+  ['reports list', (r, o) => listReportedOffers({ rpc: r, ...o })],
+  ['hide', (r, o) => setOfferHidden('a', true, { rpc: r, ...o })],
+  ['activity log', (r, o) => listAuditLog({ rpc: r, ...o })],
 ]) {
   let err = null;
-  try { await call(async () => ({ error: 'not_allowed' })); } catch (e) { err = e; }
-  check(`${name}: a refused owner key raises OwnerKeyError`, err instanceof OwnerKeyError);
+  try { await call(async () => ({ error: 'not_allowed' }), T); } catch (e) { err = e; }
+  check(`${name}: a signed-in non-owner raises OwnerAuthError(not_owner)`, err instanceof OwnerAuthError && err.reason === 'not_owner');
+  err = null;
+  let called = false;
+  try { await call(async () => { called = true; return []; }, {}); } catch (e) { err = e; }
+  check(`${name}: without a sign-in nothing is requested`, !called && err instanceof OwnerAuthError && err.reason === 'signed_out');
 }
+const audit = await listAuditLog({ rpc, ...T });
+check('activity log keeps known actions only, newest first', audit.length === 3 && audit[0].action === 'hide' && audit[2].action === 'owner_added');
+check('activity log maps the insert title and the added owner', audit[1].title === 'A' && audit[2].target === 'owner@example.com');
+
+// supabaseRpc: the token goes in the Authorization header, a 401 means signed out.
+const reqs = [];
+const fakeFetch = (status, body) => async (url, init) => { reqs.push({ url, init }); return { ok: status < 400, status, json: async () => body }; };
+await supabaseRpc('mk_admin_offers', {}, { fetchFn: fakeFetch(200, []), token: TOKEN });
+check('supabaseRpc sends Authorization: Bearer <token>', reqs[0].init.headers.Authorization === `Bearer ${TOKEN}` && typeof reqs[0].init.headers.apikey === 'string');
+await supabaseRpc('mk_offers', {}, fakeFetch(200, []));
+check('supabaseRpc without a token sends no Authorization header (public feed)', !('Authorization' in reqs[1].init.headers));
+let e401 = null;
+try { await supabaseRpc('mk_admin_offers', {}, { fetchFn: fakeFetch(401, { message: 'JWT expired' }), token: TOKEN }); } catch (e) { e401 = e; }
+check('supabaseRpc: a 401 with a token raises OwnerAuthError(signed_out)', e401 instanceof OwnerAuthError && e401.reason === 'signed_out');
 
 // ---------- deep link: /market/admin ----------
 check('deep link #/market/admin resolves to admin', parseMarketHash('#/market/admin').kind === 'admin');

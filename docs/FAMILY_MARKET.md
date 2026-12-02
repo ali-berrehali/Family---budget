@@ -2,6 +2,12 @@
 
 Deals, coupons, affiliate offers, rewards and property deals inside Family Budget.
 
+## Owner sign-in (O-3, 2 Dec 2026)
+
+The shared owner key is replaced by an email-code owner sign-in, an owner allowlist
+and an append-only audit log. See [MARKET_OWNER_SIGNIN.md](MARKET_OWNER_SIGNIN.md). This
+supersedes the owner-key notes below. Not applied to the live project yet.
+
 ## Blocker fixes (30 Nov 2026, owner review)
 
 Branch `claude/project-thread-84h8ci`, on top of Phase 13. Nothing merged, published,

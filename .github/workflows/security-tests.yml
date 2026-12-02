@@ -57,6 +57,7 @@ jobs:
           run market-merchants node app/tests/market-merchants.mjs
           run market-integration node app/tests/market-integration.mjs
           run market-admin node app/tests/market-admin.mjs
+          run market-owner-auth node app/tests/market-owner-auth.mjs
           run market-security node app/tests/market-security.mjs
           run market-ui node app/tests/market-ui.cjs
           run router-redirect node app/tests/router-redirect.cjs
@@ -88,7 +89,7 @@ jobs:
           # links must then carry tag=teststore-20 (a test tag, not a real account).
           variant demo-tagged 4175 VITE_MARKET_DEMO=1 VITE_AMAZON_TAG=teststore-20
           report market-ui-demo-tagged env BASE_URL=http://localhost:4175/ MARKET_DEMO=1 AMAZON_TAG=teststore-20 node app/tests/market-ui.cjs
-          # Owner dashboard with the curated adapter on, against a mocked Supabase (owner key).
+          # Owner dashboard with the curated adapter on, against a mocked Supabase (owner sign-in).
           variant curated 4176 VITE_MK_CURATED=1
           report market-admin-ui env BASE_URL=http://localhost:4176/ node app/tests/market-admin-ui.cjs
           exit $status
@@ -100,6 +101,7 @@ jobs:
           sudo -u postgres psql -qc "create database mk_test"
           echo "### market-sql" >> $GITHUB_STEP_SUMMARY; echo '```' >> $GITHUB_STEP_SUMMARY
           if cat supabase/tests/market_offers_setup.sql supabase/market_offers.sql supabase/tests/market_offers_test.sql \
+            supabase/tests/market_owner_auth_setup.sql supabase/market_owner_auth.sql supabase/tests/market_owner_auth_test.sql \
             | sudo -u postgres psql -q -v ON_ERROR_STOP=1 -d mk_test > "$OUT_DIR/market-sql.txt" 2>&1; then code=0; else code=1; fi
           cat "$OUT_DIR/market-sql.txt"
           grep -E "PASS|FAIL|ERROR|passed" "$OUT_DIR/market-sql.txt" >> $GITHUB_STEP_SUMMARY || true; echo '```' >> $GITHUB_STEP_SUMMARY

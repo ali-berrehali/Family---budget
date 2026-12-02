@@ -105,7 +105,9 @@ let budgetLeak = null;
 for (const f of marketFiles) {
   const src = read('../src/market', f);
   if (/from ['"]@\/api\/store['"]/.test(src) || /from ['"]\.\.\/sync\/sync['"]/.test(src) || /from ['"]@\/sync\//.test(src)) budgetLeak = `market/${f}`;
-  if (/sync\/config/.test(src) && f !== 'curated.js') budgetLeak = `market/${f} (sync/config outside curated.js)`;
+  // Only the two network modules may read the public project URL + publishable key:
+  // curated.js (offer RPCs) and ownerAuth.js (owner sign-in, O-3). Neither touches budget data.
+  if (/sync\/config/.test(src) && f !== 'curated.js' && f !== 'ownerAuth.js') budgetLeak = `market/${f} (sync/config outside curated.js / ownerAuth.js)`;
 }
 for (const f of pageFiles) {
   const src = read('../src/pages', f);
