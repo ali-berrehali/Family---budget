@@ -3,7 +3,7 @@
 // without a new APK; the copy bundled with the app is the fallback.
 import { Capacitor } from '@capacitor/core';
 
-export const LIVE_RENT_URL = 'https://malother.github.io/Family---budget/rent/rents.json';
+export const LIVE_RENT_URL = 'https://ali-berrehali.github.io/Family---budget/rent/rents.json';
 let cache = null;
 
 export function rentDataUrls() {

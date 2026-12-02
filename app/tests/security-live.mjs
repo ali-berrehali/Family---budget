@@ -3,7 +3,7 @@
 // Creates a few throw-away test families named "CI security test" (they hold no data).
 const URL_ = 'https://tltyotphmunrcwtpugcc.supabase.co';
 const KEY = 'sb_publishable_AJwsitIg7blLnKnJLimuVQ_6yEAUquJ';
-const SITE = process.env.SITE_URL || 'https://malother.github.io/Family---budget/';
+const SITE = process.env.SITE_URL || 'https://ali-berrehali.github.io/Family---budget/';
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 let failed = 0;
 const check = (name, ok, detail = '') => { if (!ok) failed++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  [${detail}]` : ''}`); };

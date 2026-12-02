@@ -12,7 +12,7 @@
 // The phone never sees a Plaid access token. After linking it gets an opaque "item reference" (random 32 bytes);
 // the database stores only its SHA-256 hash next to the encrypted access token.
 
-const DEFAULT_ORIGINS = ['https://malother.github.io', 'https://localhost', 'http://localhost', 'capacitor://localhost'];
+const DEFAULT_ORIGINS = ['https://ali-berrehali.github.io', 'https://localhost', 'http://localhost', 'capacitor://localhost'];
 const LIMITS = {
   status: [120, 3600],
   link_token: [20, 3600],

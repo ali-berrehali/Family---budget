@@ -1,7 +1,7 @@
 # Security and sync report (2026-11-29)
 
 Final review before release. Tests live in `app/tests/` and run on every change in
-`.github/workflows/security-tests.yml`. Reference run: https://github.com/malother/Family---budget/actions/runs/46268075117
+`.github/workflows/security-tests.yml`. Reference run: https://github.com/ali-berrehali/Family---budget/actions/runs/46268075117
 (177 checks, 0 failures: 168 web/backend including the live Supabase project and live site, 9 on an Android 11 emulator).
 
 ## Found and fixed
