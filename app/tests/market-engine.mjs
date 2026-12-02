@@ -167,6 +167,25 @@ check('curated adapter maps DB rows to the offer shape', loaded[0].id === 'db1' 
 check('bad DB row passes through for validateOffer to drop (adapter never invents data)', validateOffer(loaded[1]).ok === false);
 const viaEngine = await loadOffers({ now: NOW, sources: [testSource] });
 check('loadOffers runs the curated rows through the engine (bad row dropped)', viaEngine.offers.map((o) => o.id).join() === 'db1' && viaEngine.configured === true);
+// The live mk_offers returns mk_public()'s camelCase shape (supabase/market_offers.sql).
+// Regression (2 Dec 2026): the adapter read snake_case only, so every real offer lost
+// its price, time and source and was dropped as invalid.
+const livePublicRow = {
+  id: '5b1e1a52-6d0e-4b77-9d6f-0c1b2a3d4e5f', title: 'Winter jackets', merchant: 'Coat Shop', category: 'deals',
+  priceCents: 4999, listPriceCents: 7999, currency: 'USD', url: 'https://coats.example.com/sale', image: '',
+  fetchedAt: iso(-1), expiresAt: null, startsAt: null, code: null, verifiedAt: null,
+  rewardType: null, rewardValue: null, progress: null, area: null,
+  source: { name: 'Curated', kind: 'curated' },
+};
+const liveRewardRow = { ...livePublicRow, id: 'r1', title: 'Coat Club points', url: 'https://coats.example.com/club', category: 'rewards', priceCents: null, listPriceCents: null,
+  expiresAt: iso(48), rewardType: 'points', rewardValue: 500, progress: { current: 40, target: 100 } };
+const liveSource = createCuratedSource({ rpc: async () => [livePublicRow, liveRewardRow] });
+const liveLoaded = await liveSource.load();
+check('live mk_offers row (camelCase) maps price, time and source', liveLoaded[0].priceCents === 4999 && liveLoaded[0].listPriceCents === 7999 && liveLoaded[0].fetchedAt === iso(-1) && liveLoaded[0].source.name === 'Curated' && liveLoaded[0].source.kind === 'curated');
+check('live mk_offers row passes validateOffer', validateOffer(liveLoaded[0]).ok === true);
+check('live reward row maps type, value and progress', liveLoaded[1].rewardType === 'points' && liveLoaded[1].rewardValue === 500 && liveLoaded[1].progress.current === 40 && liveLoaded[1].progress.target === 100);
+const liveViaEngine = await loadOffers({ now: NOW, sources: [liveSource] });
+check('live mk_offers rows survive the engine (none dropped as invalid)', liveViaEngine.offers.length === 2 && liveViaEngine.hidden.invalid === 0);
 check('supabaseRpc marks a network failure as offline', await supabaseRpc('mk_offers', {}, async () => { throw new Error('no net'); }).catch((e) => e.offline === true));
 const raw = await loadRawOffers({ sources: [
   { id: 'ok', configured: () => true, load: async () => [base] },

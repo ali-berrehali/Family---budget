@@ -1,0 +1,83 @@
+# Family Market owner sign-in (O-3)
+
+Owners sign in to the Market dashboard with their email and a 6-digit code. Only
+signed-in owners on an allowlist can add, approve, hide or review offers, and every
+change is written to an append-only audit log. This replaces the shared owner key,
+which was never set on the live project.
+
+Status (2 Dec 2026): code and tests are in this repo. **Nothing is applied to the live
+Supabase project yet.** Applying it needs the owner's approval.
+
+## What is in the repo
+
+| Part | File |
+| --- | --- |
+| Follow-up migration (allowlist, key-less admin RPCs, audit log, drops the owner key) | `supabase/market_owner_auth.sql` |
+| SQL tests (stub `auth` schema, runs on plain Postgres in CI) | `supabase/tests/market_owner_auth_setup.sql`, `supabase/tests/market_owner_auth_test.sql` |
+| Email-code sign-in (plain fetch, no new dependency) | `app/src/market/ownerAuth.js` |
+| Admin RPC calls with `Authorization: Bearer <token>` | `app/src/market/curated.js` |
+| Sign-in panel and activity log | `app/src/pages/MarketAdmin.jsx` |
+| Tests | `app/tests/market-owner-auth.mjs`, `app/tests/market-admin.mjs`, `app/tests/market-admin-ui.cjs` |
+
+## How it works
+
+1. The owner enters their email. The app calls `POST /auth/v1/otp` with
+   `create_user: false`, so an unknown email can never create an account. The screen
+   gives the same answer for any email, so it does not reveal who is an owner.
+2. Supabase emails a 6-digit code. The owner types it; the app calls
+   `POST /auth/v1/verify` and gets an access token (1 hour) and a refresh token.
+3. Admin RPCs are called with that token. The database reads `auth.uid()` and checks
+   `market_owners`. Anonymous sign-ins are refused.
+4. The session lives in memory only (never saved on the phone). The app refreshes the
+   token a minute before it expires. Sign out calls `/auth/v1/logout`.
+
+Database rules (`supabase/market_owner_auth.sql`):
+
+- `mk_insert(p_offer)`, `mk_admin_offers()`, `mk_reports()`, `mk_set_hidden(p_id, p_hidden)`,
+  `mk_admin_audit(p_limit)`: revoked from anon, granted to authenticated only, and each
+  refuses a user who is not in `market_owners`.
+- Same offer rules as before: new offers start hidden, source is forced to Curated,
+  `verified_at` is null, `fetched_at` is server time, category `amazon` is refused.
+- Daily caps per owner account: 50 inserts, 100 hide/approve, 500 reads.
+- `market_audit` records `insert`, `approve`, `hide`, `owner_added`, `owner_removed`
+  and `denied` (a signed-in non-owner tried an admin call, at most 20 logged per
+  account per day). It is written in the same transaction as the change and a trigger
+  refuses UPDATE, DELETE and TRUNCATE.
+- `mk_add_owner(email)` / `mk_remove_owner(email)` run in the SQL editor only.
+- Dropped: `mk_admin_ok`, `mk_set_admin_key`, `market_admin`, and the key versions of
+  the admin RPCs. `mk_offers` and `mk_report` (the public feed) are unchanged.
+
+Free tier: the built-in Supabase email service only sends to email addresses of the
+Supabase organization's team members, and only a few emails per hour. That fits an
+owner login: owners must be team members, and no one else can receive a code. No
+custom SMTP or paid service is needed.
+
+## Owner steps (after this PR is approved and merged)
+
+1. **Authentication > Sign In / Providers > Email**: on. **Allow new users to sign up:
+   off.** Anonymous sign-ins: off. Email OTP expiration: 600 seconds.
+2. **Authentication > Emails > Magic Link** template: include the code, for example
+   `Your Family Market owner code is {{ .Token }}`.
+3. **Authentication > Users > Add user**: the owner's email, auto-confirm. The email
+   must belong to a team member of the Supabase organization.
+4. Apply `supabase/market_owner_auth.sql` as a migration (on top of the live
+   `market_offers` migration).
+5. SQL editor: `select public.mk_add_owner('owner@example.com');`
+6. Merge PR #27 (`VITE_MK_CURATED=1`) so the dashboard turns on, then sign in on the
+   phone, add one test offer, approve and hide it, and check the activity log.
+
+Rollback (switches the admin path off; the public feed keeps working):
+
+```sql
+revoke execute on function public.mk_insert(jsonb), public.mk_admin_offers(),
+  public.mk_reports(), public.mk_set_hidden(uuid, boolean),
+  public.mk_admin_audit(integer) from authenticated;
+```
+
+## Also fixed here
+
+`mapRowToOffer` in `app/src/market/curated.js` read snake_case fields, but the live
+`mk_offers` returns `mk_public()`'s camelCase shape. Every real offer lost its price,
+time and source and was dropped as invalid. It now reads the camelCase shape (snake_case
+kept as a fallback), with a regression test in `app/tests/market-engine.mjs` that uses a
+real `mk_public` row.

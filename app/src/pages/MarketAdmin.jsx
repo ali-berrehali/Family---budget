@@ -1,13 +1,14 @@
 // Family Market Admin Dashboard (Phase 11): the LOCAL owner tool for Family Market.
 // Linked from the Market home, gated by MARKET_ENABLED — no new public route outside
-// Market. There is no user or role management here (none exists in the app); the
+// Market. Curated offers, reports and the activity log need an owner sign-in (email
+// code, O-3); who is an owner is decided by the database allowlist, not the app. The
 // dashboard never sees budget or family data. A source toggle affects THIS PHONE
 // ONLY (stored in the existing per-phone prefs key). The curated / reports panels
 // only run when the curated adapter is enabled (migration applied + VITE_MK_CURATED=1);
 // otherwise they show an honest "not configured" state and make no network request.
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Shield, Eye, EyeOff, Check, Plus,
+  Shield, Eye, EyeOff, Check, Plus, LogOut, History,
 } from 'lucide-react';
 import { Card, SectionTitle, Button, Empty } from '@/components/ui';
 import { usePrefs } from '@/device/prefs';
@@ -22,8 +23,11 @@ import {
   buildInsertOffer, validateInsertOffer, applyAdminAction, INSERT_CATEGORIES,
 } from '@/market/admin';
 import {
-  insertCuratedOffer, listAdminOffers, listReportedOffers, setOfferHidden, OwnerKeyError,
+  insertCuratedOffer, listAdminOffers, listReportedOffers, setOfferHidden, listAuditLog, OwnerAuthError,
 } from '@/market/curated';
+import {
+  requestCode, verifyCode, refreshSession, signOut, msUntilRefresh, validEmail, validCode, normalizeEmail,
+} from '@/market/ownerAuth';
 
 const fmtTime = (iso) => (iso
   ? new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
@@ -172,80 +176,180 @@ function SettingsPanel({ t }) {
   );
 }
 
-// Shared list loader for the curated / reports panels: honest "not configured" when the
-// adapter is off, loading / error / empty states otherwise. No fake data anywhere.
-// Every admin call needs the owner key; without one nothing is requested.
-function useAdminList(loader, adminKey, onKeyRejected) {
+// Shared list loader for the curated / reports / activity panels: honest "not
+// configured" when the adapter is off, loading / error / empty states otherwise. No
+// fake data anywhere. Every admin call needs the signed-in owner's token; without one
+// nothing is requested.
+function useAdminList(loader, token, onAuthError) {
   const [state, setState] = useState({ loading: true, error: false, items: [] });
   const [tick, setTick] = useState(0);
   const reload = useCallback(() => setTick((x) => x + 1), []);
   useEffect(() => {
     let alive = true;
-    if (!curatedAdminEnabled() || !adminKey) {
+    if (!curatedAdminEnabled() || !token) {
       setState({ loading: false, error: false, items: [] });
       return undefined;
     }
     setState((s) => ({ ...s, loading: true, error: false }));
-    loader({ adminKey })
+    loader({ token })
       .then((items) => { if (alive) setState({ loading: false, error: false, items }); })
       .catch((e) => {
-        if (e instanceof OwnerKeyError) onKeyRejected();
+        if (e instanceof OwnerAuthError) onAuthError(e);
         if (alive) setState({ loading: false, error: true, items: [] });
       });
     return () => { alive = false; };
-  }, [loader, tick, adminKey, onKeyRejected]);
+  }, [loader, tick, token, onAuthError]);
   return { ...state, reload };
 }
 
-// Owner key (blocker fix, 30 Nov 2026): the admin RPCs refuse the public app key. The
-// owner types the key the database was given with mk_set_admin_key(). It is kept in
-// memory for this visit only — never saved on the phone — and sent only to the admin
-// RPCs over HTTPS. It is not a login (no accounts); see docs/MARKET_QA_SECURITY.md.
-function OwnerKeyPanel({ t, adminKey, setAdminKey, rejected }) {
-  const [value, setValue] = useState('');
+// Owner sign-in (O-3): email → 6-digit code → signed in. Replaces the shared owner
+// key. The session is kept in memory for this visit only (never saved on the phone);
+// the database decides who is an owner (market_owners allowlist).
+function OwnerSignInPanel({ t, session, onSignedIn, onSignOut, notice }) {
+  const [step, setStep] = useState('email');
+  const [email, setEmail] = useState('');
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
   if (!curatedAdminEnabled()) return null;
-  if (adminKey) {
+  if (session) {
     return (
-      <Card className="flex items-center justify-between gap-2 text-sm" data-testid="admin-owner-key-set">
-        <span>{t('admin.ownerKeySet')}</span>
-        <Button variant="soft" onClick={() => setAdminKey('')}>{t('admin.ownerKeyLock')}</Button>
+      <Card className="flex items-center justify-between gap-2 text-sm" data-testid="admin-signed-in">
+        <span>{t('admin.signedInAs', { email: session.email || '' })}</span>
+        <Button variant="soft" onClick={onSignOut} data-testid="admin-sign-out"><LogOut className="w-4 h-4" aria-hidden="true" /> {t('admin.signOut')}</Button>
       </Card>
     );
   }
+  const errText = (e) => {
+    if (e?.kind === 'offline') return t('admin.signInOffline');
+    if (e?.kind === 'rate_limited') return t('admin.signInRateLimited');
+    if (e?.kind === 'bad_email') return t('admin.signInBadEmail');
+    if (e?.kind === 'bad_code') return t('admin.signInBadCode');
+    return t('admin.signInFailed');
+  };
+  const send = async (e) => {
+    e.preventDefault();
+    setMsg('');
+    if (!validEmail(email)) { setMsg(t('admin.signInBadEmail')); return; }
+    setBusy(true);
+    try {
+      await requestCode(email);
+      setStep('code');
+    } catch (err) {
+      setMsg(errText(err));
+    } finally { setBusy(false); }
+  };
+  const verify = async (e) => {
+    e.preventDefault();
+    setMsg('');
+    if (!validCode(code)) { setMsg(t('admin.signInBadCode')); return; }
+    setBusy(true);
+    try {
+      const s = await verifyCode(email, code);
+      setCode('');
+      setStep('email');
+      onSignedIn(s);
+    } catch (err) {
+      setMsg(errText(err));
+    } finally { setBusy(false); }
+  };
+  const inputCls = 'w-full rounded-xl border border-line bg-card px-3 py-2 text-sm';
   return (
-    <Card data-testid="admin-owner-key">
-      <form
-        className="space-y-2"
-        onSubmit={(e) => { e.preventDefault(); const k = value.trim(); if (k) { setAdminKey(k); setValue(''); } }}
-      >
-        <label htmlFor="mk-owner-key" className="block text-sm font-medium">{t('admin.ownerKey')}</label>
-        <input
-          id="mk-owner-key"
-          type="password"
-          autoComplete="off"
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          className="w-full rounded-xl border border-line bg-card px-3 py-2 text-sm"
-        />
-        <p className="text-xs text-gray-400">{t('admin.ownerKeyHint')}</p>
-        {rejected ? <p role="status" aria-live="polite" className="text-sm text-rose-400">{t('admin.ownerKeyRejected')}</p> : null}
-        <Button type="submit">{t('admin.ownerKeyUnlock')}</Button>
-      </form>
+    <Card data-testid="admin-sign-in">
+      {notice ? <p role="status" aria-live="polite" className="text-sm text-rose-400 mb-2" data-testid="admin-sign-in-notice">{notice}</p> : null}
+      {step === 'email' ? (
+        <form className="space-y-2" onSubmit={send}>
+          <label htmlFor="mk-owner-email" className="block text-sm font-medium">{t('admin.signInEmail')}</label>
+          <input
+            id="mk-owner-email"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className={inputCls}
+          />
+          <p className="text-xs text-gray-400">{t('admin.signInHint')}</p>
+          {msg ? <p role="status" aria-live="polite" className="text-sm text-rose-400">{msg}</p> : null}
+          <Button type="submit" disabled={busy} data-testid="admin-send-code">{t('admin.signInSendCode')}</Button>
+        </form>
+      ) : (
+        <form className="space-y-2" onSubmit={verify}>
+          <p className="text-sm" data-testid="admin-code-sent">{t('admin.signInCodeSent', { email: normalizeEmail(email) })}</p>
+          <label htmlFor="mk-owner-code" className="block text-sm font-medium">{t('admin.signInCode')}</label>
+          <input
+            id="mk-owner-code"
+            type="text"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={10}
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            className={inputCls}
+          />
+          {msg ? <p role="status" aria-live="polite" className="text-sm text-rose-400">{msg}</p> : null}
+          <div className="flex gap-2">
+            <Button type="submit" disabled={busy} data-testid="admin-verify-code">{t('admin.signInVerify')}</Button>
+            <Button variant="soft" type="button" onClick={() => { setStep('email'); setCode(''); setMsg(''); }}>{t('admin.signInChangeEmail')}</Button>
+          </div>
+        </form>
+      )}
     </Card>
   );
 }
 
-function NeedsOwnerKey({ t, testid }) {
+function NeedsSignIn({ t, testid }) {
   return (
     <Card data-testid={testid}>
-      <Empty icon={Shield} title={t('admin.ownerKeyNeeded')} text="" />
+      <Empty icon={Shield} title={t('admin.signInNeeded')} text="" />
     </Card>
+  );
+}
+
+// Activity log (O-3): the newest changes from the audit log — who did what, when.
+const auditLine = (t, e) => {
+  if (e.action === 'insert') return t('admin.auditInsert', { title: e.title || '—' });
+  if (e.action === 'approve') return t('admin.auditApprove');
+  if (e.action === 'hide') return t('admin.auditHide');
+  if (e.action === 'owner_added') return t('admin.auditOwnerAdded', { email: e.target || '—' });
+  if (e.action === 'owner_removed') return t('admin.auditOwnerRemoved', { email: e.target || '—' });
+  return t('admin.auditDenied');
+};
+function AuditPanel({ t, token, onAuthError, changes }) {
+  const { loading, error, items, reload } = useAdminList(listAuditLog, token, onAuthError);
+  // Reload after each change made on this screen, so the log shows it.
+  useEffect(() => { if (changes) reload(); }, [changes, reload]);
+  if (!curatedAdminEnabled() || !token) return null;
+  return (
+    <section aria-label={t('admin.audit')} data-testid="admin-audit">
+      <SectionTitle>{t('admin.audit')}</SectionTitle>
+      {loading ? (
+        <Card><p className="text-sm text-gray-400">{t('admin.loading')}</p></Card>
+      ) : error ? (
+        <Card data-testid="admin-audit-error">
+          <Empty icon={History} title={t('states.error')} text="" action={<Button variant="soft" onClick={reload}>{t('states.retry')}</Button>} />
+        </Card>
+      ) : items.length ? (
+        <Card className="space-y-2">
+          {items.map((e) => (
+            <div key={e.id} className="text-sm" data-testid="admin-audit-entry">
+              <p>{auditLine(t, e)}</p>
+              <p className="text-xs text-gray-400">{e.email || t('admin.auditSqlEditor')} · {fmtTime(e.at)}</p>
+            </div>
+          ))}
+        </Card>
+      ) : (
+        <Card data-testid="admin-audit-empty">
+          <Empty icon={History} title={t('admin.auditEmpty')} text="" />
+        </Card>
+      )}
+    </section>
   );
 }
 
 // Panel 2 — curated offers (approve / hide) + owner insert form.
-function CuratedPanel({ t, adminKey, onKeyRejected }) {
-  const { loading, error, items, reload } = useAdminList(listAdminOffers, adminKey, onKeyRejected);
+function CuratedPanel({ t, token, onAuthError, onChanged }) {
+  const { loading, error, items, reload } = useAdminList(listAdminOffers, token, onAuthError);
   const [list, setList] = useState(items);
   const [actionError, setActionError] = useState('');
   useEffect(() => { setList(items); }, [items]);
@@ -254,10 +358,11 @@ function CuratedPanel({ t, adminKey, onKeyRejected }) {
     const prev = list;
     setList(applyAdminAction(list, id, action));
     try {
-      await setOfferHidden(id, action === 'hide', { adminKey });
+      await setOfferHidden(id, action === 'hide', { token });
+      onChanged();
     } catch (e) {
       setList(prev);
-      if (e instanceof OwnerKeyError) onKeyRejected();
+      if (e instanceof OwnerAuthError) onAuthError(e);
       setActionError(t('admin.actionFailed'));
     }
   };
@@ -271,11 +376,11 @@ function CuratedPanel({ t, adminKey, onKeyRejected }) {
       </section>
     );
   }
-  if (!adminKey) {
+  if (!token) {
     return (
       <section aria-label={t('admin.curated')} data-testid="admin-curated">
         <SectionTitle>{t('admin.curated')}</SectionTitle>
-        <NeedsOwnerKey t={t} testid="admin-curated-needs-key" />
+        <NeedsSignIn t={t} testid="admin-curated-needs-sign-in" />
       </section>
     );
   }
@@ -311,14 +416,14 @@ function CuratedPanel({ t, adminKey, onKeyRejected }) {
           <Empty icon={Shield} title={t('admin.curatedEmpty')} text="" />
         </Card>
       )}
-      <InsertForm t={t} onAdded={reload} adminKey={adminKey} onKeyRejected={onKeyRejected} />
+      <InsertForm t={t} onAdded={() => { reload(); onChanged(); }} token={token} onAuthError={onAuthError} />
     </section>
   );
 }
 
 // Panel 4 — reported offers for review (hide / show again).
-function ReportsPanel({ t, adminKey, onKeyRejected }) {
-  const { loading, error, items, reload } = useAdminList(listReportedOffers, adminKey, onKeyRejected);
+function ReportsPanel({ t, token, onAuthError, onChanged }) {
+  const { loading, error, items, reload } = useAdminList(listReportedOffers, token, onAuthError);
   const [list, setList] = useState(items);
   const [actionError, setActionError] = useState('');
   useEffect(() => { setList(items); }, [items]);
@@ -327,10 +432,11 @@ function ReportsPanel({ t, adminKey, onKeyRejected }) {
     const prev = list;
     setList(applyAdminAction(list, id, action));
     try {
-      await setOfferHidden(id, action === 'hide', { adminKey });
+      await setOfferHidden(id, action === 'hide', { token });
+      onChanged();
     } catch (e) {
       setList(prev);
-      if (e instanceof OwnerKeyError) onKeyRejected();
+      if (e instanceof OwnerAuthError) onAuthError(e);
       setActionError(t('admin.actionFailed'));
     }
   };
@@ -344,11 +450,11 @@ function ReportsPanel({ t, adminKey, onKeyRejected }) {
       </section>
     );
   }
-  if (!adminKey) {
+  if (!token) {
     return (
       <section aria-label={t('admin.reports')} data-testid="admin-reports">
         <SectionTitle>{t('admin.reports')}</SectionTitle>
-        <NeedsOwnerKey t={t} testid="admin-reports-needs-key" />
+        <NeedsSignIn t={t} testid="admin-reports-needs-sign-in" />
       </section>
     );
   }
@@ -400,7 +506,7 @@ const EMPTY_FORM = {
   expiresAt: '', code: '', rewardType: 'points', rewardValue: '', area: '', image: '',
 };
 
-function InsertForm({ t, onAdded, adminKey, onKeyRejected }) {
+function InsertForm({ t, onAdded, token, onAuthError }) {
   const [form, setForm] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState([]);
   const [notice, setNotice] = useState('');
@@ -415,12 +521,12 @@ function InsertForm({ t, onAdded, adminKey, onKeyRejected }) {
     if (!v.ok) { setErrors(v.errors); return; }
     setBusy(true);
     try {
-      await insertCuratedOffer(offer, { adminKey });
+      await insertCuratedOffer(offer, { token });
       setForm(EMPTY_FORM);
       setNotice(t('admin.insertAdded'));
       onAdded();
     } catch (err) {
-      if (err instanceof OwnerKeyError) onKeyRejected();
+      if (err instanceof OwnerAuthError) onAuthError(err);
       setErrors([t('admin.insertFailed')]);
     } finally {
       setBusy(false);
@@ -514,10 +620,38 @@ function InsertForm({ t, onAdded, adminKey, onKeyRejected }) {
 export default function MarketAdmin() {
   const { t } = useMarketScreen();
   const { loading, offers, hidden, status, lastCheckedAt, refreshing, refresh } = useMarketOffers({});
-  const [adminKey, setAdminKeyState] = useState('');
-  const [keyRejected, setKeyRejected] = useState(false);
-  const setAdminKey = useCallback((k) => { setKeyRejected(false); setAdminKeyState(k); }, []);
-  const onKeyRejected = useCallback(() => { setAdminKeyState(''); setKeyRejected(true); }, []);
+  // The owner's sign-in session, in memory for this visit only.
+  const [session, setSession] = useState(null);
+  const [authNotice, setAuthNotice] = useState('');
+  const sessionRef = useRef(null);
+  useEffect(() => { sessionRef.current = session; }, [session]);
+  const onSignedIn = useCallback((s) => { setAuthNotice(''); setSession(s); }, []);
+  const onSignOut = useCallback(() => {
+    const s = sessionRef.current;
+    setSession(null);
+    setAuthNotice('');
+    signOut(s);
+  }, []);
+  // A refused call: the account is not on the owner list, or the session expired.
+  const onAuthError = useCallback((e) => {
+    const s = sessionRef.current;
+    setSession(null);
+    setAuthNotice(e?.reason === 'not_owner' ? t('admin.notOwner') : t('admin.signInExpired'));
+    if (e?.reason === 'not_owner') signOut(s);
+  }, [t]);
+  // Keep the access token fresh while the dashboard is open.
+  useEffect(() => {
+    if (!session) return undefined;
+    const id = setTimeout(() => {
+      refreshSession(session)
+        .then((next) => setSession(next))
+        .catch(() => { setSession(null); setAuthNotice(t('admin.signInExpired')); });
+    }, msUntilRefresh(session));
+    return () => clearTimeout(id);
+  }, [session, t]);
+  const token = session?.accessToken || '';
+  const [changes, setChanges] = useState(0);
+  const onChanged = useCallback(() => setChanges((x) => x + 1), []);
   return (
     <div className="mk-root">
       <MarketHeader title={t('admin.title')} subtitle={t('admin.subtitle')} t={t} />
@@ -528,9 +662,10 @@ export default function MarketAdmin() {
         <MarketStatus status={status} lastCheckedAt={lastCheckedAt} refreshing={refreshing || loading} onRefresh={refresh} t={t} />
         <SourcesPanel t={t} onRefresh={refresh} refreshing={refreshing} />
         <StatsPanel t={t} offers={offers} hidden={hidden} lastCheckedAt={lastCheckedAt} />
-        <OwnerKeyPanel t={t} adminKey={adminKey} setAdminKey={setAdminKey} rejected={keyRejected} />
-        <CuratedPanel t={t} adminKey={adminKey} onKeyRejected={onKeyRejected} />
-        <ReportsPanel t={t} adminKey={adminKey} onKeyRejected={onKeyRejected} />
+        <OwnerSignInPanel t={t} session={session} onSignedIn={onSignedIn} onSignOut={onSignOut} notice={authNotice} />
+        <CuratedPanel t={t} token={token} onAuthError={onAuthError} onChanged={onChanged} />
+        <ReportsPanel t={t} token={token} onAuthError={onAuthError} onChanged={onChanged} />
+        <AuditPanel t={t} token={token} onAuthError={onAuthError} changes={changes} />
         <SettingsPanel t={t} />
       </div>
     </div>

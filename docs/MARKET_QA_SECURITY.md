@@ -129,6 +129,10 @@ tagged or applied. These supersede the matching notes elsewhere in this file.
   The SQL changes (new table, `mk_limit`, `mk_caller`, `mk_insert` guards, caps)
   must be syntax-checked in the Supabase SQL editor when the owner applies the
   migration — before applying, not after.
+- **O-3: fixed in code on 2 Dec 2026, not applied yet.** `supabase/market_owner_auth.sql`
+  revokes the admin RPCs from anon, grants them to authenticated only, checks an owner
+  allowlist with `auth.uid()` and logs every change. See `docs/MARKET_OWNER_SIGNIN.md`.
+  Original finding, kept for history:
 - **O-3 (High, residual): the admin RPCs remain granted to anon + authenticated.**
   Anyone holding the public anon key can call them; the Phase 12 caps only bound
   the damage (50 inserts, 100 hide/unhide, 50 reports, 500 admin reads per network
