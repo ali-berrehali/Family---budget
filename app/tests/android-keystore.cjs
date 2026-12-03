@@ -13,6 +13,11 @@ const sh = (c, t = 120000) => execSync(c, { encoding: 'utf8', timeout: t }).trim
 const step = (m) => console.log(`   [${new Date().toISOString().slice(11, 19)}] ${m}`);
 setTimeout(() => { console.log('TEST CRASHED: watchdog, no finish after 15 minutes'); process.exit(1); }, 15 * 60000).unref();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// Every DevTools call gets a time limit: a call the WebView never answers (Page.captureScreenshot does this when
+// the WebView is not drawing frames) must fail fast instead of hanging until the 15-minute watchdog.
+const CDP_TIMEOUT = 30000;
+// Wakes the screen and brings the app to the front so the WebView draws frames (needed for screenshots).
+const toFront = () => { sh('adb shell input keyevent KEYCODE_WAKEUP'); sh('adb shell wm dismiss-keyguard'); sh(`adb shell am start -n ${PKG}/.MainActivity`); };
 
 // Talks to the app's WebView over the Chrome DevTools Protocol (adb-forwarded socket), using Node's WebSocket.
 async function connect() {
@@ -22,7 +27,7 @@ async function connect() {
       sh('adb forward --remove-all');
       sh(`adb forward tcp:9222 localabstract:webview_devtools_remote_${pid}`);
       step(`connecting to WebView of pid ${pid} (try ${i + 1})`);
-      const targets = await (await fetch('http://127.0.0.1:9222/json')).json();
+      const targets = await (await fetch('http://127.0.0.1:9222/json', { signal: AbortSignal.timeout(10000) })).json();
       const t = targets.find((x) => x.type === 'page' && /localhost/.test(x.url));
       if (!t) throw new Error('no app page yet');
       const page = await cdp(t.webSocketDebuggerUrl);
@@ -39,7 +44,13 @@ function cdp(url) {
     const waiting = new Map();
     ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id && waiting.has(d.id)) { waiting.get(d.id)(d); waiting.delete(d.id); } };
     ws.onerror = () => reject(new Error('websocket error'));
-    const send = (method, params = {}) => new Promise((res) => { const n = ++id; waiting.set(n, res); ws.send(JSON.stringify({ id: n, method, params })); });
+    ws.onclose = () => { for (const [n, done] of waiting) { waiting.delete(n); done({ closed: true }); } };
+    const send = (method, params = {}, ms = CDP_TIMEOUT) => new Promise((res, rej) => {
+      const n = ++id;
+      const timer = setTimeout(() => { waiting.delete(n); rej(new Error(`DevTools call ${method} got no answer in ${ms / 1000}s`)); }, ms);
+      waiting.set(n, (d) => { clearTimeout(timer); if (d.closed) rej(new Error(`DevTools connection closed during ${method}`)); else res(d); });
+      ws.send(JSON.stringify({ id: n, method, params }));
+    });
     const evaluate = async (fn, arg) => {
       const expr = `(${fn.toString()})(${JSON.stringify(arg ?? null)})`;
       const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true });
@@ -70,7 +81,18 @@ function cdp(url) {
         await sleep(500);
       },
       text: (sel) => evaluate((sel) => document.querySelector(sel)?.innerText || '', sel),
-      screenshot: async (file) => { const r = await send('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(file, Buffer.from(r.result.data, 'base64')); },
+      // Screenshots only work while the WebView draws frames: wake the screen, bring the app forward, and retry.
+      screenshot: async (file) => {
+        for (let i = 1; ; i++) {
+          try {
+            toFront();
+            await sleep(1000);
+            const r = await send('Page.captureScreenshot', { format: 'png' }, 20000);
+            fs.writeFileSync(file, Buffer.from(r.result.data, 'base64'));
+            return;
+          } catch (e) { step(`screenshot try ${i} failed: ${e.message}`); if (i === 3) throw e; }
+        }
+      },
       close: () => ws.close(),
     };
     ws.onopen = () => resolve(page);
@@ -148,5 +170,5 @@ const go = (page, hash) => page.evaluate((h) => { location.hash = h; }, hash).th
   await b.close();
 
   console.log(failed ? `\n${failed} check(s) FAILED` : '\nAll checks passed');
-  process.exitCode = failed ? 1 : 0;
-})().catch((e) => { console.error('TEST CRASHED', e); process.exitCode = 1; });
+  process.exit(failed ? 1 : 0);
+})().catch((e) => { console.error('TEST CRASHED', e); process.exit(1); });
