@@ -70,6 +70,9 @@ jobs:
 
       - name: Build web app
         working-directory: app
+        env:
+          # Curated deals on: supabase/market_offers.sql is applied to the live project (1 Dec 2026).
+          VITE_MK_CURATED: '1'
         run: |
           npm ci
           npm run build

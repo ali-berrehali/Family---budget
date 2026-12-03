@@ -1,8 +1,8 @@
 -- Family Market curated deals (Phase 3) + coupon verification (Phase 4) + rewards
 -- (Phase 7) + property area (Phase 8): read-only offer feed for the Deals Engine.
 --
--- NOT APPLIED to the live Supabase project. This file only defines the interface; applying it
--- needs the owner's explicit approval (see docs/FAMILY_MARKET.md, Phase 3). No secrets or keys
+-- APPLIED to the live Supabase project "family-budget" (tltyotphmunrcwtpugcc) on 1 Dec 2026 as
+-- migration "market_offers", with the owner's explicit approval (main at 3f909b6, incl. O-2). No secrets or keys
 -- are in this file and none are needed: the app calls mk_offers with the public publishable key
 -- (VITE_SUPABASE_ANON_KEY) already used by sync, and mk_offers is the only read path.
 --
