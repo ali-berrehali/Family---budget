@@ -5,8 +5,11 @@ signed-in owners on an allowlist can add, approve, hide or review offers, and ev
 change is written to an append-only audit log. This replaces the shared owner key,
 which was never set on the live project.
 
-Status (2 Dec 2026): code and tests are in this repo. **Nothing is applied to the live
-Supabase project yet.** Applying it needs the owner's approval.
+Status (4 Dec 2026): **live.** All 9 owner setup steps below are done on the live
+Supabase project. The `market_owner_auth` migration was applied on 3 Dec, PR #27 was
+merged, and owner sign-in was verified on a phone on 4 Dec (sign in with the emailed
+code, add, approve and hide a test offer, activity log, sign out). Sign-in codes are
+sent through custom SMTP set in the Supabase dashboard (no secret is in this repo).
 
 ## What is in the repo
 
@@ -52,27 +55,49 @@ Supabase organization's team members, and only a few emails per hour. That fits 
 owner login: owners must be team members, and no one else can receive a code. No
 custom SMTP or paid service is needed.
 
-## Owner steps (after this PR is approved and merged)
+## Owner setup steps (9 steps)
 
-1. **Authentication > Sign In / Providers > Email**: on. **Allow new users to sign up:
-   off.** Anonymous sign-ins: off. Email OTP expiration: 600 seconds.
-2. **Authentication > Emails > Magic Link** template: include the code, for example
-   `Your Family Market owner code is {{ .Token }}`.
-3. **Authentication > Users > Add user**: the owner's email, auto-confirm. The email
-   must belong to a team member of the Supabase organization.
-4. Apply `supabase/market_owner_auth.sql` as a migration (on top of the live
-   `market_offers` migration).
-5. SQL editor: `select public.mk_add_owner('owner@example.com');`
-6. Merge PR #27 (`VITE_MK_CURATED=1`) so the dashboard turns on, then sign in on the
-   phone, add one test offer, approve and hide it, and check the activity log.
+Steps 1 to 7 set up the live project. Step 8 turns the dashboard on and step 9 checks
+it on a phone; both wait for the owner's go-ahead after step 7 passes.
 
-Rollback (switches the admin path off; the public feed keeps working):
+1. **Confirm the owner email** is a team member of the Supabase organization that owns
+   the project. The free built-in email only sends codes to team members.
+2. **Authentication > Sign In / Providers**: Email provider on. **Allow new users to
+   sign up: off.** Anonymous sign-ins: off. Email OTP expiration: 600 seconds. Email
+   OTP length: 6.
+3. **Authentication > Emails > Magic Link** template: the body includes `{{ .Token }}`,
+   for example `Your Family Market owner code is {{ .Token }}`.
+4. **Authentication > Users > Add user**: the owner's email, "Auto confirm user" on,
+   no password.
+5. Apply `supabase/market_owner_auth.sql` as is, as one migration named
+   `market_owner_auth`, on top of the live `market_offers` migration. Do not re-run
+   `market_offers`.
+6. SQL editor: `select public.mk_add_owner('owner@example.com');`
+7. Read-only checks, and stop if any of them differs:
+   a. the `market_owner_auth` migration is recorded;
+   b. per-role function privileges: anon can execute only `mk_offers` and `mk_report`;
+      the admin RPCs are executable by authenticated only;
+   c. the `market_admin` table is gone;
+   d. `market_owners` has exactly one row and `market_audit` has exactly one
+      `owner_added` row;
+   e. family row counts (`families`, `family_records`) are the same as before step 5.
+8. Merge PR #27 (`VITE_MK_CURATED=1`) so the dashboard turns on.
+9. On the phone: sign in with the emailed code, add one test offer, approve it, hide
+   it, check the activity log, and sign out.
 
-```sql
-revoke execute on function public.mk_insert(jsonb), public.mk_admin_offers(),
-  public.mk_reports(), public.mk_set_hidden(uuid, boolean),
-  public.mk_admin_audit(integer) from authenticated;
-```
+Rollback, from lightest to heaviest (there is no rollback to the owner key, on purpose):
+
+1. Switch the admin path off; the public feed keeps working:
+
+   ```sql
+   revoke execute on function public.mk_insert(jsonb), public.mk_admin_offers(),
+     public.mk_reports(), public.mk_set_hidden(uuid, boolean),
+     public.mk_admin_audit(integer) from authenticated;
+   ```
+
+2. Remove the owner: `select public.mk_remove_owner('owner@example.com');`
+3. Turn the Email provider off and delete the owner user.
+4. Revert the PR #27 merge.
 
 ## Also fixed here
 
