@@ -5,8 +5,11 @@ signed-in owners on an allowlist can add, approve, hide or review offers, and ev
 change is written to an append-only audit log. This replaces the shared owner key,
 which was never set on the live project.
 
-Status (2 Dec 2026): code and tests are in this repo. **Nothing is applied to the live
-Supabase project yet.** Applying it needs the owner's approval.
+Status (4 Dec 2026): **live.** All 9 owner setup steps below are done on the live
+Supabase project. The `market_owner_auth` migration was applied on 3 Dec, PR #27 was
+merged, and owner sign-in was verified on a phone on 4 Dec (sign in with the emailed
+code, add, approve and hide a test offer, activity log, sign out). Sign-in codes are
+sent through custom SMTP set in the Supabase dashboard (no secret is in this repo).
 
 ## What is in the repo
 
